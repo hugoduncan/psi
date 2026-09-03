@@ -95,12 +95,14 @@
              (exception-message #(verifier/parse-evidence evidence)))))))
 
 (deftest evidence-range-contract-test
-  (testing "invalid source ranges fail before the Metara rebuild"
-    (is (= (str "Ledger evidence range is invalid at " revision ":source.clj:L3-L4 for " statement-id)
-           (exception-message #(verifier/require-evidence-ranges-at-revision!
-                                "." revision [{:id statement-id
-                                               :evidence [{:path "source.clj" :start 3 :end 4}]}]
-                                (fn [& _] ["one" "two"])))))))
+  (testing "source ranges must stay within one-based inclusive file bounds"
+    (doseq [[start end] [[0 1] [2 1] [3 4]]]
+      (is (= (str "Ledger evidence range is invalid at " revision ":source.clj:L"
+                  start "-L" end " for " statement-id)
+             (exception-message #(verifier/require-evidence-ranges-at-revision!
+                                  "." revision [{:id statement-id
+                                                 :evidence [{:path "source.clj" :start start :end end}]}]
+                                  (fn [& _] ["one" "two"]))))))))
 
 (deftest canonical-evidence-id-encoding-test
   ;; Encodes repository paths byte-for-byte in stable project-owned identities.
