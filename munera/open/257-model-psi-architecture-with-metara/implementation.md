@@ -28,3 +28,5 @@
 - no new architectural review feedback
 - no new ambiguity review feedback
 - no new inconsistency review feedback
+- ambiguity review added 1 new design step
+- Retrieval-proof ambiguity: Slice 3 requires a bounded public query but leaves its EQL/query shape, projection target, and exact expected identities/row assertions unspecified. Define these before transaction construction so query success proves the bounded view rather than a post-hoc-selected subset.
