@@ -1,5 +1,6 @@
 (ns psi.architecture-model-verifier-test
-  (:require [clojure.string :as string]
+  (:require [clojure.java.shell :as shell]
+            [clojure.string :as string]
             [clojure.test :refer [deftest is testing]]
             [psi.architecture-model-verifier :as verifier]))
 
@@ -107,6 +108,27 @@
                                   "." revision [{:id statement-id
                                                  :evidence [{:path "source.clj" :start start :end end}]}]
                                   (fn [& _] ["one" "two"]))))))))
+
+(deftest evidence-range-revision-resolution-test
+  ;; Resolves a nominal inclusive source range from an actual committed Git revision.
+  (let [root (.toFile (java.nio.file.Files/createTempDirectory
+                       "architecture-evidence-range-"
+                       (make-array java.nio.file.attribute.FileAttribute 0)))]
+    (try
+      (spit (java.io.File. root "source.clj") "one\ntwo\nthree\n")
+      (doseq [arguments [["git" "init" "--quiet"]
+                         ["git" "add" "source.clj"]
+                         ["git" "-c" "user.email=test@example.com"
+                          "-c" "user.name=Test" "commit" "--quiet" "-m" "fixture"]]]
+        (is (zero? (:exit (apply shell/sh (concat arguments [:dir root]))))))
+      (let [revision (string/trim (:out (shell/sh "git" "rev-parse" "HEAD" :dir root)))]
+        (testing "a valid inclusive range succeeds"
+          (is (nil? (verifier/require-evidence-ranges-at-revision!
+                     (.getPath root) revision
+                     [{:id statement-id
+                       :evidence [{:path "source.clj" :start 2 :end 3}]}])))))
+      (finally
+        (verifier/delete-tree! (.toPath root))))))
 
 (deftest canonical-evidence-id-encoding-test
   ;; Encodes repository paths byte-for-byte in stable project-owned identities.
