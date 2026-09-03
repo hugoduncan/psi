@@ -13,3 +13,10 @@
 - The required UUID-v7 generator (`danlentz/clj-uuid`) is absent from psi's pinned Metara `:dev` alias, while the plan prohibits changing Metara dependency configuration; transaction construction needs an explicit dependency/configuration decision rather than an improvised generator.
 - no inconsistency review feedback
 - no new inconsistency review feedback
+- Subsequent gate-resolution work should use `AGENTS.md`, `ramora/META.md`, and `doc/architecture.md` as the architecture evidence set only after the status/acceptance decision; retain their intent/current-state distinctions rather than collapsing them into implementation facts.
+- 2026-09-03 — Slice-1 preflight confirms the pinned consumer coordinate targets `298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`; its checkout has no tracked changes (only ignored/generated files). Public APIs and `clj-uuid.core/v7` resolve under `clojure -Srepro -M:dev`. The public vocabulary gate remains unchanged: neither `model.view` nor `architecture.reasoning` provides a canonical general epistemic status for arbitrary architecture statements, so evidence provenance cannot meet the current required per-statement status distinction.
+
+<!-- IMPLEMENTATION_BLOCKER: START -->
+- blocker: The design requires a general model-level epistemic status for every architecture statement, but the pinned public Metara vocabularies do not provide a canonical shape for that requirement.
+- required-human-action: Revise the design and acceptance criteria to use only supported status-bearing concepts or explicitly permit provenance without a general per-statement status.
+<!-- IMPLEMENTATION_BLOCKER: END -->

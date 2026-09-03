@@ -8,7 +8,7 @@
 
 ## Slice 1 — Evidence and vocabulary gate
 
-- [ ] Inspect the pinned `org.hugoduncan/metara` coordinate, resolve its canonical checkout and full SHA, classify its tracked/untracked state, and verify the public project, vocabulary-validation, rebuild, and query APIs through psi's managed nREPL convention.
+- [x] Inspect the pinned `org.hugoduncan/metara` coordinate, resolve its canonical checkout and full SHA, classify its tracked/untracked state, and verify the public project, vocabulary-validation, rebuild, and query APIs through psi's managed nREPL convention. — `deps.edn` pins `298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`; the checkout has no tracked changes (only ignored/generated state), and all required public vars plus `clj-uuid.core/v7` resolve under `clojure -Srepro -M:dev`. No psi-managed nREPL was available, so the reproducible consumer classpath command provided the public API proof.
 - [ ] Read the Metara kernel, `model.view` v1, and `architecture.reasoning` v1 references and record which minimum canonical concepts and imports are required for the bounded architecture view and its provenance/status distinctions. Do not begin construction unless a revised design/acceptance criterion resolves the unsupported general epistemic-status requirement.
 - [ ] Inventory evidence in `AGENTS.md`, `ramora/META.md`, `doc/architecture.md`, relevant component dependency declarations, and directly relevant implementation files for every scoped component and boundary.
 - [ ] Build a candidate statement ledger that assigns each statement authoritative source locations and classifies it as observed implementation, documented current/migration state, documented intent, or inference; remove unsupported or name-only claims.
