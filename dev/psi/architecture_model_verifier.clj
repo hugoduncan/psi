@@ -1,0 +1,244 @@
+(ns psi.architecture-model-verifier
+  "Parses and verifies psi's bounded Metara architecture-model contracts."
+  (:require [clojure.java.shell :as shell]
+            [clojure.string :as string]
+            [modelling-platform.architecture-reasoning :as architecture-reasoning]
+            [modelling-platform.datahike :as datahike]
+            [modelling-platform.model-view :as model-view]
+            [modelling-platform.project :as project]
+            [modelling-platform.query :as query])
+  (:import (java.nio.charset StandardCharsets)
+           (java.nio.file Files Path)
+           (java.nio.file.attribute FileAttribute)))
+
+(def ledger-path
+  "munera/open/257-model-psi-architecture-with-metara/evidence-ledger.md")
+
+(def status-by-classification
+  {"observed implementation" :psi.architecture-statement/status-observed-implementation
+   "documented current/migration state" :psi.architecture-statement/status-documented-current-migration
+   "documented intent" :psi.architecture-statement/status-documented-intent
+   "inference" :psi.architecture-statement/status-inference})
+
+(def bounded-statement-ids
+  "The fixed acceptance scope, independent of the mutable evidence ledger."
+  [:psi.architecture.statement/adapter-convergence
+   :psi.architecture.statement/agent-session
+   :psi.architecture.statement/ai-providers
+   :psi.architecture.statement/app-runtime
+   :psi.architecture.statement/canonical-state
+   :psi.architecture.statement/dispatch-effects
+   :psi.architecture.statement/emacs-ui
+   :psi.architecture.statement/engine-statecharts
+   :psi.architecture.statement/extensions
+   :psi.architecture.statement/introspection
+   :psi.architecture.statement/query-eql
+   :psi.architecture.statement/rpc
+   :psi.architecture.statement/tui])
+
+(defn table-cells
+  "Returns the cells of a conventionally spaced Markdown table row."
+  [line]
+  (let [line (string/trim line)]
+    (assert (and (string/starts-with? line "|")
+                 (string/ends-with? line "|"))
+            (str "Malformed ledger table row: " line))
+    (-> (subs line 1 (dec (count line)))
+        (string/split #"\|")
+        (->> (mapv string/trim)))))
+
+(defn require-distinct!
+  "Rejects duplicate retrieval-contract rows with a local diagnostic."
+  [kind rows]
+  (assert (= (count rows) (count (set rows)))
+          (str "The ledger has duplicate " kind " rows.")))
+
+(defn canonical-evidence-id
+  "Encodes a ledger repository range as its project-owned evidence identity."
+  [path start end]
+  (let [encoded-path (apply str
+                            (map (fn [octet]
+                                   (let [value (bit-and (int octet) 0xff)
+                                         character (char value)]
+                                     (if (or (<= (int \A) value (int \Z))
+                                             (<= (int \a) value (int \z))
+                                             (<= (int \0) value (int \9))
+                                             (contains? #{\_ \. \-} character))
+                                       (str character)
+                                       (format "%%%02X" value))))
+                                 (.getBytes path StandardCharsets/UTF_8)))]
+    (keyword (str "psi.evidence/" encoded-path "%40L" start "-L" end))))
+
+(defn parse-evidence
+  "Returns every repository range from one ledger evidence cell."
+  [evidence]
+  (let [matches (re-seq #"`([^`]+):L(\d+)-L(\d+)`" evidence)]
+    (assert (seq matches) "Each ledger statement needs evidence.")
+    (mapv (fn [[_ path start end]]
+            {:id (canonical-evidence-id path start end)
+             :path path
+             :start (parse-long start)
+             :end (parse-long end)})
+          matches)))
+
+(defn git-lines
+  "Returns lines in path at revision in repository-root, or fails with Git's diagnostic."
+  [repository-root revision path]
+  (let [{:keys [exit out err]} (shell/sh "git" "show" (str revision ":" path)
+                                         :dir repository-root)]
+    (assert (zero? exit)
+            (str "Ledger evidence is unavailable at " revision ":" path ": " err))
+    (string/split-lines out)))
+
+(defn require-evidence-ranges-at-revision!
+  "Verifies every ledger evidence range resolves at its recorded Git revision."
+  ([repository-root revision entries]
+   (require-evidence-ranges-at-revision! repository-root revision entries git-lines))
+  ([repository-root revision entries lines-for]
+   (doseq [{:keys [id evidence]} entries
+           {:keys [path start end]} evidence]
+     (let [line-count (count (lines-for repository-root revision path))]
+       (assert (<= 1 start end line-count)
+               (str "Ledger evidence range is invalid at " revision ":" path
+                    ":L" start "-L" end " for " id))))))
+
+(defn ledger-rows
+  "Returns only data rows, rejecting malformed architecture-ledger table rows."
+  [contents]
+  (let [rows (->> (string/split-lines contents)
+                  (filter #(string/starts-with? (string/trim %) "|"))
+                  (mapv table-cells))]
+    (assert (<= 2 (count rows)) "The ledger must contain its header and data rows.")
+    (assert (= ["Statement identity" "Statement" "Classification" "Authoritative evidence"]
+               (first rows))
+            "The ledger has an unexpected table header.")
+    (assert (every? #(re-matches #"-+" %) (second rows))
+            "The ledger has an invalid table separator.")
+    (doseq [row (drop 2 rows)]
+      (assert (= 4 (count row)) (str "Malformed ledger table row: " row)))
+    (vec (drop 2 rows))))
+
+(defn parse-ledger
+  "Reads the bounded architecture ledger into deterministic retrieval contracts.
+
+   Options: `:repository-root` identifies the Git worktree that owns evidence."
+  ([path] (parse-ledger path {}))
+  ([path {:keys [repository-root] :as options :or {repository-root "."}}]
+   (let [expected-statement-ids (get options :bounded-statement-ids bounded-statement-ids)
+         verify-evidence-ranges! (or (:verify-evidence-ranges! options)
+                                     require-evidence-ranges-at-revision!)
+         contents (slurp path)
+         revision (second (re-find #"Git revision\s+`([0-9a-f]{40})`" contents))
+         entries (mapv (fn [[identity statement classification evidence]]
+                         (assert (and (string/starts-with? identity "`:")
+                                      (string/ends-with? identity "`"))
+                                 (str "Invalid ledger statement identity: " identity))
+                         {:id (keyword (subs identity 2 (dec (count identity))))
+                          :text (string/replace statement #"`" "")
+                          :status (get status-by-classification classification)
+                          :evidence (parse-evidence evidence)})
+                       (ledger-rows contents))]
+     (assert revision "The ledger must record a 40-character lowercase immutable Git revision.")
+     (assert (every? :status entries) "The ledger has an unsupported classification.")
+     (require-distinct! "statement" (mapv :id entries))
+     (let [statement-rows (sort-by first (mapv (juxt :id :text) entries))
+           status-rows (sort-by first (mapv (juxt :id :status) entries))
+           evidence-rows (sort (mapcat (fn [{:keys [id evidence]}]
+                                         (map #(vector id (:id %) revision) evidence))
+                                       entries))]
+       (require-distinct! "statement/text" statement-rows)
+       (require-distinct! "statement/status" status-rows)
+       (require-distinct! "statement/evidence" evidence-rows)
+       (verify-evidence-ranges! repository-root revision entries)
+       (assert (= (vec (sort expected-statement-ids)) (mapv first statement-rows))
+               (str "The ledger must contain exactly the fixed bounded statement scope: expected "
+                    expected-statement-ids ", got " (mapv first statement-rows)))
+       {:revision revision
+        :statement-rows statement-rows
+        :status-rows status-rows
+        :evidence-rows evidence-rows}))))
+
+(def statement-query
+  [:find '?statement-id '?text :in '$ '?revision '?evidence-revision :where
+   ['?statement :model.entity/id '?statement-id]
+   ['?statement :model.entity/type :psi.architecture-statement/statement]
+   ['?statement :model.view/member-of '?revision]
+   ['?statement :psi.architecture-statement/text '?text]
+   ['?statement :psi.architecture-statement/provenance '?evidence]
+   ['?evidence :psi.architecture-statement/repository-revision '?evidence-revision]])
+
+(def status-query
+  [:find '?statement-id '?status :in '$ '?revision :where
+   ['?statement :model.entity/id '?statement-id]
+   ['?statement :model.entity/type :psi.architecture-statement/statement]
+   ['?statement :model.view/member-of '?revision]
+   ['?statement :psi.architecture-statement/status '?status]])
+
+(def evidence-query
+  [:find '?statement-id '?evidence-id '?evidence-revision :in '$ '?revision :where
+   ['?statement :model.entity/id '?statement-id]
+   ['?statement :model.entity/type :psi.architecture-statement/statement]
+   ['?statement :model.view/member-of '?revision]
+   ['?statement :psi.architecture-statement/provenance '?evidence]
+   ['?evidence :model.entity/id '?evidence-id]
+   ['?evidence :psi.architecture-statement/repository-revision '?evidence-revision]])
+
+(defn delete-tree!
+  "Deletes a disposable projection tree after verification."
+  [^Path path]
+  (when (Files/exists path (make-array java.nio.file.LinkOption 0))
+    (with-open [paths (Files/walk path (make-array java.nio.file.FileVisitOption 0))]
+      (doseq [child (reverse (sort (iterator-seq (.iterator paths))))]
+        (Files/deleteIfExists child)))))
+
+(defn require-valid!
+  "Returns report when predicate and validity key confirm a valid public report."
+  [predicate validity-key report]
+  (assert (predicate report))
+  (assert (get report validity-key))
+  report)
+
+(defn verify!
+  "Validates, rebuilds, and retrieves the disposable selected-head projection."
+  ([] (verify! ledger-path))
+  ([path]
+   (let [ledger (parse-ledger path)
+         root (Files/createTempDirectory "psi-architecture-verification-"
+                                         (make-array FileAttribute 0))]
+     (try
+       (let [copy-process (.start (ProcessBuilder. ["cp" "-R" ".project-model" (str root)]))]
+         (assert (zero? (.waitFor copy-process))))
+       (let [project-report (require-valid! #(project/project-validation-report? root %)
+                                            :model.project/valid? (project/validate-project root))
+             graph (:model.project/graph project-report)
+             model-view-report (require-valid! model-view/semantic-validation-report?
+                                               :model.view.validation/valid? (model-view/validate-semantics graph))
+             architecture-report (require-valid! architecture-reasoning/semantic-validation-report?
+                                                 :architecture.reasoning.validation/valid? (architecture-reasoning/validate-semantics graph))
+             rebuild-report (require-valid! datahike/rebuild-report? :model.datahike/valid?
+                                            (datahike/rebuild-project root))
+             query-report (require-valid! query/query-project-report? :model.query/valid?
+                                          (query/query-project root statement-query [:psi.architecture/revision-r1 (:revision ledger)]))
+             evidence-report (require-valid! query/query-project-report? :model.query/valid?
+                                             (query/query-project root evidence-query [:psi.architecture/revision-r1]))
+             status-report (require-valid! query/query-project-report? :model.query/valid?
+                                           (query/query-project root status-query [:psi.architecture/revision-r1]))]
+         (assert (:model.datahike/verified? rebuild-report))
+         (doseq [[expected report sorter] [[(:statement-rows ledger) query-report #(sort-by first %)]
+                                           [(:evidence-rows ledger) evidence-report sort]
+                                           [(:status-rows ledger) status-report #(sort-by first %)]]]
+           (let [rows (:model.query/rows report)]
+             (assert (= (count expected) (:model.query/row-count report)))
+             (assert (= (count expected) (count rows)))
+             (assert (= expected (sorter rows)))))
+         (println (pr-str {:project-valid (:model.project/valid? project-report)
+                           :model-view-valid (:model.view.validation/valid? model-view-report)
+                           :architecture-valid (:architecture.reasoning.validation/valid? architecture-report)
+                           :rebuild-verified (:model.datahike/verified? rebuild-report)
+                           :statement-ids (:model.query/rows query-report)
+                           :statement-evidence (:model.query/rows evidence-report)
+                           :statement-statuses (:model.query/rows status-report)})))
+       (finally (delete-tree! root))))))
+
+(defn -main [& _]
+  (verify!))

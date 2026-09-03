@@ -1,0 +1,84 @@
+(ns psi.architecture-model-verifier-test
+  (:require [clojure.string :as string]
+            [clojure.test :refer [deftest is testing]]
+            [psi.architecture-model-verifier :as verifier]))
+
+(def revision "0123456789abcdef0123456789abcdef01234567")
+(def statement-id :psi.architecture.statement/test)
+
+(defn ledger
+  "Builds a minimal bounded ledger fixture."
+  [rows revision]
+  (str "# Test ledger\n\n"
+       "| Statement identity | Statement | Classification | Authoritative evidence |\n"
+       "| --- | --- | --- | --- |\n"
+       rows
+       "\nThe active evidence facts also record Git revision `" revision "`.\n"))
+
+(def valid-row
+  "| `:psi.architecture.statement/test` | Test statement. | observed implementation | `source.clj:L1-L2` |\n")
+
+(defn write-ledger! [contents]
+  (let [path (java.io.File/createTempFile "architecture-ledger-" ".md")]
+    (spit path contents)
+    (.getPath path)))
+
+(defn parse-fixture [contents]
+  (let [path (write-ledger! contents)]
+    (try
+      (verifier/parse-ledger path {:repository-root "/irrelevant"
+                                   :bounded-statement-ids [statement-id]
+                                   :verify-evidence-ranges! (fn [& _])})
+      (finally (.delete (java.io.File. path))))))
+
+(defn exception-message [f]
+  (try
+    (f)
+    nil
+    (catch AssertionError error
+      (some-> (.getMessage error)
+              string/split-lines
+              first
+              (#(string/replace % "Assert failed: " ""))))))
+
+(deftest parse-ledger-contract-test
+  (testing "a valid minimal ledger produces deterministic contracts"
+    (is (= {:revision revision
+            :statement-rows [[statement-id "Test statement."]]
+            :status-rows [[statement-id :psi.architecture-statement/status-observed-implementation]]
+            :evidence-rows [[statement-id :psi.evidence/source.clj%40L1-L2 revision]]}
+           (parse-fixture (ledger valid-row revision))))))
+
+(deftest parse-ledger-rejects-invalid-contracts-test
+  (testing "unsupported classifications fail before source resolution"
+    (is (= "The ledger has an unsupported classification."
+           (exception-message #(parse-fixture
+                                (ledger (string/replace valid-row "observed implementation" "unsupported") revision))))))
+  (testing "malformed evidence table rows fail locally"
+    (is (= "Malformed ledger table row: [\"`:psi.architecture.statement/test`\" \"Test statement.\" \"observed implementation\"]"
+           (exception-message #(parse-fixture
+                                (ledger "| `:psi.architecture.statement/test` | Test statement. | observed implementation |\n" revision))))))
+  (testing "missing and invalid revisions fail locally"
+    (is (= "The ledger must record a 40-character lowercase immutable Git revision."
+           (exception-message #(parse-fixture (ledger valid-row "")))))
+    (is (= "The ledger must record a 40-character lowercase immutable Git revision."
+           (exception-message #(parse-fixture (ledger valid-row "not-a-revision"))))))
+  (testing "duplicate statement, evidence, and status contracts fail locally"
+    (let [duplicate-row (string/replace valid-row "Test statement." "Other statement.")]
+      (is (= "The ledger has duplicate statement rows."
+             (exception-message #(parse-fixture (ledger (str valid-row duplicate-row) revision))))))
+    (let [duplicate-evidence (string/replace valid-row "`source.clj:L1-L2`" "`source.clj:L1-L2`; `source.clj:L1-L2`")]
+      (is (= "The ledger has duplicate statement/evidence rows."
+             (exception-message #(parse-fixture (ledger duplicate-evidence revision))))))
+    (is (= "The ledger has duplicate statement/status rows."
+           (exception-message #(verifier/require-distinct!
+                                "statement/status"
+                                [[statement-id :status] [statement-id :status]]))))))
+
+(deftest evidence-range-contract-test
+  (testing "invalid source ranges fail before the Metara rebuild"
+    (is (= (str "Ledger evidence range is invalid at " revision ":source.clj:L3-L4 for " statement-id)
+           (exception-message #(verifier/require-evidence-ranges-at-revision!
+                                "." revision [{:id statement-id
+                                               :evidence [{:path "source.clj" :start 3 :end 4}]}]
+                                (fn [& _] ["one" "two"])))))))
