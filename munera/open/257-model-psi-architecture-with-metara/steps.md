@@ -1,0 +1,36 @@
+# Steps
+
+## Slice 1 — Evidence and vocabulary gate
+
+- [ ] Inspect the pinned `org.hugoduncan/metara` coordinate, resolve its canonical checkout and full SHA, classify its tracked/untracked state, and verify the public project, vocabulary-validation, rebuild, and query APIs through psi's managed nREPL convention.
+- [ ] Read the Metara kernel, `model.view` v1, and `architecture.reasoning` v1 references and record which minimum canonical concepts and imports are required for the bounded architecture view and its provenance/status distinctions.
+- [ ] Inventory evidence in `AGENTS.md`, `ramora/META.md`, `doc/architecture.md`, relevant component dependency declarations, and directly relevant implementation files for every scoped component and boundary.
+- [ ] Build a candidate statement ledger that assigns each statement authoritative source locations and classifies it as observed implementation, documented current/migration state, documented intent, or inference; remove unsupported or name-only claims.
+- [ ] Define stable project-owned keyword identities for the project, bounded view/revision, components, contexts/evidence, and supported relations, and verify that none collide with imported or existing identities.
+- [ ] Confirm the final statement set covers every scoped major component and only source-supported canonical-state, dispatch/effects, introspection, extension, and adapter-convergence boundaries.
+
+## Slice 2 — Canonical model source
+
+- [ ] Create a disposable preflight project and construct one ordinary format-v1, UUID-v7, project-owned transaction using only supported closed-registry vocabulary imports and the selected canonical statement shapes.
+- [ ] Apply Metara's public transaction content-hash function and canonical transaction serializer, then write the UUID-named transaction and a manifest selecting exactly that transaction as the single head in the disposable root.
+- [ ] Validate the disposable canonical source generically and with every applicable imported-vocabulary semantic validator in dependency order; correct source facts rather than patching generated state.
+- [ ] Recheck that repository `.project-model/` is still absent, that planned identities do not collide, and that relevant Git state has not changed since preflight.
+- [ ] Publish the byte-identical manifest and transaction tree to `.project-model/` without copying generated state or altering the existing Metara dependency configuration.
+- [ ] Inspect the published transaction DAG, manifest head, canonical bytes, and Git diff to verify one selected head, valid bases/imports, and only canonical source under `.project-model/`.
+
+## Slice 3 — Validation and retrieval proof
+
+- [ ] Run `validate-project` against the published source and verify both the public report predicate and valid result.
+- [ ] Run each applicable public semantic validator in dependency order and verify its public report predicate and valid result.
+- [ ] Copy the canonical model to a disposable root, rebuild its projection through the public Datahike API, and verify the rebuild report is both valid and verified.
+- [ ] Run a bounded read-only public query against the disposable projection and verify its report, row count, and expected scoped architecture entities or relations.
+- [ ] Remove the disposable projection/root and verify no `.project-model/generated/` or other derived projection artifact exists in the repository or staged changes.
+
+## Slice 4 — Maintainer documentation and final coherence
+
+- [ ] Update the appropriate repository architecture documentation with the canonical model location, bounded initial scope, authoritative evidence sources, and the rule separating observed facts, migration/current-state claims, intent, and inference.
+- [ ] Document the reproducible public-API validation, disposable rebuild, and bounded query workflow, including expected success conditions and the prohibition on query-driven repair.
+- [ ] Document append-only evolution: preserve existing transaction bytes, base a new UUID-v7 transaction on the selected head, validate it, and advance only the manifest's singular head.
+- [ ] Cross-check the model and documentation against every acceptance criterion and the evidence ledger, removing any unsupported relation or accidental roadmap-as-implementation assertion.
+- [ ] Run focused formatting/lint checks for changed source or documentation assets as applicable, rerun the complete Metara validation/rebuild/query proof, and inspect the final task-owned diff.
+- [ ] Verify unrelated worktree changes and the existing pinned Metara dependency remain untouched, stage only task-owned canonical model/documentation/task-progress files, and commit the completed implementation slice.
