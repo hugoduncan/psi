@@ -82,3 +82,15 @@
                                 "." revision [{:id statement-id
                                                :evidence [{:path "source.clj" :start 3 :end 4}]}]
                                 (fn [& _] ["one" "two"])))))))
+
+(deftest canonical-evidence-id-encoding-test
+  ;; Encodes repository paths byte-for-byte in stable project-owned identities.
+  (testing "unreserved path characters remain literal"
+    (is (= :psi.evidence/src%2FA_z-9.0.clj%40L1-L2
+           (verifier/canonical-evidence-id "src/A_z-9.0.clj" 1 2))))
+  (testing "reserved path punctuation is uppercase percent encoded"
+    (is (= :psi.evidence/dir%20with%20space%2Fthing%3F%23%25.clj%40L3-L4
+           (verifier/canonical-evidence-id "dir with space/thing?#%.clj" 3 4))))
+  (testing "non-ASCII paths are encoded as UTF-8 octets"
+    (is (= :psi.evidence/donn%C3%A9es%2F%E9%9B%AA.clj%40L5-L6
+           (verifier/canonical-evidence-id "données/雪.clj" 5 6)))))
