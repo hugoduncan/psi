@@ -4,6 +4,7 @@
 
 - [x] Resolve epistemic-status encoding gate: pinned public Metara vocabulary has no general canonical status for arbitrary architecture statements; plan now blocks construction pending a design/acceptance revision.
 - [x] Resolve publication ownership: design's prohibition on automatically committing model changes governs; plan now leaves canonical model/documentation changes unstaged for human commit.
+- [x] Resolve UUID-v7 construction dependency: added `danlentz/clj-uuid` `0.2.5` directly to psi's `:dev` alias beside the unchanged pinned Metara coordinate; `clj-uuid.core/v7` resolves.
 
 ## Slice 1 — Evidence and vocabulary gate
 
