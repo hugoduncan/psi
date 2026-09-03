@@ -75,6 +75,25 @@
                                 "statement/status"
                                 [[statement-id :status] [statement-id :status]]))))))
 
+(deftest parse-evidence-contract-test
+  (testing "multiple canonical locators produce every evidence range"
+    (is (= [{:id :psi.evidence/source.clj%40L1-L2
+             :path "source.clj"
+             :start 1
+             :end 2}
+            {:id :psi.evidence/other.clj%40L3-L4
+             :path "other.clj"
+             :start 3
+             :end 4}]
+           (verifier/parse-evidence "`source.clj:L1-L2`; `other.clj:L3-L4`"))))
+  (testing "trailing prose and malformed locators fail locally"
+    (doseq [evidence ["`source.clj:L1-L2` trailing prose"
+                      "`source.clj:L1-L2`; `other.clj:L3-L4"
+                      "`source.clj:L1-L2`; other.clj:L3-L4"
+                      "`source.clj:L1-L2`;  `other.clj:L3-L4`"]]
+      (is (= (str "Malformed ledger evidence: " evidence)
+             (exception-message #(verifier/parse-evidence evidence)))))))
+
 (deftest evidence-range-contract-test
   (testing "invalid source ranges fail before the Metara rebuild"
     (is (= (str "Ledger evidence range is invalid at " revision ":source.clj:L3-L4 for " statement-id)

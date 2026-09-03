@@ -69,17 +69,25 @@
                                  (.getBytes path StandardCharsets/UTF_8)))]
     (keyword (str "psi.evidence/" encoded-path "%40L" start "-L" end))))
 
+(def evidence-locator-pattern
+  "The canonical backtick-delimited repository source-range locator."
+  #"`([^`]+):L(\d+)-L(\d+)`")
+
+(def evidence-locator-list-pattern
+  "The complete canonical semicolon-separated evidence-cell grammar."
+  #"`[^`]+:L\d+-L\d+`(?:; `[^`]+:L\d+-L\d+`)*")
+
 (defn parse-evidence
-  "Returns every repository range from one ledger evidence cell."
+  "Returns every repository range from one complete ledger evidence cell."
   [evidence]
-  (let [matches (re-seq #"`([^`]+):L(\d+)-L(\d+)`" evidence)]
-    (assert (seq matches) "Each ledger statement needs evidence.")
-    (mapv (fn [[_ path start end]]
-            {:id (canonical-evidence-id path start end)
-             :path path
-             :start (parse-long start)
-             :end (parse-long end)})
-          matches)))
+  (assert (re-matches evidence-locator-list-pattern evidence)
+          (str "Malformed ledger evidence: " evidence))
+  (mapv (fn [[_ path start end]]
+          {:id (canonical-evidence-id path start end)
+           :path path
+           :start (parse-long start)
+           :end (parse-long end)})
+        (re-seq evidence-locator-pattern evidence)))
 
 (defn git-lines
   "Returns lines in path at revision in repository-root, or fails with Git's diagnostic."
