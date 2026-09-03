@@ -1,5 +1,6 @@
 ;; Validates and retrieves the disposable psi Metara architecture projection.
-(require '[clojure.string :as string]
+(require '[clojure.java.shell :as shell]
+         '[clojure.string :as string]
          '[modelling-platform.architecture-reasoning :as architecture-reasoning]
          '[modelling-platform.datahike :as datahike]
          '[modelling-platform.model-view :as model-view]
@@ -49,12 +50,33 @@
     (keyword (str "psi.evidence/" encoded-path "%40L" start "-L" end))))
 
 (defn parse-evidence
-  "Returns the canonical evidence identities from a ledger evidence cell."
+  "Returns the repository ranges from a ledger evidence cell."
   [evidence]
   (->> (re-seq #"`([^`]+):L(\d+)-L(\d+)`" evidence)
        (map (fn [[_ path start end]]
-              (canonical-evidence-id path start end)))
+              {:id (canonical-evidence-id path start end)
+               :path path
+               :start (parse-long start)
+               :end (parse-long end)}))
        set))
+
+(defn git-lines
+  "Returns the lines in path at revision, or fails with Git's diagnostic."
+  [revision path]
+  (let [{:keys [exit out err]} (shell/sh "git" "show" (str revision ":" path))]
+    (assert (zero? exit)
+            (str "Ledger evidence is unavailable at " revision ":" path ": " err))
+    (string/split-lines out)))
+
+(defn require-evidence-ranges-at-revision!
+  "Verifies every ledger evidence range resolves at the recorded Git revision."
+  [revision entries]
+  (doseq [{:keys [id evidence]} entries
+          {:keys [path start end]} evidence]
+    (let [line-count (count (git-lines revision path))]
+      (assert (<= 1 start end line-count)
+              (str "Ledger evidence range is invalid at " revision ":" path
+                   ":L" start "-L" end " for " id)))))
 
 (def bounded-statement-ids
   "The fixed acceptance scope, independent of the mutable evidence ledger."
@@ -91,6 +113,7 @@
     (assert revision "The ledger must record its immutable Git revision.")
     (assert (every? :status entries) "The ledger has an unsupported classification.")
     (assert (every? seq (map :evidence entries)) "Each ledger statement needs evidence.")
+    (require-evidence-ranges-at-revision! revision entries)
     (let [statement-ids (->> entries (map :id) sort vec)]
       (assert (= bounded-statement-ids statement-ids)
               "The ledger must contain exactly the fixed bounded statement scope.")
@@ -98,7 +121,7 @@
        :statement-rows (sort-by first (map (juxt :id :text) entries))
        :status-rows (sort-by first (map (juxt :id :status) entries))
        :evidence-rows (sort (mapcat (fn [{:keys [id evidence]}]
-                                      (map #(vector id % revision) evidence))
+                                      (map #(vector id (:id %) revision) evidence))
                                     entries))})))
 
 (def ledger (parse-ledger ledger-path))
