@@ -1,6 +1,7 @@
 - no architectural review feedback
 - no ambiguity review feedback
 - no inconsistency review feedback
+- no ambiguity review feedback
 - 2026-09-03 — Resolved the UUID-v7 gate: `deps.edn` now declares direct `danlentz/clj-uuid` `0.2.5` in the existing `:dev` alias, next to the unchanged pinned Metara coordinate. `clj-uuid.core/v7` resolves under `clojure -Srepro -M:dev`; use it for the format-v1 transaction ID. The pinned SHA remains `298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`, although the local Metara checkout HEAD is newer and has only ignored/generated state.
 - Design-step resolution principle: treat status representation, publication authority, and UUID-v7 availability as independent gates; resolve them explicitly before construction, without private APIs, invented vocabulary fields, or ad hoc dependency/generator substitutions. Relevant authorities: `.psi/skills/metara-project-recording/SKILL.md` and `deps.edn`.
 - design review added no follow-up steps; no additional review context for later slices
