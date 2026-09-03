@@ -19,7 +19,7 @@ below; it is not upgraded by a matching component name.
 | `:psi.architecture.statement/dispatch-effects` | Agent-session dispatch uses the listed interceptor chain and delegates event handling to the state-kernel pipeline. | observed implementation | `components/agent-session/src/psi/agent_session/dispatch.clj:L148-L184` |
 | `:psi.architecture.statement/introspection` | Introspection bridges engine, query, and optional agent-session into a uniform EQL surface. | observed implementation | `components/introspection/src/psi/introspection/core.clj:L1-L35` |
 | `:psi.architecture.statement/extensions` | Agent-session has an isolated extension registry. | observed implementation | `components/agent-session/src/psi/agent_session/extensions.clj:L1-L44`; `components/agent-session/src/psi/agent_session/context.clj:L300-L319` |
-| `:psi.architecture.statement/adapter-convergence` | Shared TUI/Emacs answers should converge in app-runtime while RPC remains transport/protocol adaptation. | documented intent | `doc/architecture.md:L30-L53`; `AGENTS.md:L321-L325` |
+| `:psi.architecture.statement/adapter-convergence` | Shared TUI/Emacs answers should converge in app-runtime while RPC remains transport/protocol adaptation. | documented intent | `doc/architecture.md:L65-L88`; `AGENTS.md:L321-L325` |
 
 The view transaction will encode exactly these thirteen identities. Evidence
 identities use the task-defined reversible form
