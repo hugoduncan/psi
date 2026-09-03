@@ -38,6 +38,15 @@
 (def expected-rows
   (sort-by first expected-statements))
 
+(def expected-statuses
+  (assoc (zipmap (keys expected-statements)
+                 (repeat :psi.architecture-statement/status-observed-implementation))
+         :psi.architecture.statement/adapter-convergence
+         :psi.architecture-statement/status-documented-intent))
+
+(def expected-status-rows
+  (sort-by first expected-statuses))
+
 (def evidence-revision "a922d085f35ec75c67704cc907b025cdb7b16d1c")
 
 (def statement-query
@@ -50,6 +59,15 @@
    ['?statement :psi.architecture-statement/text '?text]
    ['?statement :psi.architecture-statement/provenance '?evidence]
    ['?evidence :psi.architecture-statement/repository-revision '?evidence-revision]])
+
+(def status-query
+  [:find '?statement-id '?status
+   :in '$ '?revision
+   :where
+   ['?statement :model.entity/id '?statement-id]
+   ['?statement :model.entity/type :psi.architecture-statement/statement]
+   ['?statement :model.view/member-of '?revision]
+   ['?statement :psi.architecture-statement/status '?status]])
 
 (def expected-evidence
   {:psi.architecture.statement/adapter-convergence
@@ -147,22 +165,31 @@
           evidence-report (require-valid! query/query-project-report?
                                           :model.query/valid?
                                           (query/query-project root evidence-query
-                                                               [:psi.architecture/revision-r1]))]
+                                                               [:psi.architecture/revision-r1]))
+          status-report (require-valid! query/query-project-report?
+                                        :model.query/valid?
+                                        (query/query-project root status-query
+                                                             [:psi.architecture/revision-r1]))]
       (assert (:model.datahike/verified? rebuild-report))
       (let [rows (:model.query/rows query-report)
-            evidence-rows (:model.query/rows evidence-report)]
+            evidence-rows (:model.query/rows evidence-report)
+            status-rows (:model.query/rows status-report)]
         (assert (= (count expected-rows) (:model.query/row-count query-report)))
         (assert (= (count expected-rows) (count rows)))
         (assert (= expected-rows (sort-by first rows)))
         (assert (= (count expected-evidence-rows)
                    (:model.query/row-count evidence-report)))
         (assert (= (count expected-evidence-rows) (count evidence-rows)))
-        (assert (= expected-evidence-rows (sort evidence-rows))))
+        (assert (= expected-evidence-rows (sort evidence-rows)))
+        (assert (= (count expected-status-rows) (:model.query/row-count status-report)))
+        (assert (= (count expected-status-rows) (count status-rows)))
+        (assert (= expected-status-rows (sort-by first status-rows))))
       (println (pr-str {:project-valid (:model.project/valid? project-report)
                         :model-view-valid (:model.view.validation/valid? model-view-report)
                         :architecture-valid (:architecture.reasoning.validation/valid? architecture-report)
                         :rebuild-verified (:model.datahike/verified? rebuild-report)
                         :statement-ids (:model.query/rows query-report)
-                        :statement-evidence (:model.query/rows evidence-report)})))
+                        :statement-evidence (:model.query/rows evidence-report)
+                        :statement-statuses (:model.query/rows status-report)})))
     (finally
       (delete-tree! root))))
