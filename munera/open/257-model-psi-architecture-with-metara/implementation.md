@@ -81,3 +81,4 @@
 - added 1 test-shaping follow-up
 - addressed 1 review step
 - addressed 1 review step: added lower-bound and inverted source-range contract coverage; focused tests, lint, and full validation/rebuild/query proof pass (with the recorded pinned-Datahike supervisor error).
+- added 1 test-shaping follow-up
