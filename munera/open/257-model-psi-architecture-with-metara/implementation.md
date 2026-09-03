@@ -90,3 +90,9 @@
 - 2026-09-03 — plan-review inconsistency: no new actionable feedback.
 - Follow-up handoff: keep the verifier driver at `dev/verify-architecture-model.clj` thin and put nominal range/lifecycle behavior in `dev/psi/architecture_model_verifier.clj` with coverage in `dev/psi/architecture_model_verifier_test.clj`; preserve public Metara/Datahike APIs and disposable-only projection cleanup.
 - 2026-09-03 — Added `evidence-range-revision-resolution-test`: it builds and commits a disposable three-line Git fixture, then verifies `require-evidence-ranges-at-revision!` accepts the real inclusive `L2-L3` range through its public Git-backed path. This complements injected invalid-range tests without changing model source or projection lifecycle. Focused Scry test and clj-kondo pass.
+- 2026-09-03 — Lifecycle trace confirms the post-rebuild supervisor exception is not caused by deleting the disposable root: public Metara `rebuild-project` releases its private Datahike connection before it returns, while pinned Datahike `0.8.1760`'s asynchronous local writer later dereferences that released connection. No public consumer API exposes either connection or writer completion, so the verifier remains unchanged rather than adding a private/suppressive workaround. Focused verifier tests (25 assertions) and lint pass; generic/semantic validation, verified rebuild, and three retrieval contracts pass before the asynchronous error.
+
+<!-- IMPLEMENTATION_BLOCKER: START -->
+- blocker: Pinned Datahike 0.8.1760 emits an asynchronous `Connection has been released` supervisor error after Metara's public rebuild lifecycle completes; no public consumer-side await or cleanup API exists.
+- required-human-action: Authorize a pinned Metara/Datahike dependency upgrade or upstream lifecycle fix, then rerun the clean-process architecture-model proof.
+<!-- IMPLEMENTATION_BLOCKER: END -->
