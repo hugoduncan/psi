@@ -21,7 +21,7 @@
 
 ## Slice 2 — Canonical model source
 
-- [ ] Create a disposable preflight project and construct an ordinary format-v1, UUID-v7 project-owned vocabulary-extension transaction using supported closed-registry built-in vocabulary imports, followed by a based architecture-view transaction using the selected canonical statement shapes.
+- [ ] Create a disposable preflight project and construct an ordinary format-v1, UUID-v7 project-owned vocabulary-extension transaction using supported closed-registry built-in vocabulary imports, followed by a based architecture-view transaction using the selected canonical statement shapes. — Preflight established that generic and `model.view` validation accept the extension and bounded view, but `architecture.reasoning` rejects evidence owned by the untyped project subject and requires a participating architecture-reasoning model/revision. Add only the required valid ownership context before retrying.
 - [ ] Apply Metara's public transaction content-hash function and canonical transaction serializer, then write both UUID-named transactions and a manifest selecting the architecture-view transaction as its single head in the disposable root.
 - [ ] Validate the disposable canonical source generically and with every applicable imported-vocabulary semantic validator in dependency order; correct source facts rather than patching generated state.
 - [ ] Recheck that repository `.project-model/` is still absent, that planned identities do not collide, and that relevant Git state has not changed since preflight.
