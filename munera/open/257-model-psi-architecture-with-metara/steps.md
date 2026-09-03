@@ -2,27 +2,27 @@
 
 ## Plan-review follow-up resolution
 
-- [x] Resolve epistemic-status encoding gate: pinned public Metara vocabulary has no general canonical status for arbitrary architecture statements; plan now blocks construction pending a design/acceptance revision.
-- [x] Resolve publication ownership: design's prohibition on automatically committing model changes governs; plan now leaves canonical model/documentation changes unstaged for human commit.
+- [x] Resolve epistemic-status encoding gate: pinned public Metara vocabulary has no general canonical status for arbitrary architecture statements; the revised design permits the minimum supported project-owned vocabulary extension, retaining explicit provenance and the observed/current-migration/intent/inference distinction.
+- [x] Resolve publication ownership: the task's explicit completion instruction authorizes one task-owned commit after validation; design and plan now require staging and committing only task-owned canonical model/documentation artifacts, never generated state or unrelated worktree changes.
 - [x] Resolve UUID-v7 construction dependency: added `danlentz/clj-uuid` `0.2.5` directly to psi's `:dev` alias beside the unchanged pinned Metara coordinate; `clj-uuid.core/v7` resolves.
 
 ## Slice 1 — Evidence and vocabulary gate
 
 - [x] Inspect the pinned `org.hugoduncan/metara` coordinate, resolve its canonical checkout and full SHA, classify its tracked/untracked state, and verify the public project, vocabulary-validation, rebuild, and query APIs through psi's managed nREPL convention. — `deps.edn` pins `298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`; the checkout has no tracked changes (only ignored/generated state), and all required public vars plus `clj-uuid.core/v7` resolve under `clojure -Srepro -M:dev`. No psi-managed nREPL was available, so the reproducible consumer classpath command provided the public API proof.
-- [ ] Read the Metara kernel, `model.view` v1, and `architecture.reasoning` v1 references and record which minimum canonical concepts and imports are required for the bounded architecture view and its provenance/status distinctions. Do not begin construction unless a revised design/acceptance criterion resolves the unsupported general epistemic-status requirement.
+- [ ] Read the Metara kernel, `model.view` v1, and `architecture.reasoning` v1 references and record which minimum canonical concepts and imports are required for the bounded architecture view and its provenance/status distinctions. Define and validate only the smallest supported project-owned vocabulary extension needed for the unsupported general epistemic-status distinction; do not modify, shadow, or copy immutable library vocabulary.
 - [ ] Inventory evidence in `AGENTS.md`, `ramora/META.md`, `doc/architecture.md`, relevant component dependency declarations, and directly relevant implementation files for every scoped component and boundary.
 - [ ] Build a candidate statement ledger that assigns each statement authoritative source locations and classifies it as observed implementation, documented current/migration state, documented intent, or inference; remove unsupported or name-only claims.
-- [ ] Define stable project-owned keyword identities for the project, bounded view/revision, components, contexts/evidence, and supported relations, and verify that none collide with imported or existing identities.
+- [ ] Define stable project-owned keyword identities for the project, bounded view/revision, components, contexts/evidence, supported relations, and the minimal vocabulary extension; verify that none collide with or shadow imported or existing identities.
 - [ ] Confirm the final statement set covers every scoped major component and only source-supported canonical-state, dispatch/effects, introspection, extension, and adapter-convergence boundaries.
 
 ## Slice 2 — Canonical model source
 
-- [ ] Create a disposable preflight project and construct one ordinary format-v1, UUID-v7, project-owned transaction using only supported closed-registry vocabulary imports and the selected canonical statement shapes.
-- [ ] Apply Metara's public transaction content-hash function and canonical transaction serializer, then write the UUID-named transaction and a manifest selecting exactly that transaction as the single head in the disposable root.
+- [ ] Create a disposable preflight project and construct an ordinary format-v1, UUID-v7 project-owned vocabulary-extension transaction using supported closed-registry built-in vocabulary imports, followed by a based architecture-view transaction using the selected canonical statement shapes.
+- [ ] Apply Metara's public transaction content-hash function and canonical transaction serializer, then write both UUID-named transactions and a manifest selecting the architecture-view transaction as its single head in the disposable root.
 - [ ] Validate the disposable canonical source generically and with every applicable imported-vocabulary semantic validator in dependency order; correct source facts rather than patching generated state.
 - [ ] Recheck that repository `.project-model/` is still absent, that planned identities do not collide, and that relevant Git state has not changed since preflight.
 - [ ] Publish the byte-identical manifest and transaction tree to `.project-model/` without copying generated state or altering the existing Metara dependency configuration.
-- [ ] Inspect the published transaction DAG, manifest head, canonical bytes, and Git diff to verify one selected head, valid bases/imports, and only canonical source under `.project-model/`.
+- [ ] Inspect the published transaction DAG, manifest head, canonical bytes, and Git diff to verify the vocabulary-extension basis, one selected architecture-view head, valid imports, and only canonical source under `.project-model/`.
 
 ## Slice 3 — Validation and retrieval proof
 
@@ -39,4 +39,4 @@
 - [ ] Document append-only evolution: preserve existing transaction bytes, base a new UUID-v7 transaction on the selected head, validate it, and advance only the manifest's singular head.
 - [ ] Cross-check the model and documentation against every acceptance criterion and the evidence ledger, removing any unsupported relation or accidental roadmap-as-implementation assertion.
 - [ ] Run focused formatting/lint checks for changed source or documentation assets as applicable, rerun the complete Metara validation/rebuild/query proof, and inspect the final task-owned diff.
-- [ ] Verify unrelated worktree changes and the existing pinned Metara dependency remain untouched. Leave task-owned canonical model/documentation files validated but unstaged for a human commit, per design's no-automatic-commit constraint; commit task-progress artifacts only when separately required.
+- [ ] Verify unrelated worktree changes and the existing pinned Metara dependency remain untouched. Stage and commit only validated task-owned canonical model/documentation and task artifacts; exclude generated state and unrelated changes.
