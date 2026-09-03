@@ -87,3 +87,4 @@
 - no architectural review feedback
 - no inconsistency review feedback
 - Review-slice handoff: subsequent design-step work must preserve the existing evidence/status boundary—direct source/runtime evidence alone supports observed implementation; `doc/architecture.md`, `AGENTS.md`, and `ramora/META.md` remain documented-state/intent authorities. Re-run `dev/verify-architecture-model.clj` after changes; do not treat its disposable projection as canonical source.
+- 2026-09-03 — plan-review inconsistency: no new actionable feedback.
