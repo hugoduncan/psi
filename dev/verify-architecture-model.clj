@@ -38,15 +38,18 @@
 (def expected-rows
   (sort-by first expected-statements))
 
+(def evidence-revision "a922d085f35ec75c67704cc907b025cdb7b16d1c")
+
 (def statement-query
   [:find '?statement-id '?text
-   :in '$ '?revision
+   :in '$ '?revision '?evidence-revision
    :where
    ['?statement :model.entity/id '?statement-id]
    ['?statement :model.entity/type :psi.architecture-statement/statement]
    ['?statement :model.view/member-of '?revision]
    ['?statement :psi.architecture-statement/text '?text]
-   ['?statement :psi.architecture-statement/provenance '?evidence]])
+   ['?statement :psi.architecture-statement/provenance '?evidence]
+   ['?evidence :psi.architecture-statement/repository-revision '?evidence-revision]])
 
 (defn delete-tree!
   "Deletes a disposable projection tree after verification."
@@ -84,7 +87,8 @@
           query-report (require-valid! query/query-project-report?
                                        :model.query/valid?
                                        (query/query-project root statement-query
-                                                            [:psi.architecture/revision-r1]))]
+                                                            [:psi.architecture/revision-r1
+                                                             evidence-revision]))]
       (assert (:model.datahike/verified? rebuild-report))
       (let [rows (:model.query/rows query-report)]
         (assert (= (count expected-rows) (:model.query/row-count query-report)))

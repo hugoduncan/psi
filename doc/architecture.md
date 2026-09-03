@@ -38,11 +38,14 @@ not an inventory of every namespace or historical decision.
 
 Every statement has its source-grounded responsibility or boundary text, a
 project-owned epistemic status, and one or more canonical repository evidence
-references. `observed-implementation` is reserved for
-directly inspected implementation (or runtime observation); documentation-only
-claims retain their documented-current/migration, documented-intent, or
-inference status. In particular, the adapter convergence material below is
-intent, not evidence that the target has been implemented.
+references. Each active evidence reference also records the immutable Git
+revision against which its path and inclusive line range resolve; line ranges
+are never interpreted against an arbitrary later checkout.
+`observed-implementation` is reserved for directly inspected implementation
+(or runtime observation); documentation-only claims retain their
+documented-current/migration, documented-intent, or inference status. In
+particular, the adapter convergence material below is intent, not evidence that
+the target has been implemented.
 
 Validate and retrieve the model through psi's pinned public Metara dependency:
 

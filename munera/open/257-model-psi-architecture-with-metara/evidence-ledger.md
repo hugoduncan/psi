@@ -24,6 +24,9 @@ below; it is not upgraded by a matching component name.
 The canonical view records exactly these thirteen identities and their `Statement` text. Evidence
 identities use the task-defined reversible form
 `:psi.evidence/<percent-encoded-path>%40L<start>-L<end>` for every distinct
-source range above. The extension transaction initially defined only the statement type, status
-values, and required status/provenance attributes; the append-only follow-up
-adds the required statement-text attribute.
+source range above. The active evidence facts also record Git revision
+`a922d085f35ec75c67704cc907b025cdb7b16d1c`, so each path/range resolves
+against the immutable repository state from which this ledger was verified.
+The extension transaction initially defined only the statement type, status
+values, and required status/provenance attributes; append-only follow-ups add
+the required statement-text and optional evidence-revision attributes.
