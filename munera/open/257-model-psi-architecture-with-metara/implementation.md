@@ -13,6 +13,7 @@
 - The required UUID-v7 generator (`danlentz/clj-uuid`) is absent from psi's pinned Metara `:dev` alias, while the plan prohibits changing Metara dependency configuration; transaction construction needs an explicit dependency/configuration decision rather than an improvised generator.
 - no inconsistency review feedback
 - no new inconsistency review feedback
+- no inconsistency review feedback
 - ambiguity review added 1 new design step
 - Follow-up invariant: resolve the completed design-step gates through the pinned public Metara workflow and `deps.edn`; do not substitute private APIs or unpinned local-checkout behavior.
 - Subsequent gate-resolution work should use `AGENTS.md`, `ramora/META.md`, and `doc/architecture.md` as the architecture evidence set only after the status/acceptance decision; retain their intent/current-state distinctions rather than collapsing them into implementation facts.
