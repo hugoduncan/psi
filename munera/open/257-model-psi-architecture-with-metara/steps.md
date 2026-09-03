@@ -1,9 +1,14 @@
 # Steps
 
+## Plan-review follow-up resolution
+
+- [x] Resolve epistemic-status encoding gate: pinned public Metara vocabulary has no general canonical status for arbitrary architecture statements; plan now blocks construction pending a design/acceptance revision.
+- [x] Resolve publication ownership: design's prohibition on automatically committing model changes governs; plan now leaves canonical model/documentation changes unstaged for human commit.
+
 ## Slice 1 — Evidence and vocabulary gate
 
 - [ ] Inspect the pinned `org.hugoduncan/metara` coordinate, resolve its canonical checkout and full SHA, classify its tracked/untracked state, and verify the public project, vocabulary-validation, rebuild, and query APIs through psi's managed nREPL convention.
-- [ ] Read the Metara kernel, `model.view` v1, and `architecture.reasoning` v1 references and record which minimum canonical concepts and imports are required for the bounded architecture view and its provenance/status distinctions.
+- [ ] Read the Metara kernel, `model.view` v1, and `architecture.reasoning` v1 references and record which minimum canonical concepts and imports are required for the bounded architecture view and its provenance/status distinctions. Do not begin construction unless a revised design/acceptance criterion resolves the unsupported general epistemic-status requirement.
 - [ ] Inventory evidence in `AGENTS.md`, `ramora/META.md`, `doc/architecture.md`, relevant component dependency declarations, and directly relevant implementation files for every scoped component and boundary.
 - [ ] Build a candidate statement ledger that assigns each statement authoritative source locations and classifies it as observed implementation, documented current/migration state, documented intent, or inference; remove unsupported or name-only claims.
 - [ ] Define stable project-owned keyword identities for the project, bounded view/revision, components, contexts/evidence, and supported relations, and verify that none collide with imported or existing identities.
@@ -33,4 +38,4 @@
 - [ ] Document append-only evolution: preserve existing transaction bytes, base a new UUID-v7 transaction on the selected head, validate it, and advance only the manifest's singular head.
 - [ ] Cross-check the model and documentation against every acceptance criterion and the evidence ledger, removing any unsupported relation or accidental roadmap-as-implementation assertion.
 - [ ] Run focused formatting/lint checks for changed source or documentation assets as applicable, rerun the complete Metara validation/rebuild/query proof, and inspect the final task-owned diff.
-- [ ] Verify unrelated worktree changes and the existing pinned Metara dependency remain untouched, stage only task-owned canonical model/documentation/task-progress files, and commit the completed implementation slice.
+- [ ] Verify unrelated worktree changes and the existing pinned Metara dependency remain untouched. Leave task-owned canonical model/documentation files validated but unstaged for a human commit, per design's no-automatic-commit constraint; commit task-progress artifacts only when separately required.

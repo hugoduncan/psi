@@ -4,3 +4,5 @@
 - design review added no follow-up steps; no additional review context for later slices
 - ambiguity review added 1 new design step
 - inconsistency review added 1 new design step
+- Design-step resolution: use the pinned public Metara API/vocabulary authorities at `.psi/skills/metara-project-recording/SKILL.md` and `deps.edn`; do not invent status fields. Treat model publication/commit authority as a separate explicit decision before implementation, rather than inferring it from staging mechanics.
+- Follow-up outcome: canonical provenance alone cannot satisfy the required general model-level status distinction; implementation is blocked pending a design/acceptance revision. If resumed, model/documentation output remains for human commit, not automatic publication.
