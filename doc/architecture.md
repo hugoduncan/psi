@@ -27,6 +27,41 @@ Emacs       (rpc client)  → editor adapter over app-runtime
 | `tui`           | JLine3 + charm.clj terminal adapter               |
 | `emacs-ui`      | Emacs RPC client adapter                          |
 
+## Metara architecture model
+
+`.project-model/` is psi's canonical, revisioned Metara architecture record.
+Its manifest selects one head, and its UUID-named transaction files are
+append-only canonical source. The initial revision deliberately contains only
+the thirteen component/boundary statements in
+`munera/open/257-model-psi-architecture-with-metara/evidence-ledger.md`; it is
+not an inventory of every namespace or historical decision.
+
+Every statement has a project-owned epistemic status and one or more canonical
+repository evidence references. `observed-implementation` is reserved for
+directly inspected implementation (or runtime observation); documentation-only
+claims retain their documented-current/migration, documented-intent, or
+inference status. In particular, the adapter convergence material below is
+intent, not evidence that the target has been implemented.
+
+Validate and retrieve the model through psi's pinned public Metara dependency:
+
+```bash
+# Generic source plus model.view and architecture.reasoning semantics.
+clojure -Srepro -M:dev dev/verify-architecture-model.clj
+```
+
+The verification workflow must validate source first, rebuild only a disposable
+copy, then issue a bounded read-only query for the thirteen statement identities
+in `:psi.architecture/revision-r1`. A query never creates, refreshes, or repairs
+a projection. Do not commit `.project-model/generated/` or any other rebuilt
+Datahike state.
+
+To evolve the record, preserve every existing transaction byte, construct a new
+UUID-v7 transaction based on the manifest's selected head, validate it and a
+disposable rebuild/query, then advance only the manifest's singular head. New
+claims need source locators and an explicit status; do not edit old transaction
+content or promote documentation into an observed fact.
+
 ## Adapter convergence target
 
 The architecture target is:
