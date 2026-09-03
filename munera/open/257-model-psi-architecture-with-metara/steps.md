@@ -5,6 +5,7 @@
 - [x] Resolve epistemic-status encoding gate: pinned public Metara vocabulary has no general canonical status for arbitrary architecture statements; the revised design permits the minimum supported project-owned vocabulary extension, retaining explicit provenance and the observed/current-migration/intent/inference distinction.
 - [x] Resolve publication ownership: the task's explicit completion instruction authorizes one task-owned commit after validation; design and plan now require staging and committing only task-owned canonical model/documentation artifacts, never generated state or unrelated worktree changes.
 - [x] Resolve UUID-v7 construction dependency: added `danlentz/clj-uuid` `0.2.5` directly to psi's `:dev` alias beside the unchanged pinned Metara coordinate; `clj-uuid.core/v7` resolves.
+- [x] Resolve canonical evidence-reference representation: import `architecture.reasoning` v1 for its canonical `:architecture.reasoning/evidence` target type; every project-owned statement provenance reference targets one such entity. Its required source, recorded-at, and shared-owner facts use `:psi.evidence-source/repository-location`, a transaction-time instant, and `:psi.project/system`. The evidence entity identity reversibly encodes its exact repository-relative path and inclusive line range as `:psi.evidence/<encoded-path>%40L<start>-L<end>` (UTF-8 percent encoding, uppercase hexadecimal); no ad hoc scalar locator fields are introduced.
 
 ## Slice 1 — Evidence and vocabulary gate
 
