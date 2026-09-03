@@ -7,28 +7,42 @@
 (import '(java.nio.file Files Path)
         '(java.nio.file.attribute FileAttribute))
 
-(def expected-statement-ids
-  [[:psi.architecture.statement/adapter-convergence]
-   [:psi.architecture.statement/agent-session]
-   [:psi.architecture.statement/ai-providers]
-   [:psi.architecture.statement/app-runtime]
-   [:psi.architecture.statement/canonical-state]
-   [:psi.architecture.statement/dispatch-effects]
-   [:psi.architecture.statement/emacs-ui]
-   [:psi.architecture.statement/engine-statecharts]
-   [:psi.architecture.statement/extensions]
-   [:psi.architecture.statement/introspection]
-   [:psi.architecture.statement/query-eql]
-   [:psi.architecture.statement/rpc]
-   [:psi.architecture.statement/tui]])
+(def expected-statements
+  {:psi.architecture.statement/adapter-convergence
+   "Shared TUI/Emacs answers should converge in app-runtime while RPC remains transport/protocol adaptation."
+   :psi.architecture.statement/agent-session
+   "Agent-session is the public session façade and delegates context, dispatch, prompting, settings, compaction, introspection, and lifecycle operations."
+   :psi.architecture.statement/ai-providers
+   "AI provides provider streaming and registers query resolvers."
+   :psi.architecture.statement/app-runtime
+   "App-runtime owns live interactive session startup/state; RPC transport concerns are separate."
+   :psi.architecture.statement/canonical-state
+   "The agent-session context creates one root :state* map for queryable session state."
+   :psi.architecture.statement/dispatch-effects
+   "Agent-session dispatch uses the listed interceptor chain and delegates event handling to the state-kernel pipeline."
+   :psi.architecture.statement/emacs-ui
+   "Emacs UI is a process-buffer frontend using the RPC module."
+   :psi.architecture.statement/engine-statecharts
+   "Engine provides statechart infrastructure and system state."
+   :psi.architecture.statement/extensions
+   "Agent-session has an isolated extension registry."
+   :psi.architecture.statement/introspection
+   "Introspection bridges engine, query, and optional agent-session into a uniform EQL surface."
+   :psi.architecture.statement/query-eql
+   "Query provides the Pathom3 EQL query surface and resolver/mutation registration."
+   :psi.architecture.statement/rpc
+   "RPC exposes high-level runtime, transport-loop, and session request-routing entrypoints."
+   :psi.architecture.statement/tui
+   "TUI is a differential renderer with focus and overlay management."})
 
 (def statement-query
-  [:find '?statement-id
+  [:find '?statement-id '?text
    :in '$ '?revision
    :where
    ['?statement :model.entity/id '?statement-id]
    ['?statement :model.entity/type :psi.architecture-statement/statement]
    ['?statement :model.view/member-of '?revision]
+   ['?statement :psi.architecture-statement/text '?text]
    ['?statement :psi.architecture-statement/provenance '?evidence]])
 
 (defn delete-tree!
@@ -69,7 +83,7 @@
                                        (query/query-project root statement-query
                                                             [:psi.architecture/revision-r1]))]
       (assert (:model.datahike/verified? rebuild-report))
-      (assert (= expected-statement-ids (sort (:model.query/rows query-report))))
+      (assert (= expected-statements (into {} (:model.query/rows query-report))))
       (println (pr-str {:project-valid (:model.project/valid? project-report)
                         :model-view-valid (:model.view.validation/valid? model-view-report)
                         :architecture-valid (:architecture.reasoning.validation/valid? architecture-report)

@@ -21,8 +21,9 @@ below; it is not upgraded by a matching component name.
 | `:psi.architecture.statement/extensions` | Agent-session has an isolated extension registry. | observed implementation | `components/agent-session/src/psi/agent_session/extensions.clj:L1-L44`; `components/agent-session/src/psi/agent_session/context.clj:L300-L319` |
 | `:psi.architecture.statement/adapter-convergence` | Shared TUI/Emacs answers should converge in app-runtime while RPC remains transport/protocol adaptation. | documented intent | `doc/architecture.md:L65-L88`; `AGENTS.md:L321-L325` |
 
-The view transaction will encode exactly these thirteen identities. Evidence
+The canonical view records exactly these thirteen identities and their `Statement` text. Evidence
 identities use the task-defined reversible form
 `:psi.evidence/<percent-encoded-path>%40L<start>-L<end>` for every distinct
-source range above. The extension transaction owns no claims; it only defines
-the statement type, status values, and required status/provenance attributes.
+source range above. The extension transaction initially defined only the statement type, status
+values, and required status/provenance attributes; the append-only follow-up
+adds the required statement-text attribute.
