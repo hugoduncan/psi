@@ -3,3 +3,4 @@
 - no inconsistency review feedback
 - design review added no follow-up steps; no additional review context for later slices
 - ambiguity review added 1 new design step
+- inconsistency review added 1 new design step
