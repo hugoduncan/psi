@@ -89,8 +89,8 @@
    :psi.architecture.statement/emacs-ui
    #{:psi.evidence/components%2Femacs-ui%2Fpsi-entry.el%40L137-L200}
    :psi.architecture.statement/engine-statecharts
-   #{:psi.evidence/components%2Fengine%2Fsrc%2Fpsi%2Fengine%2Fcore.clj%40L1-L5
-     :psi.evidence/components%2Fengine%2Fsrc%2Fpsi%2Fengine%2Fcore.clj%40L46-L58}
+   #{:psi.evidence/components%2Fengine%2Fsrc%2Fpsi%2Fengine%2Fcore.clj%40L46-L58
+     :psi.evidence/components%2Fengine%2Fsrc%2Fpsi%2Fengine%2Fcore.clj%40L113-L134}
    :psi.architecture.statement/extensions
    #{:psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fextensions.clj%40L1-L44
      :psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fcontext.clj%40L300-L319}
