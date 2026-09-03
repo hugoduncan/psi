@@ -1,53 +1,88 @@
 ;; Validates and retrieves the disposable psi Metara architecture projection.
-(require '[modelling-platform.architecture-reasoning :as architecture-reasoning]
+(require '[clojure.string :as string]
+         '[modelling-platform.architecture-reasoning :as architecture-reasoning]
          '[modelling-platform.datahike :as datahike]
          '[modelling-platform.model-view :as model-view]
          '[modelling-platform.project :as project]
          '[modelling-platform.query :as query])
-(import '(java.nio.file Files Path)
+(import '(java.nio.charset StandardCharsets)
+        '(java.nio.file Files Path)
         '(java.nio.file.attribute FileAttribute))
 
-(def expected-statements
-  {:psi.architecture.statement/adapter-convergence
-   "Shared TUI/Emacs answers should converge in app-runtime while RPC remains transport/protocol adaptation."
-   :psi.architecture.statement/agent-session
-   "Agent-session is the public session façade and delegates context, dispatch, prompting, settings, compaction, introspection, and lifecycle operations."
-   :psi.architecture.statement/ai-providers
-   "AI provides provider streaming and registers query resolvers."
-   :psi.architecture.statement/app-runtime
-   "App-runtime creates live interactive session contexts and bootstraps their sessions."
-   :psi.architecture.statement/canonical-state
-   "The agent-session context creates one root :state* map for queryable session state."
-   :psi.architecture.statement/dispatch-effects
-   "Agent-session dispatch uses the listed interceptor chain and delegates event handling to the state-kernel pipeline."
-   :psi.architecture.statement/emacs-ui
-   "Emacs UI opens dedicated process buffers and starts their RPC clients."
-   :psi.architecture.statement/engine-statecharts
-   "Engine provides statechart infrastructure and system state."
-   :psi.architecture.statement/extensions
-   "Agent-session has an isolated extension registry."
-   :psi.architecture.statement/introspection
-   "Introspection bridges engine, query, and optional agent-session into a uniform EQL surface."
-   :psi.architecture.statement/query-eql
-   "Query provides the Pathom3 EQL query surface and resolver/mutation registration."
-   :psi.architecture.statement/rpc
-   "RPC exposes high-level runtime, transport-loop, and session request-routing entrypoints."
-   :psi.architecture.statement/tui
-   "TUI is a differential renderer with focus and overlay management."})
+(def ledger-path
+  "munera/open/257-model-psi-architecture-with-metara/evidence-ledger.md")
 
-(def expected-rows
-  (sort-by first expected-statements))
+(def status-by-classification
+  {"observed implementation"
+   :psi.architecture-statement/status-observed-implementation
+   "documented current/migration state"
+   :psi.architecture-statement/status-documented-current-migration
+   "documented intent"
+   :psi.architecture-statement/status-documented-intent
+   "inference"
+   :psi.architecture-statement/status-inference})
 
-(def expected-statuses
-  (assoc (zipmap (keys expected-statements)
-                 (repeat :psi.architecture-statement/status-observed-implementation))
-         :psi.architecture.statement/adapter-convergence
-         :psi.architecture-statement/status-documented-intent))
+(defn table-cells
+  "Returns the cells of a conventionally spaced Markdown table row."
+  [line]
+  (let [line (string/trim line)]
+    (-> (subs line 1 (dec (count line)))
+        string/trim
+        (string/split #"\s+\|\s+")
+        vec)))
 
-(def expected-status-rows
-  (sort-by first expected-statuses))
+(defn canonical-evidence-id
+  "Encodes a ledger repository range as its project-owned evidence identity."
+  [path start end]
+  (let [encoded-path
+        (apply str
+               (map (fn [octet]
+                      (let [value (bit-and (int octet) 0xff)
+                            character (char value)]
+                        (if (or (<= (int \A) value (int \Z))
+                                (<= (int \a) value (int \z))
+                                (<= (int \0) value (int \9))
+                                (contains? #{\_ \. \-} character))
+                          (str character)
+                          (format "%%%02X" value))))
+                    (.getBytes path StandardCharsets/UTF_8)))]
+    (keyword (str "psi.evidence/" encoded-path "%40L" start "-L" end))))
 
-(def evidence-revision "a922d085f35ec75c67704cc907b025cdb7b16d1c")
+(defn parse-evidence
+  "Returns the canonical evidence identities from a ledger evidence cell."
+  [evidence]
+  (->> (re-seq #"`([^`]+):L(\d+)-L(\d+)`" evidence)
+       (map (fn [[_ path start end]]
+              (canonical-evidence-id path start end)))
+       set))
+
+(defn parse-ledger
+  "Reads the bounded architecture ledger into the verifier's expected contracts."
+  [path]
+  (let [contents (slurp path)
+        revision (second (re-find #"Git revision\s+`([0-9a-f]+)`" contents))
+        entries (->> (string/split-lines contents)
+                     (filter #(string/starts-with? (string/trim %) "|"))
+                     (map table-cells)
+                     (filter #(= 4 (count %)))
+                     (filter #(string/starts-with? (first %) "`:"))
+                     (map (fn [[identity statement classification evidence]]
+                            {:id (keyword (subs identity 2 (dec (count identity))))
+                             :text (string/replace statement #"`" "")
+                             :status (get status-by-classification classification)
+                             :evidence (parse-evidence evidence)}))
+                     vec)]
+    (assert revision "The ledger must record its immutable Git revision.")
+    (assert (every? :status entries) "The ledger has an unsupported classification.")
+    (assert (every? seq (map :evidence entries)) "Each ledger statement needs evidence.")
+    {:revision revision
+     :statement-rows (sort-by first (map (juxt :id :text) entries))
+     :status-rows (sort-by first (map (juxt :id :status) entries))
+     :evidence-rows (sort (mapcat (fn [{:keys [id evidence]}]
+                                    (map #(vector id % revision) evidence))
+                                  entries))}))
+
+(def ledger (parse-ledger ledger-path))
 
 (def statement-query
   [:find '?statement-id '?text
@@ -68,50 +103,6 @@
    ['?statement :model.entity/type :psi.architecture-statement/statement]
    ['?statement :model.view/member-of '?revision]
    ['?statement :psi.architecture-statement/status '?status]])
-
-(def expected-evidence
-  {:psi.architecture.statement/adapter-convergence
-   #{:psi.evidence/doc%2Farchitecture.md%40L65-L88
-     :psi.evidence/AGENTS.md%40L321-L325}
-   :psi.architecture.statement/agent-session
-   #{:psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fcore.clj%40L16-L230}
-   :psi.architecture.statement/ai-providers
-   #{:psi.evidence/components%2Fai%2Fsrc%2Fpsi%2Fai%2Fcore.clj%40L90-L108
-     :psi.evidence/components%2Fai%2Fsrc%2Fpsi%2Fai%2Fcore.clj%40L203-L217}
-   :psi.architecture.statement/app-runtime
-   #{:psi.evidence/components%2Fapp-runtime%2Fsrc%2Fpsi%2Fapp_runtime.clj%40L272-L340
-     :psi.evidence/components%2Fapp-runtime%2Fsrc%2Fpsi%2Fapp_runtime.clj%40L536-L551}
-   :psi.architecture.statement/canonical-state
-   #{:psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fcontext.clj%40L96-L105
-     :psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fcontext.clj%40L300-L319}
-   :psi.architecture.statement/dispatch-effects
-   #{:psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fdispatch.clj%40L148-L184}
-   :psi.architecture.statement/emacs-ui
-   #{:psi.evidence/components%2Femacs-ui%2Fpsi-entry.el%40L137-L200}
-   :psi.architecture.statement/engine-statecharts
-   #{:psi.evidence/components%2Fengine%2Fsrc%2Fpsi%2Fengine%2Fcore.clj%40L46-L58
-     :psi.evidence/components%2Fengine%2Fsrc%2Fpsi%2Fengine%2Fcore.clj%40L113-L134}
-   :psi.architecture.statement/extensions
-   #{:psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fextensions.clj%40L1-L44
-     :psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fcontext.clj%40L300-L319}
-   :psi.architecture.statement/introspection
-   #{:psi.evidence/components%2Fintrospection%2Fsrc%2Fpsi%2Fintrospection%2Fcore.clj%40L55-L69
-     :psi.evidence/components%2Fintrospection%2Fsrc%2Fpsi%2Fintrospection%2Fcore.clj%40L136-L165
-     :psi.evidence/components%2Fintrospection%2Fsrc%2Fpsi%2Fintrospection%2Fcore.clj%40L167-L245}
-   :psi.architecture.statement/query-eql
-   #{:psi.evidence/components%2Fquery%2Fsrc%2Fpsi%2Fquery%2Fcore.clj%40L64-L76
-     :psi.evidence/components%2Fquery%2Fsrc%2Fpsi%2Fquery%2Fcore.clj%40L121-L144}
-   :psi.architecture.statement/rpc
-   #{:psi.evidence/components%2Frpc%2Fsrc%2Fpsi%2Frpc.clj%40L16-L28}
-   :psi.architecture.statement/tui
-   #{:psi.evidence/components%2Ftui%2Fsrc%2Fpsi%2Ftui%2Fcore.clj%40L116-L167
-     :psi.evidence/components%2Ftui%2Fsrc%2Fpsi%2Ftui%2Fcore.clj%40L171-L285}})
-
-(def expected-evidence-rows
-  (sort
-   (for [[statement-id evidence-ids] expected-evidence
-         evidence-id evidence-ids]
-     [statement-id evidence-id evidence-revision])))
 
 (def evidence-query
   [:find '?statement-id '?evidence-id '?evidence-revision
@@ -161,7 +152,7 @@
                                        :model.query/valid?
                                        (query/query-project root statement-query
                                                             [:psi.architecture/revision-r1
-                                                             evidence-revision]))
+                                                             (:revision ledger)]))
           evidence-report (require-valid! query/query-project-report?
                                           :model.query/valid?
                                           (query/query-project root evidence-query
@@ -174,16 +165,15 @@
       (let [rows (:model.query/rows query-report)
             evidence-rows (:model.query/rows evidence-report)
             status-rows (:model.query/rows status-report)]
-        (assert (= (count expected-rows) (:model.query/row-count query-report)))
-        (assert (= (count expected-rows) (count rows)))
-        (assert (= expected-rows (sort-by first rows)))
-        (assert (= (count expected-evidence-rows)
-                   (:model.query/row-count evidence-report)))
-        (assert (= (count expected-evidence-rows) (count evidence-rows)))
-        (assert (= expected-evidence-rows (sort evidence-rows)))
-        (assert (= (count expected-status-rows) (:model.query/row-count status-report)))
-        (assert (= (count expected-status-rows) (count status-rows)))
-        (assert (= expected-status-rows (sort-by first status-rows))))
+        (assert (= (count (:statement-rows ledger)) (:model.query/row-count query-report)))
+        (assert (= (count (:statement-rows ledger)) (count rows)))
+        (assert (= (:statement-rows ledger) (sort-by first rows)))
+        (assert (= (count (:evidence-rows ledger)) (:model.query/row-count evidence-report)))
+        (assert (= (count (:evidence-rows ledger)) (count evidence-rows)))
+        (assert (= (:evidence-rows ledger) (sort evidence-rows)))
+        (assert (= (count (:status-rows ledger)) (:model.query/row-count status-report)))
+        (assert (= (count (:status-rows ledger)) (count status-rows)))
+        (assert (= (:status-rows ledger) (sort-by first status-rows))))
       (println (pr-str {:project-valid (:model.project/valid? project-report)
                         :model-view-valid (:model.view.validation/valid? model-view-report)
                         :architecture-valid (:architecture.reasoning.validation/valid? architecture-report)
