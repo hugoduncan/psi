@@ -1,6 +1,7 @@
 - no architectural review feedback
 - no ambiguity review feedback
 - no inconsistency review feedback
+- Design-step resolution principle: treat status representation, publication authority, and UUID-v7 availability as independent gates; resolve them explicitly before construction, without private APIs, invented vocabulary fields, or ad hoc dependency/generator substitutions. Relevant authorities: `.psi/skills/metara-project-recording/SKILL.md` and `deps.edn`.
 - design review added no follow-up steps; no additional review context for later slices
 - ambiguity review added 1 new design step
 - inconsistency review added 1 new design step
