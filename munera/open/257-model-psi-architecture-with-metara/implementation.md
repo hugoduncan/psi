@@ -60,7 +60,6 @@
 - added 1 step to be addressed
 - addressed 1 review step
 - addressed 2 review steps
-- added 2 steps to be addressed
 - added 1 step to be addressed
 
 - addressed 1 review step
@@ -83,3 +82,4 @@
 - added 1 test-shaping follow-up
 - addressed 1 review step
 - added 1 test-shaping follow-up
+- no architectural review feedback
