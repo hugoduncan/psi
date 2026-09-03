@@ -6,3 +6,5 @@
 - inconsistency review added 1 new design step
 - Design-step resolution: use the pinned public Metara API/vocabulary authorities at `.psi/skills/metara-project-recording/SKILL.md` and `deps.edn`; do not invent status fields. Treat model publication/commit authority as a separate explicit decision before implementation, rather than inferring it from staging mechanics.
 - Follow-up outcome: canonical provenance alone cannot satisfy the required general model-level status distinction; implementation is blocked pending a design/acceptance revision. If resumed, model/documentation output remains for human commit, not automatic publication.
+- ambiguity review added 1 new design step
+- The required UUID-v7 generator (`danlentz/clj-uuid`) is absent from psi's pinned Metara `:dev` alias, while the plan prohibits changing Metara dependency configuration; transaction construction needs an explicit dependency/configuration decision rather than an improvised generator.
