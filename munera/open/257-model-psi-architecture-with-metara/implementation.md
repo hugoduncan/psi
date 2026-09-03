@@ -51,6 +51,7 @@
 - blocked 1 review step: pinned Datahike 0.8.1760 emits `Connection has been released` after its supported release lifecycle; pinned Metara documents this upstream writer defect, and this task cannot alter or bypass the pinned dependency.
 - addressed 1 review step
 - added 1 step to be addressed
+- added 1 test-shaping follow-up
 - addressed 1 review step
 - added 1 step to be addressed
 - addressed 1 review step
