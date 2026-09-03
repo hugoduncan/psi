@@ -15,13 +15,13 @@
    :psi.architecture.statement/ai-providers
    "AI provides provider streaming and registers query resolvers."
    :psi.architecture.statement/app-runtime
-   "App-runtime owns live interactive session startup/state; RPC transport concerns are separate."
+   "App-runtime creates live interactive session contexts and bootstraps their sessions."
    :psi.architecture.statement/canonical-state
    "The agent-session context creates one root :state* map for queryable session state."
    :psi.architecture.statement/dispatch-effects
    "Agent-session dispatch uses the listed interceptor chain and delegates event handling to the state-kernel pipeline."
    :psi.architecture.statement/emacs-ui
-   "Emacs UI is a process-buffer frontend using the RPC module."
+   "Emacs UI opens dedicated process buffers and starts their RPC clients."
    :psi.architecture.statement/engine-statecharts
    "Engine provides statechart infrastructure and system state."
    :psi.architecture.statement/extensions

@@ -48,6 +48,7 @@
 - 2026-09-03 — Published the validated two-transaction canonical source under `.project-model/`: an extension basis and an architecture-view head. `dev/verify-architecture-model.clj` validates generic/model-view/architecture-reasoning layers, rebuilds only a disposable copy, and requires exactly the thirteen evidence-ledger statement identities with existential provenance. `doc/architecture.md` records the source, status boundary, verification, generated-state exclusion, and append-only evolution rule. Datahike emits a post-close writer warning after the successful verified rebuild; the public rebuild and query reports remain valid.
 - added 1 step to be addressed
 - addressed 1 review step
+- addressed 1 review step
 - added 1 step to be addressed
 - addressed 2 review steps
 - added 2 steps to be addressed
