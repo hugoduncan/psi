@@ -22,3 +22,4 @@
 - 2026-09-03 — Pinned Metara public model-view supports a project-owned content language: model languages are `:meta.model/model`s, and model elements may declare them through `:model.view/uses-language`. Encode status/provenance only on a project-owned architecture-statement model-element type; imported status shapes do not apply to arbitrary facts. The user’s explicit completion instruction authorizes committing only validated task-owned artifacts.
 - no new architectural review feedback
 - no new ambiguity review feedback
+- no new inconsistency review feedback
