@@ -30,6 +30,8 @@ Key decisions:
 - Rebuild creates generated Datahike state. Mitigation: rebuild only a disposable copy, clean it afterward, and explicitly verify no `generated/` path is staged or committed.
 - The broad architecture documentation may tempt an exhaustive model. Mitigation: enforce the named component/boundary set and defer namespace-level, historical, and weakly evidenced facts.
 - Concurrent creation or modification of `.project-model/` could invalidate the preflight basis. Mitigation: re-read target existence, manifest/head, transaction inventory, and Git state immediately before publication.
+- The disposable verifier currently reports successful validation/rebuild/query results but may emit a late Datahike `Connection has been released` supervisor error while cleanup races the asynchronous writer. Mitigation: use only supported public lifecycle operations, wait for writer completion before deleting the disposable root, and require a clean process completion as part of the proof.
+- Source-range validation has negative boundary coverage but lacks a focused nominal test. Mitigation: add one minimal fixture proving a valid inclusive range succeeds independently of the full Metara verification.
 
 ## Slice order
 
@@ -37,3 +39,4 @@ Key decisions:
 2. **Canonical model source** — construct and preflight the format-v1 vocabulary-extension transaction followed by the based architecture-view transaction, with the singular manifest head selecting the latter; then publish only canonical `.project-model/` source after concurrency and collision checks.
 3. **Validation and retrieval proof** — run generic and imported-vocabulary semantic validators, rebuild a disposable projection, execute a bounded read-only query, and confirm generated state is absent from canonical source.
 4. **Maintainer documentation and final coherence** — document location, evidence/status rules, commands/workflow, and append-only evolution; then verify acceptance coverage, repository cleanliness boundaries, and the final task-owned diff.
+5. **Review closure** — add the missing nominal source-range contract test, eliminate the disposable-projection cleanup race through the supported public lifecycle, rerun focused and complete proofs, and confirm the final task-owned diff remains free of generated or unrelated files.
