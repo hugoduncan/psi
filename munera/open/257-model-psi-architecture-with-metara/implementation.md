@@ -20,3 +20,5 @@
 - blocker: The design requires a general model-level epistemic status for every architecture statement, but the pinned public Metara vocabularies do not provide a canonical shape for that requirement.
 - required-human-action: Revise the design and acceptance criteria to use only supported status-bearing concepts or explicitly permit provenance without a general per-statement status.
 <!-- IMPLEMENTATION_BLOCKER: END -->
+- architectural review added 1 new design step
+- Architecture-review context: the three named architecture sources mix target/intent, documented migration state, and observed implementation. The model must retain the individual evidence reference and classify source-only claims as documented status; only runtime/source evidence supports observed implementation. This safeguards the VSM single-source-of-truth, partial-dispatch, and adapter-convergence boundaries without expanding the frozen model scope.
