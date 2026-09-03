@@ -56,6 +56,22 @@
               (canonical-evidence-id path start end)))
        set))
 
+(def bounded-statement-ids
+  "The fixed acceptance scope, independent of the mutable evidence ledger."
+  [:psi.architecture.statement/adapter-convergence
+   :psi.architecture.statement/agent-session
+   :psi.architecture.statement/ai-providers
+   :psi.architecture.statement/app-runtime
+   :psi.architecture.statement/canonical-state
+   :psi.architecture.statement/dispatch-effects
+   :psi.architecture.statement/emacs-ui
+   :psi.architecture.statement/engine-statecharts
+   :psi.architecture.statement/extensions
+   :psi.architecture.statement/introspection
+   :psi.architecture.statement/query-eql
+   :psi.architecture.statement/rpc
+   :psi.architecture.statement/tui])
+
 (defn parse-ledger
   "Reads the bounded architecture ledger into the verifier's expected contracts."
   [path]
@@ -75,12 +91,15 @@
     (assert revision "The ledger must record its immutable Git revision.")
     (assert (every? :status entries) "The ledger has an unsupported classification.")
     (assert (every? seq (map :evidence entries)) "Each ledger statement needs evidence.")
-    {:revision revision
-     :statement-rows (sort-by first (map (juxt :id :text) entries))
-     :status-rows (sort-by first (map (juxt :id :status) entries))
-     :evidence-rows (sort (mapcat (fn [{:keys [id evidence]}]
-                                    (map #(vector id % revision) evidence))
-                                  entries))}))
+    (let [statement-ids (->> entries (map :id) sort vec)]
+      (assert (= bounded-statement-ids statement-ids)
+              "The ledger must contain exactly the fixed bounded statement scope.")
+      {:revision revision
+       :statement-rows (sort-by first (map (juxt :id :text) entries))
+       :status-rows (sort-by first (map (juxt :id :status) entries))
+       :evidence-rows (sort (mapcat (fn [{:keys [id evidence]}]
+                                      (map #(vector id % revision) evidence))
+                                    entries))})))
 
 (def ledger (parse-ledger ledger-path))
 
