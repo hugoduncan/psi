@@ -12,6 +12,8 @@ Not yet started:
 - `munera/open/244-migrate-footer-query-in-with-redefs-to-resolver-seam/` — migrate the `session/query-in` `with-redefs` (logic-boundary) in `rpc-prompt-footer-updated-tolerates-keyword-sentinel-values-test` onto the Pathom resolver/query seam; tracks the standing `¬mock/¬stub` violation task 243 excluded from its frozen scope. Design-only.
 - `munera/open/021-emacs-session-tree-buffer-with-magit-sections/`
 
+- `munera/open/257-model-psi-architecture-with-metara/` — create a source-grounded, validated, revisioned Metara architecture model for psi. Design-only; select the smallest vocabulary and preserve evidence/status boundaries.
+
 ## Conventions
 
 - `munera/open/` is the canonical source of truth for active work; this file curates order only.
