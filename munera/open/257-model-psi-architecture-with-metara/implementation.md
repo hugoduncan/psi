@@ -6,6 +6,7 @@
 - Design-step resolution principle: treat status representation, publication authority, and UUID-v7 availability as independent gates; resolve them explicitly before construction, without private APIs, invented vocabulary fields, or ad hoc dependency/generator substitutions. Relevant authorities: `.psi/skills/metara-project-recording/SKILL.md` and `deps.edn`.
 - design review added no follow-up steps; no additional review context for later slices
 - ambiguity review added 1 new design step
+- no inconsistency review feedback
 - inconsistency review added 1 new design step
 - Design-step resolution: use the pinned public Metara API/vocabulary authorities at `.psi/skills/metara-project-recording/SKILL.md` and `deps.edn`; do not invent status fields. Treat model publication/commit authority as a separate explicit decision before implementation, rather than inferring it from staging mechanics.
 - Follow-up outcome: canonical provenance alone could not satisfy the required general model-level status distinction. The user revised the design to permit the smallest project-owned Metara vocabulary extension for that distinction; resume by validating the supported public workflow for defining it, without modifying or shadowing imported library vocabulary. Model/documentation output remains for human commit, not automatic publication.
