@@ -1,5 +1,6 @@
 - no architectural review feedback
 - no ambiguity review feedback
+- no ambiguity review feedback
 - no inconsistency review feedback
 - Design-step handoff: resolve provenance cardinality from the source ledger before transaction construction—retain every independently authoritative locator when a statement needs more than one, but do not manufacture redundant evidence solely to exercise the many-valued relation. Keep the ledger, encoded evidence identities, and bounded query assertion aligned. Public vocabulary/query authority: `.psi/skills/metara-project-recording/SKILL.md`.
 - no ambiguity review feedback
