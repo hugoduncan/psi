@@ -44,3 +44,7 @@
 - [x] Cross-check the model and documentation against every acceptance criterion and the evidence ledger, removing any unsupported relation or accidental roadmap-as-implementation assertion.
 - [x] Run focused formatting/lint checks for changed source or documentation assets as applicable, rerun the complete Metara validation/rebuild/query proof, and inspect the final task-owned diff.
 - [x] Verify unrelated worktree changes and the existing pinned Metara dependency remain untouched. Stage and commit only validated task-owned canonical model/documentation and task artifacts; exclude generated state and unrelated changes.
+
+## Implementation-review follow-up
+
+- [ ] Correct the adapter-convergence provenance after the documentation insertion shifted `doc/architecture.md`: the canonical evidence identity and ledger still cite `L30-L53`, which now contains the new Metara-model guidance rather than the adapter-convergence target. Preserve the committed transaction bytes; record the corrected source locator through a new based transaction, advance the sole manifest head, update the ledger, and rerun the validation/rebuild/query proof.
