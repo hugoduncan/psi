@@ -92,7 +92,11 @@
                       "`source.clj:L1-L2`; other.clj:L3-L4"
                       "`source.clj:L1-L2`;  `other.clj:L3-L4`"]]
       (is (= (str "Malformed ledger evidence: " evidence)
-             (exception-message #(verifier/parse-evidence evidence)))))))
+             (exception-message #(verifier/parse-evidence evidence))))))
+  (testing "evidence paths must be repository-relative and non-traversing"
+    (doseq [path ["/absolute/source.clj" "dir/../source.clj"]]
+      (is (= (str "Ledger evidence path must be repository-relative and non-traversing: " path)
+             (exception-message #(verifier/parse-evidence (str "`" path ":L1-L2`"))))))))
 
 (deftest evidence-range-contract-test
   (testing "source ranges must stay within one-based inclusive file bounds"

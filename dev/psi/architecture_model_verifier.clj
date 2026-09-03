@@ -77,12 +77,20 @@
   "The complete canonical semicolon-separated evidence-cell grammar."
   #"`[^`]+:L\d+-L\d+`(?:; `[^`]+:L\d+-L\d+`)*")
 
+(defn repository-relative-path?
+  "Returns whether path is a non-traversing repository-relative Git path."
+  [path]
+  (and (not (string/starts-with? path "/"))
+       (not-any? #{".."} (string/split path #"/"))))
+
 (defn parse-evidence
   "Returns every repository range from one complete ledger evidence cell."
   [evidence]
   (assert (re-matches evidence-locator-list-pattern evidence)
           (str "Malformed ledger evidence: " evidence))
   (mapv (fn [[_ path start end]]
+          (assert (repository-relative-path? path)
+                  (str "Ledger evidence path must be repository-relative and non-traversing: " path))
           {:id (canonical-evidence-id path start end)
            :path path
            :start (parse-long start)
