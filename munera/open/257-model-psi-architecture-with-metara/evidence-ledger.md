@@ -7,7 +7,7 @@ below; it is not upgraded by a matching component name.
 
 | Statement identity | Statement | Classification | Authoritative evidence |
 |---|---|---|---|
-| `:psi.architecture.statement/engine-statecharts` | Engine provides statechart infrastructure and system state. | observed implementation | `components/engine/src/psi/engine/core.clj:L1-L5` |
+| `:psi.architecture.statement/engine-statecharts` | Engine provides statechart infrastructure and system state. | observed implementation | `components/engine/src/psi/engine/core.clj:L1-L5`; `components/engine/src/psi/engine/core.clj:L46-L58` |
 | `:psi.architecture.statement/query-eql` | Query provides the Pathom3 EQL query surface and resolver/mutation registration. | observed implementation | `components/query/src/psi/query/core.clj:L1-L28` |
 | `:psi.architecture.statement/ai-providers` | AI provides provider streaming and registers query resolvers. | observed implementation | `components/ai/src/psi/ai/core.clj:L1-L18` |
 | `:psi.architecture.statement/agent-session` | Agent-session is the public session façade and delegates context, dispatch, prompting, settings, compaction, introspection, and lifecycle operations. | observed implementation | `components/agent-session/src/psi/agent_session/core.clj:L1-L14` |

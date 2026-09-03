@@ -35,6 +35,9 @@
    :psi.architecture.statement/tui
    "TUI is a differential renderer with focus and overlay management."})
 
+(def expected-rows
+  (sort-by first expected-statements))
+
 (def statement-query
   [:find '?statement-id '?text
    :in '$ '?revision
@@ -83,7 +86,10 @@
                                        (query/query-project root statement-query
                                                             [:psi.architecture/revision-r1]))]
       (assert (:model.datahike/verified? rebuild-report))
-      (assert (= expected-statements (into {} (:model.query/rows query-report))))
+      (let [rows (:model.query/rows query-report)]
+        (assert (= (count expected-rows) (:model.query/row-count query-report)))
+        (assert (= (count expected-rows) (count rows)))
+        (assert (= expected-rows (sort-by first rows))))
       (println (pr-str {:project-valid (:model.project/valid? project-report)
                         :model-view-valid (:model.view.validation/valid? model-view-report)
                         :architecture-valid (:architecture.reasoning.validation/valid? architecture-report)
