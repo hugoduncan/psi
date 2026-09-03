@@ -51,6 +51,61 @@
    ['?statement :psi.architecture-statement/provenance '?evidence]
    ['?evidence :psi.architecture-statement/repository-revision '?evidence-revision]])
 
+(def expected-evidence
+  {:psi.architecture.statement/adapter-convergence
+   #{:psi.evidence/doc%2Farchitecture.md%40L65-L88
+     :psi.evidence/AGENTS.md%40L321-L325}
+   :psi.architecture.statement/agent-session
+   #{:psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fcore.clj%40L16-L230}
+   :psi.architecture.statement/ai-providers
+   #{:psi.evidence/components%2Fai%2Fsrc%2Fpsi%2Fai%2Fcore.clj%40L90-L108
+     :psi.evidence/components%2Fai%2Fsrc%2Fpsi%2Fai%2Fcore.clj%40L203-L217}
+   :psi.architecture.statement/app-runtime
+   #{:psi.evidence/components%2Fapp-runtime%2Fsrc%2Fpsi%2Fapp_runtime.clj%40L272-L340
+     :psi.evidence/components%2Fapp-runtime%2Fsrc%2Fpsi%2Fapp_runtime.clj%40L536-L551}
+   :psi.architecture.statement/canonical-state
+   #{:psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fcontext.clj%40L96-L105
+     :psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fcontext.clj%40L300-L319}
+   :psi.architecture.statement/dispatch-effects
+   #{:psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fdispatch.clj%40L148-L184}
+   :psi.architecture.statement/emacs-ui
+   #{:psi.evidence/components%2Femacs-ui%2Fpsi-entry.el%40L137-L200}
+   :psi.architecture.statement/engine-statecharts
+   #{:psi.evidence/components%2Fengine%2Fsrc%2Fpsi%2Fengine%2Fcore.clj%40L1-L5
+     :psi.evidence/components%2Fengine%2Fsrc%2Fpsi%2Fengine%2Fcore.clj%40L46-L58}
+   :psi.architecture.statement/extensions
+   #{:psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fextensions.clj%40L1-L44
+     :psi.evidence/components%2Fagent-session%2Fsrc%2Fpsi%2Fagent_session%2Fcontext.clj%40L300-L319}
+   :psi.architecture.statement/introspection
+   #{:psi.evidence/components%2Fintrospection%2Fsrc%2Fpsi%2Fintrospection%2Fcore.clj%40L55-L69
+     :psi.evidence/components%2Fintrospection%2Fsrc%2Fpsi%2Fintrospection%2Fcore.clj%40L136-L165
+     :psi.evidence/components%2Fintrospection%2Fsrc%2Fpsi%2Fintrospection%2Fcore.clj%40L167-L245}
+   :psi.architecture.statement/query-eql
+   #{:psi.evidence/components%2Fquery%2Fsrc%2Fpsi%2Fquery%2Fcore.clj%40L64-L76
+     :psi.evidence/components%2Fquery%2Fsrc%2Fpsi%2Fquery%2Fcore.clj%40L121-L144}
+   :psi.architecture.statement/rpc
+   #{:psi.evidence/components%2Frpc%2Fsrc%2Fpsi%2Frpc.clj%40L16-L28}
+   :psi.architecture.statement/tui
+   #{:psi.evidence/components%2Ftui%2Fsrc%2Fpsi%2Ftui%2Fcore.clj%40L116-L167
+     :psi.evidence/components%2Ftui%2Fsrc%2Fpsi%2Ftui%2Fcore.clj%40L171-L285}})
+
+(def expected-evidence-rows
+  (sort
+   (for [[statement-id evidence-ids] expected-evidence
+         evidence-id evidence-ids]
+     [statement-id evidence-id evidence-revision])))
+
+(def evidence-query
+  [:find '?statement-id '?evidence-id '?evidence-revision
+   :in '$ '?revision
+   :where
+   ['?statement :model.entity/id '?statement-id]
+   ['?statement :model.entity/type :psi.architecture-statement/statement]
+   ['?statement :model.view/member-of '?revision]
+   ['?statement :psi.architecture-statement/provenance '?evidence]
+   ['?evidence :model.entity/id '?evidence-id]
+   ['?evidence :psi.architecture-statement/repository-revision '?evidence-revision]])
+
 (defn delete-tree!
   "Deletes a disposable projection tree after verification."
   [^Path path]
@@ -88,16 +143,26 @@
                                        :model.query/valid?
                                        (query/query-project root statement-query
                                                             [:psi.architecture/revision-r1
-                                                             evidence-revision]))]
+                                                             evidence-revision]))
+          evidence-report (require-valid! query/query-project-report?
+                                          :model.query/valid?
+                                          (query/query-project root evidence-query
+                                                               [:psi.architecture/revision-r1]))]
       (assert (:model.datahike/verified? rebuild-report))
-      (let [rows (:model.query/rows query-report)]
+      (let [rows (:model.query/rows query-report)
+            evidence-rows (:model.query/rows evidence-report)]
         (assert (= (count expected-rows) (:model.query/row-count query-report)))
         (assert (= (count expected-rows) (count rows)))
-        (assert (= expected-rows (sort-by first rows))))
+        (assert (= expected-rows (sort-by first rows)))
+        (assert (= (count expected-evidence-rows)
+                   (:model.query/row-count evidence-report)))
+        (assert (= (count expected-evidence-rows) (count evidence-rows)))
+        (assert (= expected-evidence-rows (sort evidence-rows))))
       (println (pr-str {:project-valid (:model.project/valid? project-report)
                         :model-view-valid (:model.view.validation/valid? model-view-report)
                         :architecture-valid (:architecture.reasoning.validation/valid? architecture-report)
                         :rebuild-verified (:model.datahike/verified? rebuild-report)
-                        :statement-ids (:model.query/rows query-report)})))
+                        :statement-ids (:model.query/rows query-report)
+                        :statement-evidence (:model.query/rows evidence-report)})))
     (finally
       (delete-tree! root))))

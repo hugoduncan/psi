@@ -55,10 +55,11 @@ clojure -Srepro -M:dev dev/verify-architecture-model.clj
 ```
 
 The verification workflow must validate source first, rebuild only a disposable
-copy, then issue a bounded read-only query for the thirteen statement identities
-and their canonical text in `:psi.architecture/revision-r1`. A query never
-creates, refreshes, or repairs a projection. Do not commit `.project-model/generated/` or any other rebuilt
-Datahike state.
+copy, then issue bounded read-only queries for the thirteen statement identities
+and their canonical text in `:psi.architecture/revision-r1`, and every
+statement-to-evidence locator/repository-revision row recorded in the evidence
+ledger. A query never creates, refreshes, or repairs a projection. Do not commit
+`.project-model/generated/` or any other rebuilt Datahike state.
 
 To evolve the record, preserve every existing transaction byte, construct a new
 UUID-v7 transaction based on the manifest's selected head, validate it and a
