@@ -39,3 +39,4 @@
 - ambiguity review added 1 new design step
 
 - 2026-09-03 — Resolved provenance cardinality: model each statement with all independently authoritative evidence locators identified by the evidence ledger (minimum one), not an arbitrarily singular reference and not redundant duplicates. The fixed read-only query keeps its thirteen distinct statement identities with an existential provenance join; it proves evidence presence while transaction facts retain the complete source set.
+- 2026-09-03 — ambiguity review: no new actionable feedback.
