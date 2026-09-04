@@ -71,11 +71,11 @@
 
 (def evidence-locator-pattern
   "The canonical backtick-delimited repository source-range locator."
-  #"`([^`]+):L(\d+)-L(\d+)`")
+  #"`([^`]+):L([1-9]\d*)-L([1-9]\d*)`")
 
 (def evidence-locator-list-pattern
   "The complete canonical semicolon-separated evidence-cell grammar."
-  #"`[^`]+:L\d+-L\d+`(?:; `[^`]+:L\d+-L\d+`)*")
+  #"`[^`]+:L[1-9]\d*-L[1-9]\d*`(?:; `[^`]+:L[1-9]\d*-L[1-9]\d*`)*")
 
 (defn repository-relative-path?
   "Returns whether path is a non-traversing repository-relative Git path."
@@ -86,16 +86,20 @@
 (defn parse-evidence
   "Returns every repository range from one complete ledger evidence cell."
   [evidence]
-  (assert (re-matches evidence-locator-list-pattern evidence)
-          (str "Malformed ledger evidence: " evidence))
-  (mapv (fn [[_ path start end]]
-          (assert (repository-relative-path? path)
-                  (str "Ledger evidence path must be repository-relative and non-traversing: " path))
-          {:id (canonical-evidence-id path start end)
-           :path path
-           :start (parse-long start)
-           :end (parse-long end)})
-        (re-seq evidence-locator-pattern evidence)))
+  (let [malformed-message (str "Malformed ledger evidence: " evidence)]
+    (assert (re-matches evidence-locator-list-pattern evidence)
+            malformed-message)
+    (mapv (fn [[_ path start-text end-text]]
+            (assert (repository-relative-path? path)
+                    (str "Ledger evidence path must be repository-relative and non-traversing: " path))
+            (let [start (parse-long start-text)
+                  end (parse-long end-text)]
+              (assert (and start end) malformed-message)
+              {:id (canonical-evidence-id path start end)
+               :path path
+               :start start
+               :end end}))
+          (re-seq evidence-locator-pattern evidence))))
 
 (defn git-lines
   "Returns lines in path at revision in repository-root, or fails with Git's diagnostic."

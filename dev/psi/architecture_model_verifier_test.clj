@@ -155,6 +155,13 @@
                       "`source.clj:L1-L2`;  `other.clj:L3-L4`"]]
       (is (= (str "Malformed ledger evidence: " evidence)
              (exception-message #(verifier/parse-evidence evidence))))))
+  (testing "line numbers must use canonical positive decimal notation within long range"
+    (doseq [evidence ["`source.clj:L01-L2`"
+                      "`source.clj:L1-L02`"
+                      "`source.clj:L0-L1`"
+                      "`source.clj:L9223372036854775808-L9223372036854775809`"]]
+      (is (= (str "Malformed ledger evidence: " evidence)
+             (exception-message #(verifier/parse-evidence evidence))))))
   (testing "evidence paths must be repository-relative and non-traversing"
     (doseq [path ["/absolute/source.clj" "dir/../source.clj"]]
       (is (= (str "Ledger evidence path must be repository-relative and non-traversing: " path)
