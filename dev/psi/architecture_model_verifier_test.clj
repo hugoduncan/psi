@@ -70,7 +70,15 @@
            (exception-message
             #(parse-fixture
               (ledger (string/replace valid-row "Test statement." "") revision))))))
-  (testing "missing, invalid, and duplicate revisions fail locally"
+  (testing "no revision declaration fails locally"
+    (is (= "The ledger must record exactly one immutable Git revision."
+           (exception-message
+            #(parse-fixture
+              (string/replace
+               (ledger valid-row revision)
+               (str "\nThe active evidence facts also record Git revision `" revision "`.\n")
+               ""))))))
+  (testing "blank, invalid, and duplicate revisions fail locally"
     (is (= "The ledger must record a 40-character lowercase immutable Git revision."
            (exception-message #(parse-fixture (ledger valid-row "")))))
     (is (= "The ledger must record a 40-character lowercase immutable Git revision."
