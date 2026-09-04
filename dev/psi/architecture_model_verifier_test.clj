@@ -221,6 +221,11 @@
          (.resolve root "transactions")
          (make-array java.nio.file.attribute.FileAttribute 0))
         (spit (.toFile (.resolve root (str "transactions/" transaction-id ".edn"))) "{}"))
+      (testing "a non-UUID transaction source fails"
+        (spit (.toFile (.resolve root "transactions/not-a-uuid.edn")) "{}")
+        (is (= "Non-canonical project-model artifact: transactions/not-a-uuid.edn"
+               (exception-message #(verifier/require-canonical-source-tree! root))))
+        (java.nio.file.Files/delete (.resolve root "transactions/not-a-uuid.edn")))
       (testing "generated projection state fails"
         (java.nio.file.Files/createDirectory
          (.resolve root "generated")
