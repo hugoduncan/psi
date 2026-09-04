@@ -192,6 +192,20 @@
                (exception-message
                 #(verifier/require-valid! "Test" public-report? :valid? invalid-report))))))))
 
+(deftest verified-projection-contract-test
+  ;; Requires a verified disposable projection and retains rebuild diagnostics on failure.
+  (let [report {:model.datahike/verified? true
+                :model.datahike/diagnostics [:retained]}]
+    (testing "a verified rebuild report is returned unchanged"
+      (is (= report (verifier/require-verified-projection! report))))
+    (testing "a false verification flag retains the rebuild report"
+      (let [unverified-report {:model.datahike/verified? false
+                               :model.datahike/diagnostics [:unverified]}]
+        (is (= (str "Projection rebuild report is not verified at :model.datahike/verified?: "
+                    (pr-str unverified-report))
+               (exception-message
+                #(verifier/require-verified-projection! unverified-report))))))))
+
 (deftest query-row-contract-test
   ;; Requires report metadata and returned rows to match one exact retrieval contract.
   (let [expected [[:statement/a "A"] [:statement/b "B"]]

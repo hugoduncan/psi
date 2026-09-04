@@ -260,6 +260,14 @@
           (str kind " report is not valid at " validity-key ": " (pr-str report)))
   report)
 
+(defn require-verified-projection!
+  "Returns a verified projection rebuild report, retaining failure diagnostics."
+  [report]
+  (assert (:model.datahike/verified? report)
+          (str "Projection rebuild report is not verified at :model.datahike/verified?: "
+               (pr-str report)))
+  report)
+
 (defn require-query-rows!
   "Verifies an exact deterministic retrieval contract and returns the report."
   [kind expected report sorter]
@@ -300,9 +308,10 @@
              architecture-report (require-valid! "Architecture semantic validation"
                                                  architecture-reasoning/semantic-validation-report?
                                                  :architecture.reasoning.validation/valid? (architecture-reasoning/validate-semantics graph))
-             rebuild-report (require-valid! "Projection rebuild"
-                                            datahike/rebuild-report? :model.datahike/valid?
-                                            (datahike/rebuild-project root))
+             rebuild-report (require-verified-projection!
+                             (require-valid! "Projection rebuild"
+                                             datahike/rebuild-report? :model.datahike/valid?
+                                             (datahike/rebuild-project root)))
              query-report (require-valid! "Statement query"
                                           query/query-project-report? :model.query/valid?
                                           (query/query-project root statement-query [:psi.architecture/revision-r1 (:revision ledger)]))
@@ -312,7 +321,6 @@
              status-report (require-valid! "Status query"
                                            query/query-project-report? :model.query/valid?
                                            (query/query-project root status-query [:psi.architecture/revision-r1]))]
-         (assert (:model.datahike/verified? rebuild-report))
          (doseq [[kind expected report sorter]
                  [["Statement" (:statement-rows ledger) query-report #(sort-by first %)]
                   ["Evidence" (:evidence-rows ledger) evidence-report sort]
