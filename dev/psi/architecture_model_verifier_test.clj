@@ -54,17 +54,30 @@
            (exception-message #(parse-fixture (ledger valid-row "")))))
     (is (= "The ledger must record a 40-character lowercase immutable Git revision."
            (exception-message #(parse-fixture (ledger valid-row "not-a-revision"))))))
-  (testing "duplicate statement, evidence, and status contracts fail locally"
+  (testing "duplicate statement and evidence contracts fail locally"
     (let [duplicate-row (string/replace valid-row "Test statement." "Other statement.")]
       (is (= "The ledger has duplicate statement rows."
              (exception-message #(parse-fixture (ledger (str valid-row duplicate-row) revision))))))
     (let [duplicate-evidence (string/replace valid-row "`source.clj:L1-L2`" "`source.clj:L1-L2`; `source.clj:L1-L2`")]
       (is (= "The ledger has duplicate statement/evidence rows."
-             (exception-message #(parse-fixture (ledger duplicate-evidence revision))))))
-    (is (= "The ledger has duplicate statement/status rows."
-           (exception-message #(verifier/require-distinct!
-                                "statement/status"
-                                [[statement-id :status] [statement-id :status]]))))))
+             (exception-message #(parse-fixture (ledger duplicate-evidence revision))))))))
+
+(deftest bounded-statement-scope-test
+  ;; Rejects omissions and additions to psi's fixed architecture-model scope.
+  (let [statement-rows (mapv #(vector % "Statement")
+                             (sort verifier/bounded-statement-ids))
+        require-scope! #(verifier/require-bounded-statement-scope!
+                         {:statement-rows %})]
+    (testing "a missing required statement fails locally"
+      (is (string/starts-with?
+           (exception-message #(require-scope! (pop statement-rows)))
+           "The ledger must contain exactly the fixed bounded statement scope:")))
+    (testing "an extra statement fails locally"
+      (is (string/starts-with?
+           (exception-message #(require-scope!
+                                (conj statement-rows
+                                      [:psi.architecture.statement/extra "Statement"])))
+           "The ledger must contain exactly the fixed bounded statement scope:")))))
 
 (deftest parse-evidence-contract-test
   (testing "multiple canonical locators produce every evidence range"
