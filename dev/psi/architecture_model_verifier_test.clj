@@ -40,6 +40,22 @@
             :evidence-rows [[statement-id :psi.evidence/source.clj%40L1-L2 revision]]}
            (parse-fixture (ledger valid-row revision))))))
 
+(deftest ledger-classification-status-test
+  ;; Maps every supported ledger classification to its canonical model status.
+  (doseq [[classification status]
+          [["observed implementation"
+            :psi.architecture-statement/status-observed-implementation]
+           ["documented current/migration state"
+            :psi.architecture-statement/status-documented-current-migration]
+           ["documented intent"
+            :psi.architecture-statement/status-documented-intent]
+           ["inference"
+            :psi.architecture-statement/status-inference]]]
+    (testing classification
+      (let [row (string/replace valid-row "observed implementation" classification)]
+        (is (= [[statement-id status]]
+               (:status-rows (parse-fixture (ledger row revision)))))))))
+
 (deftest parse-ledger-rejects-invalid-contracts-test
   (testing "unsupported classifications fail before source resolution"
     (is (= "The ledger has an unsupported classification."
