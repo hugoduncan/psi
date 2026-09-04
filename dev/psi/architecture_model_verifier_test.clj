@@ -251,6 +251,18 @@
           (is (= (str "Non-canonical project-model artifact: " filename)
                  (exception-message #(verifier/require-canonical-source-tree! root))))
           (java.nio.file.Files/delete (.resolve root filename))))
+      (testing "an uppercase UUID-v7 transaction source fails"
+        (let [filename "transactions/11234567-89AB-7def-8123-456789abcdef.edn"]
+          (spit (.toFile (.resolve root filename)) "{}")
+          (is (= (str "Non-canonical project-model artifact: " filename)
+                 (exception-message #(verifier/require-canonical-source-tree! root))))
+          (java.nio.file.Files/delete (.resolve root filename))))
+      (testing "a UUID-v7 transaction source with a non-RFC variant fails"
+        (let [filename "transactions/01234567-89ab-7def-7123-456789abcdef.edn"]
+          (spit (.toFile (.resolve root filename)) "{}")
+          (is (= (str "Non-canonical project-model artifact: " filename)
+                 (exception-message #(verifier/require-canonical-source-tree! root))))
+          (java.nio.file.Files/delete (.resolve root filename))))
       (testing "generated projection state fails"
         (java.nio.file.Files/createDirectory
          (.resolve root "generated")
