@@ -169,6 +169,19 @@
       (spit (.toFile (.resolve root (str "transactions/" transaction-id ".edn"))) "{}")
       (testing "a canonical source-only tree succeeds"
         (is (nil? (verifier/require-canonical-source-tree! root))))
+      (testing "a missing manifest fails"
+        (java.nio.file.Files/delete (.resolve root "project-model.edn"))
+        (is (= "The canonical project model must contain project-model.edn."
+               (exception-message #(verifier/require-canonical-source-tree! root))))
+        (spit (.toFile (.resolve root "project-model.edn")) "{}"))
+      (testing "a missing transactions directory fails"
+        (verifier/delete-tree! (.resolve root "transactions"))
+        (is (= "The canonical project model must contain a transactions directory."
+               (exception-message #(verifier/require-canonical-source-tree! root))))
+        (java.nio.file.Files/createDirectory
+         (.resolve root "transactions")
+         (make-array java.nio.file.attribute.FileAttribute 0))
+        (spit (.toFile (.resolve root (str "transactions/" transaction-id ".edn"))) "{}"))
       (testing "generated projection state fails"
         (java.nio.file.Files/createDirectory
          (.resolve root "generated")
