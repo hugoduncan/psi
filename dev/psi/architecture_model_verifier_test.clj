@@ -89,6 +89,20 @@
                 (string/replace (ledger valid-row revision)
                                 "| --- | --- | --- | --- |"
                                 separator)))))))
+  (testing "separator cells require at least three hyphens"
+    (is (= {:revision revision
+            :statement-rows [[statement-id "Test statement."]]
+            :status-rows [[statement-id :psi.architecture-statement/status-observed-implementation]]
+            :evidence-rows [[statement-id :psi.evidence/source.clj%40L1-L2 revision]]}
+           (parse-fixture (ledger valid-row revision))))
+    (doseq [separator ["| - | --- | --- | --- |"
+                       "| -- | --- | --- | --- |"]]
+      (is (= "The ledger has an invalid table separator."
+             (exception-message
+              #(parse-fixture
+                (string/replace (ledger valid-row revision)
+                                "| --- | --- | --- | --- |"
+                                separator)))))))
   (testing "malformed evidence table rows fail locally"
     (is (= "Malformed ledger table row: [\"`:psi.architecture.statement/test`\" \"Test statement.\" \"observed implementation\"]"
            (exception-message #(parse-fixture

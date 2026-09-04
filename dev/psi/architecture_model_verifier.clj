@@ -137,7 +137,7 @@
             "The ledger has an unexpected table header.")
     (assert (= 4 (count (second rows)))
             "The ledger table separator must contain exactly four cells.")
-    (assert (every? #(re-matches #"-+" %) (second rows))
+    (assert (every? #(re-matches #"-{3,}" %) (second rows))
             "The ledger has an invalid table separator.")
     (doseq [row (drop 2 rows)]
       (assert (= 4 (count row)) (str "Malformed ledger table row: " row)))
