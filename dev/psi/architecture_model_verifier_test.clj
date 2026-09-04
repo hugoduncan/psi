@@ -32,6 +32,25 @@
               first
               (#(string/replace % "Assert failed: " ""))))))
 
+(defn run-fixture-git!
+  "Runs a Git fixture command with repository-local policy and fails immediately."
+  [root hooks-path & arguments]
+  (let [{:keys [exit out err] :as result}
+        (apply shell/sh
+               (concat ["git"
+                        "-c" "commit.gpgsign=false"
+                        "-c" (str "core.hooksPath=" hooks-path)
+                        "-c" "user.email=test@example.com"
+                        "-c" "user.name=Test"]
+                       arguments
+                       [:dir root]))]
+    (when-not (zero? exit)
+      (throw (ex-info (str "Git fixture setup failed: " (string/join " " arguments)
+                           "\n" err out)
+                      {:arguments arguments
+                       :exit exit})))
+    result))
+
 (deftest parse-ledger-contract-test
   (testing "a valid minimal ledger produces deterministic contracts"
     (is (= {:revision revision
@@ -153,15 +172,15 @@
   ;; Enforces inclusive source ranges against an actual committed Git revision.
   (let [root (.toFile (java.nio.file.Files/createTempDirectory
                        "architecture-evidence-range-"
-                       (make-array java.nio.file.attribute.FileAttribute 0)))]
+                       (make-array java.nio.file.attribute.FileAttribute 0)))
+        hooks-path (.getPath (java.io.File. root "disabled-hooks"))]
     (try
       (spit (java.io.File. root "source.clj") "one\ntwo\nthree\n")
-      (doseq [arguments [["git" "init" "--quiet"]
-                         ["git" "add" "source.clj"]
-                         ["git" "-c" "user.email=test@example.com"
-                          "-c" "user.name=Test" "commit" "--quiet" "-m" "fixture"]]]
-        (is (zero? (:exit (apply shell/sh (concat arguments [:dir root]))))))
-      (let [revision (string/trim (:out (shell/sh "git" "rev-parse" "HEAD" :dir root)))
+      (run-fixture-git! root hooks-path "init" "--quiet")
+      (run-fixture-git! root hooks-path "add" "source.clj")
+      (run-fixture-git! root hooks-path "commit" "--quiet" "-m" "fixture")
+      (let [revision (string/trim (:out (run-fixture-git! root hooks-path
+                                                          "rev-parse" "HEAD")))
             entries (fn [start end]
                       [{:id statement-id
                         :evidence [{:path "source.clj" :start start :end end}]}])]
