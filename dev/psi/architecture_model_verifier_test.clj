@@ -79,7 +79,12 @@
            (exception-message
             #(parse-fixture
               (str (ledger valid-row revision)
-                   "\nGit revision `" revision "` is duplicated.\n"))))))
+                   "\nGit revision `" revision "` is duplicated.\n")))))
+    (is (= "The ledger must record exactly one immutable Git revision."
+           (exception-message
+            #(parse-fixture
+              (str (ledger valid-row revision)
+                   "\nGit revision `not-a-revision` is malformed.\n"))))))
   (testing "duplicate statement and evidence contracts fail locally"
     (let [duplicate-row (string/replace valid-row "Test statement." "Other statement.")]
       (is (= "The ledger has duplicate statement rows."

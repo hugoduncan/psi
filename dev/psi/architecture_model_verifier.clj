@@ -140,8 +140,8 @@
 (defn parse-ledger-contents
   "Parses ledger Markdown into deterministic retrieval contracts."
   [contents]
-  (let [revisions (mapv second
-                        (re-seq #"Git revision\s+`([0-9a-f]{40})`" contents))
+  (let [revision-declarations (mapv second
+                                    (re-seq #"Git revision\s+`([^`]*)`" contents))
         entries (mapv (fn [[identity statement classification evidence]]
                         (assert (and (string/starts-with? identity "`:")
                                      (string/ends-with? identity "`"))
@@ -155,11 +155,11 @@
                            :status (get status-by-classification classification)
                            :evidence (parse-evidence evidence)}))
                       (ledger-rows contents))]
-    (assert (seq revisions)
-            "The ledger must record a 40-character lowercase immutable Git revision.")
-    (assert (= 1 (count revisions))
+    (assert (= 1 (count revision-declarations))
             "The ledger must record exactly one immutable Git revision.")
-    (let [revision (first revisions)]
+    (let [revision (first revision-declarations)]
+      (assert (re-matches #"[0-9a-f]{40}" revision)
+              "The ledger must record a 40-character lowercase immutable Git revision.")
       (assert (every? :status entries) "The ledger has an unsupported classification.")
       (require-distinct! "statement" (mapv :id entries))
       (let [statement-rows (sort-by first (mapv (juxt :id :text) entries))
