@@ -65,11 +65,21 @@
     (is (= "Malformed ledger table row: [\"`:psi.architecture.statement/test`\" \"Test statement.\" \"observed implementation\"]"
            (exception-message #(parse-fixture
                                 (ledger "| `:psi.architecture.statement/test` | Test statement. | observed implementation |\n" revision))))))
-  (testing "missing and invalid revisions fail locally"
+  (testing "blank statement text fails locally"
+    (is (= (str "Ledger statement text must not be blank: " statement-id)
+           (exception-message
+            #(parse-fixture
+              (ledger (string/replace valid-row "Test statement." "") revision))))))
+  (testing "missing, invalid, and duplicate revisions fail locally"
     (is (= "The ledger must record a 40-character lowercase immutable Git revision."
            (exception-message #(parse-fixture (ledger valid-row "")))))
     (is (= "The ledger must record a 40-character lowercase immutable Git revision."
-           (exception-message #(parse-fixture (ledger valid-row "not-a-revision"))))))
+           (exception-message #(parse-fixture (ledger valid-row "not-a-revision")))))
+    (is (= "The ledger must record exactly one immutable Git revision."
+           (exception-message
+            #(parse-fixture
+              (str (ledger valid-row revision)
+                   "\nGit revision `" revision "` is duplicated.\n"))))))
   (testing "duplicate statement and evidence contracts fail locally"
     (let [duplicate-row (string/replace valid-row "Test statement." "Other statement.")]
       (is (= "The ledger has duplicate statement rows."

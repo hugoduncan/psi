@@ -140,32 +140,41 @@
 (defn parse-ledger-contents
   "Parses ledger Markdown into deterministic retrieval contracts."
   [contents]
-  (let [revision (second (re-find #"Git revision\s+`([0-9a-f]{40})`" contents))
+  (let [revisions (mapv second
+                        (re-seq #"Git revision\s+`([0-9a-f]{40})`" contents))
         entries (mapv (fn [[identity statement classification evidence]]
                         (assert (and (string/starts-with? identity "`:")
                                      (string/ends-with? identity "`"))
                                 (str "Invalid ledger statement identity: " identity))
-                        {:id (keyword (subs identity 2 (dec (count identity))))
-                         :text (string/replace statement #"`" "")
-                         :status (get status-by-classification classification)
-                         :evidence (parse-evidence evidence)})
+                        (let [id (keyword (subs identity 2 (dec (count identity))))
+                              text (string/replace statement #"`" "")]
+                          (assert (not (string/blank? text))
+                                  (str "Ledger statement text must not be blank: " id))
+                          {:id id
+                           :text text
+                           :status (get status-by-classification classification)
+                           :evidence (parse-evidence evidence)}))
                       (ledger-rows contents))]
-    (assert revision "The ledger must record a 40-character lowercase immutable Git revision.")
-    (assert (every? :status entries) "The ledger has an unsupported classification.")
-    (require-distinct! "statement" (mapv :id entries))
-    (let [statement-rows (sort-by first (mapv (juxt :id :text) entries))
-          status-rows (sort-by first (mapv (juxt :id :status) entries))
-          evidence-rows (sort (mapcat (fn [{:keys [id evidence]}]
-                                        (map #(vector id (:id %) revision) evidence))
-                                      entries))]
-      (require-distinct! "statement/text" statement-rows)
-      (require-distinct! "statement/status" status-rows)
-      (require-distinct! "statement/evidence" evidence-rows)
-      {:revision revision
-       :entries entries
-       :statement-rows statement-rows
-       :status-rows status-rows
-       :evidence-rows evidence-rows})))
+    (assert (seq revisions)
+            "The ledger must record a 40-character lowercase immutable Git revision.")
+    (assert (= 1 (count revisions))
+            "The ledger must record exactly one immutable Git revision.")
+    (let [revision (first revisions)]
+      (assert (every? :status entries) "The ledger has an unsupported classification.")
+      (require-distinct! "statement" (mapv :id entries))
+      (let [statement-rows (sort-by first (mapv (juxt :id :text) entries))
+            status-rows (sort-by first (mapv (juxt :id :status) entries))
+            evidence-rows (sort (mapcat (fn [{:keys [id evidence]}]
+                                          (map #(vector id (:id %) revision) evidence))
+                                        entries))]
+        (require-distinct! "statement/text" statement-rows)
+        (require-distinct! "statement/status" status-rows)
+        (require-distinct! "statement/evidence" evidence-rows)
+        {:revision revision
+         :entries entries
+         :statement-rows statement-rows
+         :status-rows status-rows
+         :evidence-rows evidence-rows}))))
 
 (defn parse-ledger
   "Reads ledger Markdown into deterministic retrieval contracts."
