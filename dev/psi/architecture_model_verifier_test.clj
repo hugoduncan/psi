@@ -175,6 +175,23 @@
     (doseq [[start end] [[0 1] [2 1] [3 4]]]
       (is (false? (verifier/inclusive-line-range? 2 start end))))))
 
+(deftest valid-report-contract-test
+  ;; Distinguishes malformed public reports from reports carrying failed validity.
+  (let [report {:valid? true :diagnostics [:retained]}
+        public-report? #(contains? % :valid?)]
+    (testing "a valid public report is returned unchanged"
+      (is (= report (verifier/require-valid! "Test" public-report? :valid? report))))
+    (testing "an invalid public report shape retains report diagnostics"
+      (let [malformed-report {:diagnostics [:bad-shape]}]
+        (is (= (str "Test report has an invalid public shape: " (pr-str malformed-report))
+               (exception-message
+                #(verifier/require-valid! "Test" public-report? :valid? malformed-report))))))
+    (testing "a false validity flag retains report diagnostics"
+      (let [invalid-report {:valid? false :diagnostics [:invalid]}]
+        (is (= (str "Test report is not valid at :valid?: " (pr-str invalid-report))
+               (exception-message
+                #(verifier/require-valid! "Test" public-report? :valid? invalid-report))))))))
+
 (deftest query-row-contract-test
   ;; Requires report metadata and returned rows to match one exact retrieval contract.
   (let [expected [[:statement/a "A"] [:statement/b "B"]]

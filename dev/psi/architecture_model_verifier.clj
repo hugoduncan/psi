@@ -252,10 +252,12 @@
         (Files/deleteIfExists child)))))
 
 (defn require-valid!
-  "Returns report when predicate and validity key confirm a valid public report."
-  [predicate validity-key report]
-  (assert (predicate report))
-  (assert (get report validity-key))
+  "Returns a valid public report, with contextual shape and validity diagnostics."
+  [kind predicate validity-key report]
+  (assert (predicate report)
+          (str kind " report has an invalid public shape: " (pr-str report)))
+  (assert (get report validity-key)
+          (str kind " report is not valid at " validity-key ": " (pr-str report)))
   report)
 
 (defn require-query-rows!
@@ -288,20 +290,27 @@
      (try
        (let [copy-process (.start (ProcessBuilder. ["cp" "-R" ".project-model" (str root)]))]
          (assert (zero? (.waitFor copy-process))))
-       (let [project-report (require-valid! #(project/project-validation-report? root %)
+       (let [project-report (require-valid! "Project validation"
+                                            #(project/project-validation-report? root %)
                                             :model.project/valid? (project/validate-project root))
              graph (:model.project/graph project-report)
-             model-view-report (require-valid! model-view/semantic-validation-report?
+             model-view-report (require-valid! "Model-view semantic validation"
+                                               model-view/semantic-validation-report?
                                                :model.view.validation/valid? (model-view/validate-semantics graph))
-             architecture-report (require-valid! architecture-reasoning/semantic-validation-report?
+             architecture-report (require-valid! "Architecture semantic validation"
+                                                 architecture-reasoning/semantic-validation-report?
                                                  :architecture.reasoning.validation/valid? (architecture-reasoning/validate-semantics graph))
-             rebuild-report (require-valid! datahike/rebuild-report? :model.datahike/valid?
+             rebuild-report (require-valid! "Projection rebuild"
+                                            datahike/rebuild-report? :model.datahike/valid?
                                             (datahike/rebuild-project root))
-             query-report (require-valid! query/query-project-report? :model.query/valid?
+             query-report (require-valid! "Statement query"
+                                          query/query-project-report? :model.query/valid?
                                           (query/query-project root statement-query [:psi.architecture/revision-r1 (:revision ledger)]))
-             evidence-report (require-valid! query/query-project-report? :model.query/valid?
+             evidence-report (require-valid! "Evidence query"
+                                             query/query-project-report? :model.query/valid?
                                              (query/query-project root evidence-query [:psi.architecture/revision-r1]))
-             status-report (require-valid! query/query-project-report? :model.query/valid?
+             status-report (require-valid! "Status query"
+                                           query/query-project-report? :model.query/valid?
                                            (query/query-project root status-query [:psi.architecture/revision-r1]))]
          (assert (:model.datahike/verified? rebuild-report))
          (doseq [[kind expected report sorter]
