@@ -106,17 +106,20 @@
             (str "Ledger evidence is unavailable at " revision ":" path ": " err))
     (string/split-lines out)))
 
+(defn inclusive-line-range?
+  "Returns whether start and end form a one-based inclusive range within line-count."
+  [line-count start end]
+  (<= 1 start end line-count))
+
 (defn require-evidence-ranges-at-revision!
   "Verifies every ledger evidence range resolves at its recorded Git revision."
-  ([repository-root revision entries]
-   (require-evidence-ranges-at-revision! repository-root revision entries git-lines))
-  ([repository-root revision entries lines-for]
-   (doseq [{:keys [id evidence]} entries
-           {:keys [path start end]} evidence]
-     (let [line-count (count (lines-for repository-root revision path))]
-       (assert (<= 1 start end line-count)
-               (str "Ledger evidence range is invalid at " revision ":" path
-                    ":L" start "-L" end " for " id))))))
+  [repository-root revision entries]
+  (doseq [{:keys [id evidence]} entries
+          {:keys [path start end]} evidence]
+    (let [line-count (count (git-lines repository-root revision path))]
+      (assert (inclusive-line-range? line-count start end)
+              (str "Ledger evidence range is invalid at " revision ":" path
+                   ":L" start "-L" end " for " id)))))
 
 (defn ledger-rows
   "Returns only data rows, rejecting malformed architecture-ledger table rows."

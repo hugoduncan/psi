@@ -99,15 +99,13 @@
       (is (= (str "Ledger evidence path must be repository-relative and non-traversing: " path)
              (exception-message #(verifier/parse-evidence (str "`" path ":L1-L2`"))))))))
 
-(deftest evidence-range-contract-test
-  (testing "source ranges must stay within one-based inclusive file bounds"
+(deftest inclusive-line-range-test
+  ;; Recognizes exactly one-based inclusive ranges within the source line count.
+  (testing "valid inclusive ranges"
+    (is (true? (verifier/inclusive-line-range? 2 1 2))))
+  (testing "lower, inverted, and upper boundaries"
     (doseq [[start end] [[0 1] [2 1] [3 4]]]
-      (is (= (str "Ledger evidence range is invalid at " revision ":source.clj:L"
-                  start "-L" end " for " statement-id)
-             (exception-message #(verifier/require-evidence-ranges-at-revision!
-                                  "." revision [{:id statement-id
-                                                 :evidence [{:path "source.clj" :start start :end end}]}]
-                                  (fn [& _] ["one" "two"]))))))))
+      (is (false? (verifier/inclusive-line-range? 2 start end))))))
 
 (deftest evidence-range-revision-resolution-test
   ;; Resolves a nominal inclusive source range from an actual committed Git revision.
