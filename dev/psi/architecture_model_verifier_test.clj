@@ -175,6 +175,33 @@
     (doseq [[start end] [[0 1] [2 1] [3 4]]]
       (is (false? (verifier/inclusive-line-range? 2 start end))))))
 
+(deftest query-row-contract-test
+  ;; Requires report metadata and returned rows to match one exact retrieval contract.
+  (let [expected [[:statement/a "A"] [:statement/b "B"]]
+        report {:model.query/row-count 2
+                :model.query/rows [[:statement/b "B"] [:statement/a "A"]]}
+        require-rows! #(verifier/require-query-rows! "Statement" expected % sort)]
+    (testing "matching rows succeed independent of result order"
+      (is (= report (require-rows! report))))
+    (testing "a reported row-count mismatch fails locally"
+      (is (= "Statement query reported 3 rows; expected 2."
+             (exception-message #(require-rows!
+                                  (assoc report :model.query/row-count 3))))))
+    (testing "an actual row-count mismatch fails locally"
+      (is (= "Statement query returned 1 rows; expected 2."
+             (exception-message #(require-rows!
+                                  (assoc report :model.query/rows [[:statement/a "A"]]))))))
+    (testing "duplicate rows fail locally"
+      (is (= "Statement query returned duplicate rows."
+             (exception-message #(require-rows!
+                                  (assoc report :model.query/rows
+                                         [[:statement/a "A"] [:statement/a "A"]]))))))
+    (testing "wrong row content fails locally"
+      (is (= "Statement query rows do not match the expected retrieval contract."
+             (exception-message #(require-rows!
+                                  (assoc report :model.query/rows
+                                         [[:statement/a "A"] [:statement/b "wrong"]]))))))))
+
 (deftest evidence-range-revision-resolution-test
   ;; Enforces inclusive source ranges against an actual committed Git revision.
   (let [root (.toFile (java.nio.file.Files/createTempDirectory

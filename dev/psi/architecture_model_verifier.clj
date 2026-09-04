@@ -258,6 +258,22 @@
   (assert (get report validity-key))
   report)
 
+(defn require-query-rows!
+  "Verifies an exact deterministic retrieval contract and returns the report."
+  [kind expected report sorter]
+  (let [rows (:model.query/rows report)
+        expected-count (count expected)
+        reported-count (:model.query/row-count report)]
+    (assert (= expected-count reported-count)
+            (str kind " query reported " reported-count " rows; expected " expected-count "."))
+    (assert (= expected-count (count rows))
+            (str kind " query returned " (count rows) " rows; expected " expected-count "."))
+    (assert (= (count rows) (count (set rows)))
+            (str kind " query returned duplicate rows."))
+    (assert (= expected (sorter rows))
+            (str kind " query rows do not match the expected retrieval contract."))
+    report))
+
 (defn verify!
   "Validates, rebuilds, and retrieves the disposable selected-head projection."
   ([] (verify! ledger-path))
@@ -288,13 +304,11 @@
              status-report (require-valid! query/query-project-report? :model.query/valid?
                                            (query/query-project root status-query [:psi.architecture/revision-r1]))]
          (assert (:model.datahike/verified? rebuild-report))
-         (doseq [[expected report sorter] [[(:statement-rows ledger) query-report #(sort-by first %)]
-                                           [(:evidence-rows ledger) evidence-report sort]
-                                           [(:status-rows ledger) status-report #(sort-by first %)]]]
-           (let [rows (:model.query/rows report)]
-             (assert (= (count expected) (:model.query/row-count report)))
-             (assert (= (count expected) (count rows)))
-             (assert (= expected (sorter rows)))))
+         (doseq [[kind expected report sorter]
+                 [["Statement" (:statement-rows ledger) query-report #(sort-by first %)]
+                  ["Evidence" (:evidence-rows ledger) evidence-report sort]
+                  ["Status" (:status-rows ledger) status-report #(sort-by first %)]]]
+           (require-query-rows! kind expected report sorter))
          (println (pr-str {:project-valid (:model.project/valid? project-report)
                            :model-view-valid (:model.view.validation/valid? model-view-report)
                            :architecture-valid (:architecture.reasoning.validation/valid? architecture-report)
