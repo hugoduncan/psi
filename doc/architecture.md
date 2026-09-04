@@ -32,9 +32,9 @@ Emacs       (rpc client)  → editor adapter over app-runtime
 `.project-model/` is psi's canonical, revisioned Metara architecture record.
 Its manifest selects one head, and its UUID-named transaction files are
 append-only canonical source. The initial revision deliberately contains only
-the thirteen component/boundary statements in
-`munera/open/257-model-psi-architecture-with-metara/evidence-ledger.md`; it is
-not an inventory of every namespace or historical decision.
+the thirteen component/boundary statements in the operational evidence ledger
+at `doc/architecture-model-evidence.md`; it is not an inventory of every
+namespace or historical decision.
 
 Every statement has its source-grounded responsibility or boundary text, a
 project-owned epistemic status, and one or more canonical repository evidence

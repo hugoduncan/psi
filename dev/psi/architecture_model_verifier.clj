@@ -12,7 +12,7 @@
            (java.nio.file.attribute FileAttribute)))
 
 (def ledger-path
-  "munera/open/257-model-psi-architecture-with-metara/evidence-ledger.md")
+  "doc/architecture-model-evidence.md")
 
 (def status-by-classification
   {"observed implementation" :psi.architecture-statement/status-observed-implementation
