@@ -64,7 +64,8 @@
           :extra-deps {org.hugoduncan/metara {:git/url "file:///Users/duncan/projects/hugoduncan/metara/metara-master/"
                                               :git/sha "298ada17b8cc72f5c9755772cd8cdbffdbb4ea14"
                                               :deps/root "projects/model-platform-api"}
-                       danlentz/clj-uuid {:mvn/version "0.2.5"}}}
+                       danlentz/clj-uuid {:mvn/version "0.2.5"}
+                       org.replikativ/datahike {:mvn/version "0.8.1865"}}}
   :run   {:extra-paths ["bases/main/src"
                         "bases/main/resources"
                         "components/app-runtime/src"
@@ -320,7 +321,8 @@
                              org.hugoduncan/scry-kaocha     {:mvn/version "0.1.48"}
                              org.hugoduncan/metara {:git/url "file:///Users/duncan/projects/hugoduncan/metara/metara-master/"
                                                     :git/sha "298ada17b8cc72f5c9755772cd8cdbffdbb4ea14"
-                                                    :deps/root "projects/model-platform-api"}}
+                                                    :deps/root "projects/model-platform-api"}
+                             org.replikativ/datahike {:mvn/version "0.8.1865"}}
                :jvm-opts    ["--enable-native-access=ALL-UNNAMED"]}
   :test  {:extra-paths ["test-support"
                         "dev"
@@ -442,7 +444,8 @@
                         rewrite-clj/rewrite-clj    {:mvn/version "1.1.47"}
                         org.hugoduncan/metara {:git/url "file:///Users/duncan/projects/hugoduncan/metara/metara-master/"
                                                :git/sha "298ada17b8cc72f5c9755772cd8cdbffdbb4ea14"
-                                               :deps/root "projects/model-platform-api"}}
+                                               :deps/root "projects/model-platform-api"}
+                        org.replikativ/datahike {:mvn/version "0.8.1865"}}
           :jvm-opts    ["--enable-native-access=ALL-UNNAMED"]
           :main-opts   ["-m" "kaocha.runner"]}
   :build {:extra-paths ["bases/main/src"]
