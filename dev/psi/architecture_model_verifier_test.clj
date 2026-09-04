@@ -134,9 +134,54 @@
                       ":source.clj:L3-L4 for " statement-id)
                  (exception-message
                   #(verifier/require-evidence-ranges-at-revision!
-                    (.getPath root) revision (entries 3 4)))))))
+                    (.getPath root) revision (entries 3 4))))))
+        (testing "an unavailable immutable revision fails"
+          (let [unavailable-revision "ffffffffffffffffffffffffffffffffffffffff"]
+            (is (string/starts-with?
+                 (exception-message
+                  #(verifier/require-evidence-ranges-at-revision!
+                    (.getPath root) unavailable-revision (entries 1 1)))
+                 (str "Ledger evidence is unavailable at " unavailable-revision
+                      ":source.clj:")))))
+        (testing "a missing path at a valid revision fails"
+          (is (string/starts-with?
+               (exception-message
+                #(verifier/require-evidence-ranges-at-revision!
+                  (.getPath root) revision
+                  [{:id statement-id
+                    :evidence [{:path "missing.clj" :start 1 :end 1}]}]))
+               (str "Ledger evidence is unavailable at " revision
+                    ":missing.clj:")))))
       (finally
         (verifier/delete-tree! (.toPath root))))))
+
+(deftest canonical-source-tree-test
+  ;; Accepts only the canonical manifest and UUID-named transaction sources.
+  (let [root (java.nio.file.Files/createTempDirectory
+              "architecture-source-tree-"
+              (make-array java.nio.file.attribute.FileAttribute 0))
+        transaction-id "01234567-89ab-cdef-0123-456789abcdef"]
+    (try
+      (spit (.toFile (.resolve root "project-model.edn")) "{}")
+      (java.nio.file.Files/createDirectory
+       (.resolve root "transactions")
+       (make-array java.nio.file.attribute.FileAttribute 0))
+      (spit (.toFile (.resolve root (str "transactions/" transaction-id ".edn"))) "{}")
+      (testing "a canonical source-only tree succeeds"
+        (is (nil? (verifier/require-canonical-source-tree! root))))
+      (testing "generated projection state fails"
+        (java.nio.file.Files/createDirectory
+         (.resolve root "generated")
+         (make-array java.nio.file.attribute.FileAttribute 0))
+        (is (= "Non-canonical project-model artifact: generated"
+               (exception-message #(verifier/require-canonical-source-tree! root))))
+        (verifier/delete-tree! (.resolve root "generated")))
+      (testing "other non-canonical artifacts fail"
+        (spit (.toFile (.resolve root "notes.edn")) "{}")
+        (is (= "Non-canonical project-model artifact: notes.edn"
+               (exception-message #(verifier/require-canonical-source-tree! root)))))
+      (finally
+        (verifier/delete-tree! root)))))
 
 (deftest canonical-evidence-id-encoding-test
   ;; Encodes repository paths byte-for-byte in stable project-owned identities.

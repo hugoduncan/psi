@@ -205,6 +205,31 @@
    ['?evidence :model.entity/id '?evidence-id]
    ['?evidence :psi.architecture-statement/repository-revision '?evidence-revision]])
 
+(def transaction-source-pattern
+  "The canonical relative path of a UUID-named transaction source."
+  #"transactions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.edn")
+
+(defn require-canonical-source-tree!
+  "Verifies that a project-model tree contains canonical source paths only."
+  [^Path model-root]
+  (assert (Files/isRegularFile (.resolve model-root "project-model.edn")
+                               (make-array java.nio.file.LinkOption 0))
+          "The canonical project model must contain project-model.edn.")
+  (assert (Files/isDirectory (.resolve model-root "transactions")
+                             (make-array java.nio.file.LinkOption 0))
+          "The canonical project model must contain a transactions directory.")
+  (with-open [paths (Files/walk model-root (make-array java.nio.file.FileVisitOption 0))]
+    (doseq [^Path path (iterator-seq (.iterator paths))
+            :let [relative (str (.relativize model-root path))]
+            :when (not (string/blank? relative))]
+      (assert (or (and (= "project-model.edn" relative)
+                       (Files/isRegularFile path (make-array java.nio.file.LinkOption 0)))
+                  (and (= "transactions" relative)
+                       (Files/isDirectory path (make-array java.nio.file.LinkOption 0)))
+                  (and (re-matches transaction-source-pattern relative)
+                       (Files/isRegularFile path (make-array java.nio.file.LinkOption 0))))
+              (str "Non-canonical project-model artifact: " relative)))))
+
 (defn delete-tree!
   "Deletes a disposable projection tree after verification."
   [^Path path]
@@ -225,10 +250,12 @@
   ([] (verify! ledger-path))
   ([path]
    (let [ledger (parse-ledger path)
+         model-root (Path/of ".project-model" (make-array String 0))
          root (Files/createTempDirectory "psi-architecture-verification-"
                                          (make-array FileAttribute 0))]
      (require-bounded-statement-scope! ledger)
      (require-evidence-ranges-at-revision! "." (:revision ledger) (:entries ledger))
+     (require-canonical-source-tree! model-root)
      (try
        (let [copy-process (.start (ProcessBuilder. ["cp" "-R" ".project-model" (str root)]))]
          (assert (zero? (.waitFor copy-process))))
