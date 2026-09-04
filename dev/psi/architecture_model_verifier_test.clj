@@ -80,6 +80,15 @@
     (is (= "The ledger has an unsupported classification."
            (exception-message #(parse-fixture
                                 (ledger (string/replace valid-row "observed implementation" "unsupported") revision))))))
+  (testing "separator rows must contain exactly four cells"
+    (doseq [separator ["| --- |"
+                       "| --- | --- | --- | --- | --- |"]]
+      (is (= "The ledger table separator must contain exactly four cells."
+             (exception-message
+              #(parse-fixture
+                (string/replace (ledger valid-row revision)
+                                "| --- | --- | --- | --- |"
+                                separator)))))))
   (testing "malformed evidence table rows fail locally"
     (is (= "Malformed ledger table row: [\"`:psi.architecture.statement/test`\" \"Test statement.\" \"observed implementation\"]"
            (exception-message #(parse-fixture

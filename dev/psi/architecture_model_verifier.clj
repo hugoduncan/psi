@@ -135,6 +135,8 @@
     (assert (= ["Statement identity" "Statement" "Classification" "Authoritative evidence"]
                (first rows))
             "The ledger has an unexpected table header.")
+    (assert (= 4 (count (second rows)))
+            "The ledger table separator must contain exactly four cells.")
     (assert (every? #(re-matches #"-+" %) (second rows))
             "The ledger has an invalid table separator.")
     (doseq [row (drop 2 rows)]
