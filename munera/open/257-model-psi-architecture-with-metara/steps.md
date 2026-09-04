@@ -76,5 +76,5 @@
 
 ## Test-review follow-up
 
-- [ ] Remove the remaining test-only `:verify-evidence-ranges!` and `:bounded-statement-ids` options from `parse-ledger`. Separate pure ledger parsing from psi's fixed-scope and Git-backed validation so focused fixtures can exercise the parser without adding behavior-substitution or policy-override options to production code.
-- [ ] Add a Git-backed negative integration test proving `require-evidence-ranges-at-revision!` rejects an invalid committed source range. The extracted predicate tests and nominal integration test can both pass if the production verifier stops enforcing the predicate.
+- [x] Remove the remaining test-only `:verify-evidence-ranges!` and `:bounded-statement-ids` options from `parse-ledger`. Separate pure ledger parsing from psi's fixed-scope and Git-backed validation so focused fixtures can exercise the parser without adding behavior-substitution or policy-override options to production code. — `parse-ledger-contents` now performs pure Markdown-to-contract parsing; `verify!` separately enforces psi's fixed statement scope and Git-backed evidence ranges.
+- [x] Add a Git-backed negative integration test proving `require-evidence-ranges-at-revision!` rejects an invalid committed source range. The extracted predicate tests and nominal integration test can both pass if the production verifier stops enforcing the predicate. — The disposable Git fixture now proves committed `L2-L3` succeeds and out-of-bounds `L3-L4` fails through the production resolver; focused tests, lint, and the complete verifier pass.

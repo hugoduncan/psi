@@ -137,45 +137,48 @@
       (assert (= 4 (count row)) (str "Malformed ledger table row: " row)))
     (vec (drop 2 rows))))
 
-(defn parse-ledger
-  "Reads the bounded architecture ledger into deterministic retrieval contracts.
+(defn parse-ledger-contents
+  "Parses ledger Markdown into deterministic retrieval contracts."
+  [contents]
+  (let [revision (second (re-find #"Git revision\s+`([0-9a-f]{40})`" contents))
+        entries (mapv (fn [[identity statement classification evidence]]
+                        (assert (and (string/starts-with? identity "`:")
+                                     (string/ends-with? identity "`"))
+                                (str "Invalid ledger statement identity: " identity))
+                        {:id (keyword (subs identity 2 (dec (count identity))))
+                         :text (string/replace statement #"`" "")
+                         :status (get status-by-classification classification)
+                         :evidence (parse-evidence evidence)})
+                      (ledger-rows contents))]
+    (assert revision "The ledger must record a 40-character lowercase immutable Git revision.")
+    (assert (every? :status entries) "The ledger has an unsupported classification.")
+    (require-distinct! "statement" (mapv :id entries))
+    (let [statement-rows (sort-by first (mapv (juxt :id :text) entries))
+          status-rows (sort-by first (mapv (juxt :id :status) entries))
+          evidence-rows (sort (mapcat (fn [{:keys [id evidence]}]
+                                        (map #(vector id (:id %) revision) evidence))
+                                      entries))]
+      (require-distinct! "statement/text" statement-rows)
+      (require-distinct! "statement/status" status-rows)
+      (require-distinct! "statement/evidence" evidence-rows)
+      {:revision revision
+       :entries entries
+       :statement-rows statement-rows
+       :status-rows status-rows
+       :evidence-rows evidence-rows})))
 
-   Options: `:repository-root` identifies the Git worktree that owns evidence."
-  ([path] (parse-ledger path {}))
-  ([path {:keys [repository-root] :as options :or {repository-root "."}}]
-   (let [expected-statement-ids (get options :bounded-statement-ids bounded-statement-ids)
-         verify-evidence-ranges! (or (:verify-evidence-ranges! options)
-                                     require-evidence-ranges-at-revision!)
-         contents (slurp path)
-         revision (second (re-find #"Git revision\s+`([0-9a-f]{40})`" contents))
-         entries (mapv (fn [[identity statement classification evidence]]
-                         (assert (and (string/starts-with? identity "`:")
-                                      (string/ends-with? identity "`"))
-                                 (str "Invalid ledger statement identity: " identity))
-                         {:id (keyword (subs identity 2 (dec (count identity))))
-                          :text (string/replace statement #"`" "")
-                          :status (get status-by-classification classification)
-                          :evidence (parse-evidence evidence)})
-                       (ledger-rows contents))]
-     (assert revision "The ledger must record a 40-character lowercase immutable Git revision.")
-     (assert (every? :status entries) "The ledger has an unsupported classification.")
-     (require-distinct! "statement" (mapv :id entries))
-     (let [statement-rows (sort-by first (mapv (juxt :id :text) entries))
-           status-rows (sort-by first (mapv (juxt :id :status) entries))
-           evidence-rows (sort (mapcat (fn [{:keys [id evidence]}]
-                                         (map #(vector id (:id %) revision) evidence))
-                                       entries))]
-       (require-distinct! "statement/text" statement-rows)
-       (require-distinct! "statement/status" status-rows)
-       (require-distinct! "statement/evidence" evidence-rows)
-       (verify-evidence-ranges! repository-root revision entries)
-       (assert (= (vec (sort expected-statement-ids)) (mapv first statement-rows))
-               (str "The ledger must contain exactly the fixed bounded statement scope: expected "
-                    expected-statement-ids ", got " (mapv first statement-rows)))
-       {:revision revision
-        :statement-rows statement-rows
-        :status-rows status-rows
-        :evidence-rows evidence-rows}))))
+(defn parse-ledger
+  "Reads ledger Markdown into deterministic retrieval contracts."
+  [path]
+  (parse-ledger-contents (slurp path)))
+
+(defn require-bounded-statement-scope!
+  "Verifies that parsed contracts contain exactly psi's fixed architecture scope."
+  [{:keys [statement-rows]}]
+  (let [actual-statement-ids (mapv first statement-rows)]
+    (assert (= (vec (sort bounded-statement-ids)) actual-statement-ids)
+            (str "The ledger must contain exactly the fixed bounded statement scope: expected "
+                 bounded-statement-ids ", got " actual-statement-ids))))
 
 (def statement-query
   [:find '?statement-id '?text :in '$ '?revision '?evidence-revision :where
@@ -224,6 +227,8 @@
    (let [ledger (parse-ledger path)
          root (Files/createTempDirectory "psi-architecture-verification-"
                                          (make-array FileAttribute 0))]
+     (require-bounded-statement-scope! ledger)
+     (require-evidence-ranges-at-revision! "." (:revision ledger) (:entries ledger))
      (try
        (let [copy-process (.start (ProcessBuilder. ["cp" "-R" ".project-model" (str root)]))]
          (assert (zero? (.waitFor copy-process))))
