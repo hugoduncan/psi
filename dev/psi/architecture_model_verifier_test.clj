@@ -195,11 +195,11 @@
         (verifier/delete-tree! (.toPath root))))))
 
 (deftest canonical-source-tree-test
-  ;; Accepts only the canonical manifest and UUID-named transaction sources.
+  ;; Accepts only the canonical manifest and UUID-v7 transaction sources.
   (let [root (java.nio.file.Files/createTempDirectory
               "architecture-source-tree-"
               (make-array java.nio.file.attribute.FileAttribute 0))
-        transaction-id "01234567-89ab-cdef-0123-456789abcdef"]
+        transaction-id "01234567-89ab-7def-8123-456789abcdef"]
     (try
       (spit (.toFile (.resolve root "project-model.edn")) "{}")
       (java.nio.file.Files/createDirectory
@@ -226,6 +226,12 @@
         (is (= "Non-canonical project-model artifact: transactions/not-a-uuid.edn"
                (exception-message #(verifier/require-canonical-source-tree! root))))
         (java.nio.file.Files/delete (.resolve root "transactions/not-a-uuid.edn")))
+      (testing "a non-v7 UUID transaction source fails"
+        (let [filename "transactions/01234567-89ab-4def-8123-456789abcdef.edn"]
+          (spit (.toFile (.resolve root filename)) "{}")
+          (is (= (str "Non-canonical project-model artifact: " filename)
+                 (exception-message #(verifier/require-canonical-source-tree! root))))
+          (java.nio.file.Files/delete (.resolve root filename))))
       (testing "generated projection state fails"
         (java.nio.file.Files/createDirectory
          (.resolve root "generated")

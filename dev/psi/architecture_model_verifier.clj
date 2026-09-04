@@ -215,8 +215,8 @@
    ['?evidence :psi.architecture-statement/repository-revision '?evidence-revision]])
 
 (def transaction-source-pattern
-  "The canonical relative path of a UUID-named transaction source."
-  #"transactions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.edn")
+  "The canonical relative path of a lowercase UUID-v7 transaction source."
+  #"transactions/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.edn")
 
 (defn require-canonical-source-tree!
   "Verifies that a project-model tree contains canonical source paths only."
