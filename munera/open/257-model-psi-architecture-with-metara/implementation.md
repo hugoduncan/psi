@@ -69,7 +69,6 @@
 - added 1 follow-up step
 - addressed 1 review step
 - addressed 1 review step
-- addressed 1 review step
 - added 1 test-shaping follow-up
 - addressed 1 review step
 - added 1 test-shaping follow-up
@@ -126,5 +125,4 @@
 - added 1 test-review step to be addressed
 - addressed 1 review step
 - added 3 test-review steps to be addressed
-- addressed 1 review step
-- addressed 1 review step
+- addressed 3 review steps
