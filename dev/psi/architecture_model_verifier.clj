@@ -326,54 +326,57 @@
             (str kind " query rows do not match the expected retrieval contract."))
     report))
 
+(defn verify-at-root!
+  "Validates, rebuilds, and retrieves the selected-head projection at root."
+  [ledger ^Path root]
+  (let [model-root (Path/of ".project-model" (make-array String 0))]
+    (require-bounded-statement-scope! ledger)
+    (require-evidence-ranges-at-revision! "." (:revision ledger) (:entries ledger))
+    (require-canonical-source-tree! model-root)
+    (let [copy-process (.start (ProcessBuilder. ["cp" "-R" ".project-model" (str root)]))]
+      (assert (zero? (.waitFor copy-process))))
+    (let [project-report (require-valid! "Project validation"
+                                         #(project/project-validation-report? root %)
+                                         :model.project/valid? (project/validate-project root))
+          graph (:model.project/graph project-report)
+          model-view-report (require-valid! "Model-view semantic validation"
+                                            model-view/semantic-validation-report?
+                                            :model.view.validation/valid? (model-view/validate-semantics graph))
+          architecture-report (require-valid! "Architecture semantic validation"
+                                              architecture-reasoning/semantic-validation-report?
+                                              :architecture.reasoning.validation/valid? (architecture-reasoning/validate-semantics graph))
+          rebuild-report (require-verified-projection!
+                          (require-valid! "Projection rebuild"
+                                          datahike/rebuild-report? :model.datahike/valid?
+                                          (datahike/rebuild-project root)))
+          query-report (require-valid! "Statement query"
+                                       query/query-project-report? :model.query/valid?
+                                       (query/query-project root statement-query [:psi.architecture/revision-r1 (:revision ledger)]))
+          evidence-report (require-valid! "Evidence query"
+                                          query/query-project-report? :model.query/valid?
+                                          (query/query-project root evidence-query [:psi.architecture/revision-r1]))
+          status-report (require-valid! "Status query"
+                                        query/query-project-report? :model.query/valid?
+                                        (query/query-project root status-query [:psi.architecture/revision-r1]))]
+      (doseq [[kind expected report sorter]
+              [["Statement" (:statement-rows ledger) query-report #(sort-by first %)]
+               ["Evidence" (:evidence-rows ledger) evidence-report sort]
+               ["Status" (:status-rows ledger) status-report #(sort-by first %)]]]
+        (require-query-rows! kind expected report sorter))
+      (println (pr-str {:project-valid (:model.project/valid? project-report)
+                        :model-view-valid (:model.view.validation/valid? model-view-report)
+                        :architecture-valid (:architecture.reasoning.validation/valid? architecture-report)
+                        :rebuild-verified (:model.datahike/verified? rebuild-report)
+                        :statement-ids (:model.query/rows query-report)
+                        :statement-evidence (:model.query/rows evidence-report)
+                        :statement-statuses (:model.query/rows status-report)})))))
+
 (defn verify!
-  "Validates, rebuilds, and retrieves the disposable selected-head projection."
+  "Validates, rebuilds, and retrieves a disposable selected-head projection."
   ([] (verify! ledger-path))
   ([path]
-   (let [ledger (parse-ledger path)
-         model-root (Path/of ".project-model" (make-array String 0))]
-     (with-verification-root
-       (fn [root]
-         (require-bounded-statement-scope! ledger)
-         (require-evidence-ranges-at-revision! "." (:revision ledger) (:entries ledger))
-         (require-canonical-source-tree! model-root)
-         (let [copy-process (.start (ProcessBuilder. ["cp" "-R" ".project-model" (str root)]))]
-           (assert (zero? (.waitFor copy-process))))
-         (let [project-report (require-valid! "Project validation"
-                                              #(project/project-validation-report? root %)
-                                              :model.project/valid? (project/validate-project root))
-               graph (:model.project/graph project-report)
-               model-view-report (require-valid! "Model-view semantic validation"
-                                                 model-view/semantic-validation-report?
-                                                 :model.view.validation/valid? (model-view/validate-semantics graph))
-               architecture-report (require-valid! "Architecture semantic validation"
-                                                   architecture-reasoning/semantic-validation-report?
-                                                   :architecture.reasoning.validation/valid? (architecture-reasoning/validate-semantics graph))
-               rebuild-report (require-verified-projection!
-                               (require-valid! "Projection rebuild"
-                                               datahike/rebuild-report? :model.datahike/valid?
-                                               (datahike/rebuild-project root)))
-               query-report (require-valid! "Statement query"
-                                            query/query-project-report? :model.query/valid?
-                                            (query/query-project root statement-query [:psi.architecture/revision-r1 (:revision ledger)]))
-               evidence-report (require-valid! "Evidence query"
-                                               query/query-project-report? :model.query/valid?
-                                               (query/query-project root evidence-query [:psi.architecture/revision-r1]))
-               status-report (require-valid! "Status query"
-                                             query/query-project-report? :model.query/valid?
-                                             (query/query-project root status-query [:psi.architecture/revision-r1]))]
-           (doseq [[kind expected report sorter]
-                   [["Statement" (:statement-rows ledger) query-report #(sort-by first %)]
-                    ["Evidence" (:evidence-rows ledger) evidence-report sort]
-                    ["Status" (:status-rows ledger) status-report #(sort-by first %)]]]
-             (require-query-rows! kind expected report sorter))
-           (println (pr-str {:project-valid (:model.project/valid? project-report)
-                             :model-view-valid (:model.view.validation/valid? model-view-report)
-                             :architecture-valid (:architecture.reasoning.validation/valid? architecture-report)
-                             :rebuild-verified (:model.datahike/verified? rebuild-report)
-                             :statement-ids (:model.query/rows query-report)
-                             :statement-evidence (:model.query/rows evidence-report)
-                             :statement-statuses (:model.query/rows status-report)}))))))))
+   (let [ledger (parse-ledger path)]
+     (with-verification-root #(verify-at-root! ledger %)))))
 
 (defn -main [& _]
   (verify!))
