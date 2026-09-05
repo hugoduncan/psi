@@ -2,6 +2,7 @@
   (:require [clojure.java.shell :as shell]
             [clojure.string :as string]
             [clojure.test :refer [deftest is testing]]
+            [psi.architecture-model-lifecycle :as lifecycle]
             [psi.architecture-model-test-support :as support]
             [psi.architecture-model-verifier :as verifier]))
 
@@ -238,29 +239,6 @@
              (is (empty? (vec (iterator-seq (.iterator paths)))))))))
      [#(verifier/delete-tree! workspace)])))
 
-(deftest verification-cleanup-failure-reporting-test
-  ;; Surfaces cleanup failures and preserves primary verification failures.
-  (let [cleanup-error (ex-info "cleanup failed" {})]
-    (testing "cleanup-only failure is surfaced"
-      (let [thrown (try
-                     (verifier/run-with-cleanup! (constantly :complete) #(throw cleanup-error))
-                     nil
-                     (catch Throwable error
-                       error))]
-        (is (identical? cleanup-error thrown))))
-    (testing "cleanup failure is attached to a primary failure"
-      (let [primary-error (ex-info "verification failed" {})
-            thrown (try
-                     (verifier/run-with-cleanup!
-                      #(throw primary-error)
-                      #(throw cleanup-error))
-                     nil
-                     (catch Throwable error
-                       error))]
-        (is (identical? primary-error thrown))
-        (is (= [cleanup-error]
-               (vec (.getSuppressed ^Throwable thrown))))))))
-
 (deftest valid-report-contract-test
   ;; Distinguishes malformed public reports from reports carrying failed validity.
   (let [report {:valid? true :diagnostics [:retained]}
@@ -372,22 +350,8 @@
   ([prefix f delete!]
    (let [root (java.nio.file.Files/createTempDirectory
                prefix
-               (make-array java.nio.file.attribute.FileAttribute 0))
-         result (volatile! nil)
-         primary-error (volatile! nil)]
-     (try
-       (vreset! result (f root))
-       (catch Throwable error
-         (vreset! primary-error error)))
-     (try
-       (delete! root)
-       (catch Throwable cleanup-error
-         (if-let [error @primary-error]
-           (.addSuppressed ^Throwable error cleanup-error)
-           (vreset! primary-error cleanup-error))))
-     (if-let [error @primary-error]
-       (throw error)
-       @result))))
+               (make-array java.nio.file.attribute.FileAttribute 0))]
+     (lifecycle/run-with-cleanup! #(f root) [#(delete! root)]))))
 
 (deftest temp-directory-cleanup-failure-reporting-test
   ;; Preserves body failures while retaining cleanup diagnostics.

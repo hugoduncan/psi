@@ -6,7 +6,8 @@
             [modelling-platform.datahike :as datahike]
             [modelling-platform.model-view :as model-view]
             [modelling-platform.project :as project]
-            [modelling-platform.query :as query])
+            [modelling-platform.query :as query]
+            [psi.architecture-model-lifecycle :as lifecycle])
   (:import (java.nio.charset StandardCharsets)
            (java.nio.file Files Path)
            (java.nio.file.attribute FileAttribute)))
@@ -288,31 +289,12 @@
       (doseq [child (reverse (sort (iterator-seq (.iterator paths))))]
         (Files/deleteIfExists child)))))
 
-(defn run-with-cleanup!
-  "Runs body and cleanup, preserving a primary failure when both fail."
-  [body cleanup]
-  (let [result (volatile! nil)
-        primary-error (volatile! nil)]
-    (try
-      (vreset! result (body))
-      (catch Throwable error
-        (vreset! primary-error error)))
-    (try
-      (cleanup)
-      (catch Throwable cleanup-error
-        (if-let [error @primary-error]
-          (.addSuppressed ^Throwable error cleanup-error)
-          (vreset! primary-error cleanup-error))))
-    (if-let [error @primary-error]
-      (throw error)
-      @result)))
-
 (defn with-verification-root
   "Runs body with a disposable verification root and always removes that root."
   [body]
   (let [root (Files/createTempDirectory "psi-architecture-verification-"
                                         (make-array FileAttribute 0))]
-    (run-with-cleanup! #(body root) #(delete-tree! root))))
+    (lifecycle/run-with-cleanup! #(body root) [#(delete-tree! root)])))
 
 (defn require-valid!
   "Returns a valid public report, with contextual shape and validity diagnostics."
