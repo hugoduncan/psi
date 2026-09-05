@@ -1,0 +1,1 @@
+- architectural review added 1 new design step (user-doc coherence); catalog-entry + capability-set shape otherwise fits the additive open-slot model registry design
