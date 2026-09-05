@@ -2,6 +2,7 @@
   (:require [clojure.java.shell :as shell]
             [clojure.string :as string]
             [clojure.test :refer [deftest is testing]]
+            [psi.architecture-model-test-support :as support]
             [psi.architecture-model-verifier :as verifier]))
 
 (def revision "0123456789abcdef0123456789abcdef01234567")
@@ -267,44 +268,44 @@
                        "architecture-evidence-range-"
                        (make-array java.nio.file.attribute.FileAttribute 0)))
         hooks-path (.getPath (java.io.File. root "disabled-hooks"))]
-    (try
-      (spit (java.io.File. root "source.clj") "one\ntwo\nthree\n")
-      (run-fixture-git! root hooks-path "init" "--quiet")
-      (run-fixture-git! root hooks-path "add" "source.clj")
-      (run-fixture-git! root hooks-path "commit" "--quiet" "-m" "fixture")
-      (let [revision (string/trim (:out (run-fixture-git! root hooks-path
-                                                          "rev-parse" "HEAD")))
-            entries (fn [start end]
-                      [{:id statement-id
-                        :evidence [{:path "source.clj" :start start :end end}]}])]
-        (testing "a valid inclusive range succeeds"
-          (is (nil? (verifier/require-evidence-ranges-at-revision!
-                     (.getPath root) revision (entries 2 3)))))
-        (testing "an invalid committed source range fails"
-          (is (= (str "Ledger evidence range is invalid at " revision
-                      ":source.clj:L3-L4 for " statement-id)
-                 (exception-message
-                  #(verifier/require-evidence-ranges-at-revision!
-                    (.getPath root) revision (entries 3 4))))))
-        (testing "an unavailable immutable revision fails"
-          (let [unavailable-revision "ffffffffffffffffffffffffffffffffffffffff"]
-            (is (string/starts-with?
-                 (exception-message
-                  #(verifier/require-evidence-ranges-at-revision!
-                    (.getPath root) unavailable-revision (entries 1 1)))
-                 (str "Ledger evidence is unavailable at " unavailable-revision
-                      ":source.clj:")))))
-        (testing "a missing path at a valid revision fails"
-          (is (string/starts-with?
-               (exception-message
-                #(verifier/require-evidence-ranges-at-revision!
-                  (.getPath root) revision
-                  [{:id statement-id
-                    :evidence [{:path "missing.clj" :start 1 :end 1}]}]))
-               (str "Ledger evidence is unavailable at " revision
-                    ":missing.clj:")))))
-      (finally
-        (verifier/delete-tree! (.toPath root))))))
+    (support/run-with-cleanup!
+     (fn []
+       (spit (java.io.File. root "source.clj") "one\ntwo\nthree\n")
+       (run-fixture-git! root hooks-path "init" "--quiet")
+       (run-fixture-git! root hooks-path "add" "source.clj")
+       (run-fixture-git! root hooks-path "commit" "--quiet" "-m" "fixture")
+       (let [revision (string/trim (:out (run-fixture-git! root hooks-path
+                                                           "rev-parse" "HEAD")))
+             entries (fn [start end]
+                       [{:id statement-id
+                         :evidence [{:path "source.clj" :start start :end end}]}])]
+         (testing "a valid inclusive range succeeds"
+           (is (nil? (verifier/require-evidence-ranges-at-revision!
+                      (.getPath root) revision (entries 2 3)))))
+         (testing "an invalid committed source range fails"
+           (is (= (str "Ledger evidence range is invalid at " revision
+                       ":source.clj:L3-L4 for " statement-id)
+                  (exception-message
+                   #(verifier/require-evidence-ranges-at-revision!
+                     (.getPath root) revision (entries 3 4))))))
+         (testing "an unavailable immutable revision fails"
+           (let [unavailable-revision "ffffffffffffffffffffffffffffffffffffffff"]
+             (is (string/starts-with?
+                  (exception-message
+                   #(verifier/require-evidence-ranges-at-revision!
+                     (.getPath root) unavailable-revision (entries 1 1)))
+                  (str "Ledger evidence is unavailable at " unavailable-revision
+                       ":source.clj:")))))
+         (testing "a missing path at a valid revision fails"
+           (is (string/starts-with?
+                (exception-message
+                 #(verifier/require-evidence-ranges-at-revision!
+                   (.getPath root) revision
+                   [{:id statement-id
+                     :evidence [{:path "missing.clj" :start 1 :end 1}]}]))
+                (str "Ledger evidence is unavailable at " revision
+                     ":missing.clj:"))))))
+     [#(verifier/delete-tree! (.toPath root))])))
 
 (def canonical-transaction-id "01234567-89ab-7def-8123-456789abcdef")
 
