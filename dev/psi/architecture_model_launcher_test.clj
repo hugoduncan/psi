@@ -2,7 +2,8 @@
   (:require [clojure.java.shell :as shell]
             [clojure.string :as string]
             [clojure.test :refer [deftest is testing]]
-            [psi.architecture-model-launcher :as launcher]))
+            [psi.architecture-model-launcher :as launcher]
+            [psi.architecture-model-test-support :as support]))
 
 (defn run-git!
   "Runs a Git fixture command with isolated policy."
@@ -99,31 +100,31 @@
   (let [root (java.nio.file.Files/createTempDirectory
               "architecture-launcher-checkout-"
               (make-array java.nio.file.attribute.FileAttribute 0))]
-    (try
-      (spit (.toFile (.resolve root "tracked.clj")) "committed\n")
-      (run-git! root "init" "--quiet")
-      (run-git! root "add" "tracked.clj")
-      (run-git! root "commit" "--quiet" "-m" "fixture")
-      (testing "clean checkout"
-        (is (= {:tracked [] :untracked []}
-               (launcher/inspect-checkout! (str root)))))
-      (testing "untracked-only checkout is reported but allowed"
-        (spit (.toFile (.resolve root "untracked.clj")) "not pinned\n")
-        (let [writer (java.io.StringWriter.)
-              status (binding [*err* writer]
-                       (launcher/inspect-checkout! (str root)))
-              output (str writer)]
-          (is (= {:tracked [] :untracked ["?? untracked.clj"]} status))
-          (is (string/includes? output
-                                "METARA_ROOT has untracked files excluded from the pinned dependency:"))
-          (is (string/includes? output "?? untracked.clj"))))
-      (testing "unstaged and staged tracked changes are blocked"
-        (java.nio.file.Files/delete (.resolve root "untracked.clj"))
-        (spit (.toFile (.resolve root "tracked.clj")) "changed\n")
-        (is (= "METARA_ROOT has staged or unstaged tracked changes."
-               (exception-message #(launcher/inspect-checkout! (str root)))))
-        (run-git! root "add" "tracked.clj")
-        (is (= "METARA_ROOT has staged or unstaged tracked changes."
-               (exception-message #(launcher/inspect-checkout! (str root))))))
-      (finally
-        (delete-tree! root)))))
+    (support/run-with-cleanup!
+     (fn []
+       (spit (.toFile (.resolve root "tracked.clj")) "committed\n")
+       (run-git! root "init" "--quiet")
+       (run-git! root "add" "tracked.clj")
+       (run-git! root "commit" "--quiet" "-m" "fixture")
+       (testing "clean checkout"
+         (is (= {:tracked [] :untracked []}
+                (launcher/inspect-checkout! (str root)))))
+       (testing "untracked-only checkout is reported but allowed"
+         (spit (.toFile (.resolve root "untracked.clj")) "not pinned\n")
+         (let [writer (java.io.StringWriter.)
+               status (binding [*err* writer]
+                        (launcher/inspect-checkout! (str root)))
+               output (str writer)]
+           (is (= {:tracked [] :untracked ["?? untracked.clj"]} status))
+           (is (string/includes? output
+                                 "METARA_ROOT has untracked files excluded from the pinned dependency:"))
+           (is (string/includes? output "?? untracked.clj"))))
+       (testing "unstaged and staged tracked changes are blocked"
+         (java.nio.file.Files/delete (.resolve root "untracked.clj"))
+         (spit (.toFile (.resolve root "tracked.clj")) "changed\n")
+         (is (= "METARA_ROOT has staged or unstaged tracked changes."
+                (exception-message #(launcher/inspect-checkout! (str root)))))
+         (run-git! root "add" "tracked.clj")
+         (is (= "METARA_ROOT has staged or unstaged tracked changes."
+                (exception-message #(launcher/inspect-checkout! (str root)))))))
+     [#(delete-tree! root)])))

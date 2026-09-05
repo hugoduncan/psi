@@ -2,7 +2,8 @@
   (:require [clojure.java.shell :as shell]
             [clojure.string :as string]
             [clojure.test :refer [deftest is testing]]
-            [psi.architecture-model-launcher :as launcher]))
+            [psi.architecture-model-launcher :as launcher]
+            [psi.architecture-model-test-support :as support]))
 
 (defn run-git!
   "Runs a Git fixture command with isolated policy."
@@ -54,31 +55,13 @@
     (catch clojure.lang.ExceptionInfo error
       (.getMessage error))))
 
-(defn- run-with-cleanup! [body cleanups]
-  (let [result (volatile! nil)
-        primary-error (volatile! nil)]
-    (try
-      (vreset! result (body))
-      (catch Throwable error
-        (vreset! primary-error error)))
-    (doseq [cleanup cleanups]
-      (try
-        (cleanup)
-        (catch Throwable cleanup-error
-          (if-let [error @primary-error]
-            (.addSuppressed ^Throwable error cleanup-error)
-            (vreset! primary-error cleanup-error)))))
-    (if-let [error @primary-error]
-      (throw error)
-      @result)))
-
 (deftest cleanup-failure-reporting-test
   ;; Reports cleanup-only failures and retains cleanup diagnostics on primary failures.
   (testing "cleanup failure is surfaced when the body succeeds"
     (let [cleanup-error (ex-info "cleanup failed" {})
           thrown (try
-                   (run-with-cleanup! (constantly :complete)
-                                      [#(throw cleanup-error)])
+                   (support/run-with-cleanup! (constantly :complete)
+                                              [#(throw cleanup-error)])
                    nil
                    (catch Throwable error
                      error))]
@@ -87,8 +70,8 @@
     (let [primary-error (ex-info "body failed" {})
           cleanup-error (ex-info "cleanup failed" {})
           thrown (try
-                   (run-with-cleanup! #(throw primary-error)
-                                      [#(throw cleanup-error)])
+                   (support/run-with-cleanup! #(throw primary-error)
+                                              [#(throw cleanup-error)])
                    nil
                    (catch Throwable error
                      error))]
@@ -100,7 +83,7 @@
           first-error (ex-info "first cleanup failed" {})
           later-error (ex-info "later cleanup failed" {})
           thrown (try
-                   (run-with-cleanup!
+                   (support/run-with-cleanup!
                     (constantly :complete)
                     [#(do (swap! attempts conj :first)
                           (throw first-error))
@@ -124,31 +107,31 @@
         accepted-root (java.nio.file.Files/createTempDirectory
                        "architecture-launcher-pinned-commit-"
                        (make-array java.nio.file.attribute.FileAttribute 0))]
-    (try
-      (run-git! missing-root "init" "--quiet")
-      (spit (.toFile (.resolve missing-root "README.md")) "fixture\n")
-      (run-git! missing-root "add" "README.md")
-      (run-git! missing-root "commit" "--quiet" "-m" "unpinned fixture")
-      (testing "clean checkout without the pinned commit is rejected"
-        (is (string/starts-with?
-             (exception-message
-              #(launcher/metara-coordinate-for-root (str missing-root)))
-             "Metara checkout inspection failed:")))
-      (testing "accepted checkout produces the exact pinned portable coordinate"
-        (run-git! accepted-root "init" "--quiet")
-        (run-git! accepted-root "fetch" "--quiet" source-root launcher/metara-sha)
-        (run-git! accepted-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
-        (is (= {'org.hugoduncan/metara
-                {:git/url (str (.toUri (.toRealPath
-                                        accepted-root
-                                        (make-array
-                                         java.nio.file.LinkOption 0))))
-                 :git/sha launcher/metara-sha
-                 :deps/root "projects/model-platform-api"}}
-               (launcher/metara-coordinate-for-root (str accepted-root)))))
-      (finally
-        (delete-tree! missing-root)
-        (delete-tree! accepted-root)))))
+    (support/run-with-cleanup!
+     (fn []
+       (run-git! missing-root "init" "--quiet")
+       (spit (.toFile (.resolve missing-root "README.md")) "fixture\n")
+       (run-git! missing-root "add" "README.md")
+       (run-git! missing-root "commit" "--quiet" "-m" "unpinned fixture")
+       (testing "clean checkout without the pinned commit is rejected"
+         (is (string/starts-with?
+              (exception-message
+               #(launcher/metara-coordinate-for-root (str missing-root)))
+              "Metara checkout inspection failed:")))
+       (testing "accepted checkout produces the exact pinned portable coordinate"
+         (run-git! accepted-root "init" "--quiet")
+         (run-git! accepted-root "fetch" "--quiet" source-root launcher/metara-sha)
+         (run-git! accepted-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
+         (is (= {'org.hugoduncan/metara
+                 {:git/url (str (.toUri (.toRealPath
+                                         accepted-root
+                                         (make-array
+                                          java.nio.file.LinkOption 0))))
+                  :git/sha launcher/metara-sha
+                  :deps/root "projects/model-platform-api"}}
+                (launcher/metara-coordinate-for-root (str accepted-root))))))
+     [#(delete-tree! missing-root)
+      #(delete-tree! accepted-root)])))
 
 (deftest launcher-verify-smoke-test
   ;; Runs the public verify operation through a real clean pinned checkout.
@@ -156,19 +139,19 @@
         checkout-root (java.nio.file.Files/createTempDirectory
                        "architecture-launcher-verify-"
                        (make-array java.nio.file.attribute.FileAttribute 0))]
-    (try
-      (run-git! checkout-root "init" "--quiet")
-      (run-git! checkout-root "fetch" "--quiet" source-root launcher/metara-sha)
-      (run-git! checkout-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
-      (let [environment (assoc (into {} (System/getenv))
-                               "METARA_ROOT" (str checkout-root))
-            {:keys [exit err]} (run-launcher-cli-in
-                                (System/getProperty "user.dir")
-                                environment "verify")]
-        (is (zero? exit)
-            (str "Public architecture-model verification failed: " err)))
-      (finally
-        (delete-tree! checkout-root)))))
+    (support/run-with-cleanup!
+     (fn []
+       (run-git! checkout-root "init" "--quiet")
+       (run-git! checkout-root "fetch" "--quiet" source-root launcher/metara-sha)
+       (run-git! checkout-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
+       (let [environment (assoc (into {} (System/getenv))
+                                "METARA_ROOT" (str checkout-root))
+             {:keys [exit err]} (run-launcher-cli-in
+                                 (System/getProperty "user.dir")
+                                 environment "verify")]
+         (is (zero? exit)
+             (str "Public architecture-model verification failed: " err))))
+     [#(delete-tree! checkout-root)])))
 
 (deftest launcher-child-failure-propagation-test
   ;; Propagates the exact status of a distinguishable real Clojure child failure.
@@ -179,7 +162,7 @@
                       (make-array java.nio.file.attribute.FileAttribute 0))
         checkout-root (.resolve fixture-root "project")
         worktree-created? (atom false)]
-    (run-with-cleanup!
+    (support/run-with-cleanup!
      (fn []
        (run-git! project-root "worktree" "add" "--quiet" "--detach"
                  (str checkout-root) "HEAD")
