@@ -204,6 +204,51 @@
     (doseq [[start end] [[0 1] [2 1] [3 4]]]
       (is (false? (verifier/inclusive-line-range? 2 start end))))))
 
+(defn verification-root-paths []
+  (->> (.listFiles (java.io.File. (System/getProperty "java.io.tmpdir")))
+       (filter #(.startsWith (.getName %) "psi-architecture-verification-"))
+       (mapv #(.getCanonicalPath %))
+       set))
+
+(deftest verification-root-cleanup-test
+  ;; Cleans the disposable root when verify! rejects the ledger during preflight.
+  (let [fixture-root (java.nio.file.Files/createTempDirectory
+                      "architecture-preflight-ledger-"
+                      (make-array java.nio.file.attribute.FileAttribute 0))]
+    (support/run-with-cleanup!
+     (fn []
+       (let [path (.resolve fixture-root "ledger.md")
+             roots-before (verification-root-paths)]
+         (spit (.toFile path) (ledger valid-row revision))
+         (is (string/starts-with?
+              (exception-message #(verifier/verify! (str path)))
+              "The ledger must contain exactly the fixed bounded statement scope:"))
+         (is (= roots-before (verification-root-paths)))))
+     [#(verifier/delete-tree! fixture-root)])))
+
+(deftest verification-cleanup-failure-reporting-test
+  ;; Surfaces cleanup failures and preserves primary verification failures.
+  (let [cleanup-error (ex-info "cleanup failed" {})]
+    (testing "cleanup-only failure is surfaced"
+      (let [thrown (try
+                     (verifier/run-with-cleanup! (constantly :complete) #(throw cleanup-error))
+                     nil
+                     (catch Throwable error
+                       error))]
+        (is (identical? cleanup-error thrown))))
+    (testing "cleanup failure is attached to a primary failure"
+      (let [primary-error (ex-info "verification failed" {})
+            thrown (try
+                     (verifier/run-with-cleanup!
+                      #(throw primary-error)
+                      #(throw cleanup-error))
+                     nil
+                     (catch Throwable error
+                       error))]
+        (is (identical? primary-error thrown))
+        (is (= [cleanup-error]
+               (vec (.getSuppressed ^Throwable thrown))))))))
+
 (deftest valid-report-contract-test
   ;; Distinguishes malformed public reports from reports carrying failed validity.
   (let [report {:valid? true :diagnostics [:retained]}
