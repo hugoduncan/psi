@@ -82,6 +82,7 @@
       (is (contains? built-in/all-models :sonnet-5))
       (is (some? (registry/find-model :openai "gpt-5.5")))
       (is (some? (registry/find-model :openai "gpt-5.6")))
+      (is (some? (registry/find-model :openai "gpt-6-astra")))
       (is (some? (registry/find-model :openai "gpt-5.4-mini")))))
 
   (testing "no auth for built-in providers"
@@ -99,7 +100,7 @@
 (deftest resolve-runtime-model-openai-no-oauth-stays-chat-completions-test
   (registry/init! {})
 
-  (doseq [id ["gpt-5.5" "gpt-5.6" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna"]]
+  (doseq [id ["gpt-5.5" "gpt-5.6" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
     (testing (str "openai " id " remains chat-completions without oauth context")
       (let [model (registry/resolve-runtime-model nil :openai id)]
         (is (= :openai-completions (:api model)) (str id " api"))
@@ -114,10 +115,10 @@
       (is (= "https://chatgpt.com/backend-api" (:base-url model)))
       (is (= "gpt-5.5" (:id model))))))
 
-(deftest resolve-runtime-model-openai-oauth-gpt-5-6-variants-codex-test
+(deftest resolve-runtime-model-openai-oauth-codex-variants-test
   (registry/init! {})
 
-  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna"]]
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
     (testing (str "openai " id " resolves to codex transport when oauth credential is present")
       (let [model (registry/resolve-runtime-model (oauth-openai-ctx) :openai id)]
         (is (= :openai-codex-responses (:api model)) (str id " api"))
@@ -227,6 +228,14 @@
 
   (testing "gpt-5.6 declares native JSON Schema support (chat-completions transport)"
     (let [capability (-> (registry/find-model :openai "gpt-5.6")
+                         structured-output/effective-capability)]
+      (is (= true (:supported? capability)))
+      (is (= :openai/chat-completions-json-schema-response-format
+             (:native-mechanism capability)))
+      (is (contains? (set (:strategies capability)) :provider-native))))
+
+  (testing "GPT-6 Astra declares native JSON Schema support"
+    (let [capability (-> (registry/find-model :openai "gpt-6-astra")
                          structured-output/effective-capability)]
       (is (= true (:supported? capability)))
       (is (= :openai/chat-completions-json-schema-response-format
@@ -409,6 +418,34 @@
         (is (= output (:output-cost model)))
         (is (= cache-read (:cache-read-cost model)))
         (is (= cache-write (:cache-write-cost model)))))))
+
+(deftest gpt-6-astra-catalog-entry-test
+  (registry/init! {})
+
+  (testing "GPT-6 Astra catalog entry carries exactly the agreed metadata and pricing values"
+    (let [model (registry/find-model :openai "gpt-6-astra")]
+      (is (some? model))
+      (is (= "gpt-6-astra" (:id model)))
+      (is (= "GPT-6 Astra" (:name model)))
+      (is (= :openai (:provider model)))
+      (is (= :openai-completions (:api model)))
+      (is (= "https://api.openai.com/v1" (:base-url model)))
+      (is (= true (:supports-reasoning model)))
+      (is (= true (:supports-images model)))
+      (is (= true (:supports-text model)))
+      (is (= 1050000 (:context-window model)))
+      (is (= 128000 (:max-tokens model)))
+      (is (= 10.0 (:input-cost model)))
+      (is (= 50.0 (:output-cost model)))
+      (is (= 1.0 (:cache-read-cost model)))
+      (is (= 12.5 (:cache-write-cost model)))))
+
+  (testing "GPT-6 Astra authors no catalog keys beyond the resolved table"
+    (is (= #{:id :name :provider :api :base-url
+             :supports-reasoning :supports-images :supports-text
+             :context-window :max-tokens
+             :input-cost :output-cost :cache-read-cost :cache-write-cost}
+           (set (keys (:gpt-6-astra built-in/openai-models)))))))
 
 (deftest codex-catalog-transport-matches-shared-constants-test
   ;; Drift guard: the codex catalog entries author their transport as data

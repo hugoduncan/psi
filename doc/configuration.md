@@ -157,9 +157,9 @@ OpenAI OAuth-backed bare `gpt-5.6` is unsupported until an evidenced ChatGPT/Cod
 alias or alternate OAuth-compatible transport is added. When OpenAI is backed by
 stored OAuth credentials, configured or profiled bare `gpt-5.6` is rejected at
 selection surfaces or fails turn preflight with an unsupported-model error rather
-than silently falling back; OAuth-backed `gpt-5.5` and the
-`gpt-5.6-sol`/`gpt-5.6-terra`/`gpt-5.6-luna` variants remain on the
-OAuth/ChatGPT Codex path.
+than silently falling back; OAuth-backed `gpt-5.5`, the
+`gpt-5.6-sol`/`gpt-5.6-terra`/`gpt-5.6-luna` variants, and `gpt-6-astra` remain
+on the OAuth/ChatGPT Codex path.
 
 ## Session profiles
 
@@ -205,8 +205,8 @@ Credential-specific runtime policy is checked when the profile is applied or a
 turn is prepared, so a catalog-known OpenAI bare `gpt-5.6` profile is not
 credential-agnostically supported: with stored OpenAI OAuth credentials it is
 unsupported and is rejected or fails preflight rather than falling back. A
-profile targeting `gpt-5.6-sol`, `gpt-5.6-terra`, or `gpt-5.6-luna` is
-OAuth/Codex-supported, the same as `gpt-5.5`.
+profile targeting `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, or
+`gpt-6-astra` is OAuth/Codex-supported, the same as `gpt-5.5`.
 Selectable names
 match the `/session-profile` command token grammar: the first character must be
 a letter or digit, and later characters may be letters, digits, `.`, `_`, or

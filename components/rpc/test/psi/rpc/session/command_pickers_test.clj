@@ -19,25 +19,25 @@
          (mapv :ui.item/id)
          (into #{}))))
 
-(deftest model-picker-offers-gpt-5-6-codex-variants-test
+(deftest model-picker-offers-openai-codex-models-test
   ;; Surface-level acceptance coverage: the /model picker (one of the named
-  ;; model-selection surfaces) must actually offer each OAuth/Codex GPT-5.6
-  ;; variant. The picker derives unconditionally from the shared catalog join
-  ;; point, so this also guards against a future picker filter dropping them.
+  ;; model-selection surfaces) must actually offer each OAuth/Codex model. The
+  ;; picker derives unconditionally from the shared catalog join point, so this
+  ;; also guards against a future picker filter dropping them.
   (let [offered (capture-model-picker-items)]
-    (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna"]]
+    (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
       (is (contains? offered ["openai" id])
           (str "/model picker should offer " id)))))
 
-(deftest model-selection-accepts-gpt-5-6-codex-variants-under-oauth-test
-  ;; Surface-level *accept*-path coverage: driving each OAuth/Codex GPT-5.6
-  ;; variant through the picker-backed selection accept boundary
-  ;; (`handle-model-selection!` + `resolve-model`) under an OpenAI OAuth context
+(deftest model-selection-accepts-openai-codex-models-under-oauth-test
+  ;; Surface-level *accept*-path coverage: driving each OAuth/Codex model through
+  ;; the picker-backed selection accept boundary (`handle-model-selection!` +
+  ;; `resolve-model`) under an OpenAI OAuth context
   ;; must resolve as *supported* (codex) and persist the selection with a
   ;; success `command-result` — not the `unsupported_model` reject path that
   ;; bare `gpt-5.6` takes. Complements the offer-path picker-enumeration test
   ;; and the `resolve-runtime-model` verbatim-codex resolution test.
-  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna"]]
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
     (let [[ctx sid] (support/create-session-context
                      {:oauth-ctx (agent-test-support/oauth-openai-ctx)})
           emitted   (atom [])

@@ -7,6 +7,7 @@ Version scheme: `MAJOR.MINOR.PATCH` where PATCH = `git rev-list HEAD --count` at
 ## [Unreleased]
 
 ### Added
+- Added OpenAI `gpt-6-astra` as a selectable built-in model via `/model openai gpt-6-astra`, with reasoning, image and text input, a 1.05M-token context window, native JSON-Schema structured output, and OAuth/ChatGPT Codex routing.
 - Psi now has a canonical, revisioned Metara architecture model under `.project-model/`, with source-grounded evidence and explicit epistemic status for its bounded component and boundary statements. An opt-in maintainer workflow validates the canonical source, rebuilds only a disposable projection, and verifies bounded read-only retrieval.
 - The opt-in Metara architecture-model launcher now provides an explicit `smoke` operation for slow real-checkout and verifier-process lifecycle tests; its `test` operation remains the fast contract suite.
 - `implement-task` can now terminate with the user-visible `IMPLEMENTATION_BLOCKED` outcome when safe autonomous progress requires human action. It records and validates a fresh blocker/action handback, and `task-lifecycle`, worktree/GitHub wrappers, and complexity workflows stop before downstream review, validation, knowledge extraction, or publication; resolve the recorded action and freshly invoke the workflow to continue.

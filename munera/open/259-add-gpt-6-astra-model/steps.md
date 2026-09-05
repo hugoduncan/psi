@@ -2,46 +2,46 @@
 
 ## Slice 1 — Catalog and native capability
 
-- [ ] Add `:gpt-6-astra` immediately after `:gpt-5.6-luna` in `components/ai/src/psi/ai/models.clj`, copying exactly the 14 keys and values fixed by the design.
-- [ ] Add `:gpt-6-astra` to `openai-chat-completions-native-model-keys` in `components/ai/src/psi/ai/models.clj`.
-- [ ] Repair/format `models.clj`, then inspect the resulting entry to verify `:context-window 1050000`, `:max-tokens 128000`, and all four flat cost fields remain distinct and exact.
+- [x] Add `:gpt-6-astra` immediately after `:gpt-5.6-luna` in `components/ai/src/psi/ai/models.clj`, copying exactly the 14 keys and values fixed by the design.
+- [x] Add `:gpt-6-astra` to `openai-chat-completions-native-model-keys` in `components/ai/src/psi/ai/models.clj`.
+- [x] Repair/format `models.clj`, then inspect the resulting entry to verify `:context-window 1050000`, `:max-tokens 128000`, and all four flat cost fields remain distinct and exact.
 
 ## Slice 2 — OAuth/Codex runtime policy
 
-- [ ] Add only `"gpt-6-astra"` to `openai-oauth-codex-model-ids` in `components/ai/src/psi/ai/model_registry.clj`.
-- [ ] Verify `openai-oauth-unsupported-model-ids` and the rest of `model_registry.clj` are unchanged, and that the id is not aliased or repeated in a selection surface.
-- [ ] Repair/format `model_registry.clj` and inspect the diff for verbatim-id routing through the established Codex policy join point.
+- [x] Add only `"gpt-6-astra"` to `openai-oauth-codex-model-ids` in `components/ai/src/psi/ai/model_registry.clj`.
+- [x] Verify `openai-oauth-unsupported-model-ids` and the rest of `model_registry.clj` are unchanged, and that the id is not aliased or repeated in a selection surface.
+- [x] Repair/format `model_registry.clj` and inspect the diff for verbatim-id routing through the established Codex policy join point.
 
 ## Slice 3 — Catalog, lookup, capability, and resolution proof
 
-- [ ] Add a dedicated test in `components/ai/test/psi/ai/model_registry_test.clj` asserting, field-wise, each of the design's 14 authored keys on the `registry/find-model :openai "gpt-6-astra"` result — matching the sibling precedent `gpt-5-6-variants-catalog-entry-test` (`model_registry_test.clj:388-410`). Do not assert whole-map equality on `find-model` output: it returns the annotated map (`annotate-model`, `models.clj:520-527`, adds `provider-defaults` and `:cost-tier`; `built-in-catalog`, `model_registry.clj:22-29`, applies `structured-output/normalize-model`), so it necessarily carries more than the 14 authored keys.
-- [ ] In the same test, prove design.md's "No other keys are added" with one key-set assertion against the *authored* entry: `(= <the 14 keys> (set (keys (:gpt-6-astra built-in/openai-models))))`.
-- [ ] Extend registry lookup coverage to assert `psi.ai.model-registry/find-model :openai "gpt-6-astra"` returns the built-in entry.
-- [ ] Add or extend structured-output coverage to assert the catalog model's effective capability is OpenAI native Chat Completions JSON Schema.
-- [ ] Extend no-OAuth runtime-resolution coverage to verify `gpt-6-astra` remains `:openai-completions` at `https://api.openai.com/v1`.
-- [ ] Add OAuth runtime-resolution coverage asserting `gpt-6-astra` resolves with its id verbatim to `:openai-codex-responses` at `https://chatgpt.com/backend-api` and exposes the Codex native structured-output capability.
-- [ ] Repair/format `model_registry_test.clj` and run the focused AI model-registry tests; verify all new assertions pass.
+- [x] Add a dedicated test in `components/ai/test/psi/ai/model_registry_test.clj` asserting, field-wise, each of the design's 14 authored keys on the `registry/find-model :openai "gpt-6-astra"` result — matching the sibling precedent `gpt-5-6-variants-catalog-entry-test` (`model_registry_test.clj:388-410`). Do not assert whole-map equality on `find-model` output: it returns the annotated map (`annotate-model`, `models.clj:520-527`, adds `provider-defaults` and `:cost-tier`; `built-in-catalog`, `model_registry.clj:22-29`, applies `structured-output/normalize-model`), so it necessarily carries more than the 14 authored keys.
+- [x] In the same test, prove design.md's "No other keys are added" with one key-set assertion against the *authored* entry: `(= <the 14 keys> (set (keys (:gpt-6-astra built-in/openai-models))))`.
+- [x] Extend registry lookup coverage to assert `psi.ai.model-registry/find-model :openai "gpt-6-astra"` returns the built-in entry.
+- [x] Add or extend structured-output coverage to assert the catalog model's effective capability is OpenAI native Chat Completions JSON Schema.
+- [x] Extend no-OAuth runtime-resolution coverage to verify `gpt-6-astra` remains `:openai-completions` at `https://api.openai.com/v1`.
+- [x] Add OAuth runtime-resolution coverage asserting `gpt-6-astra` resolves with its id verbatim to `:openai-codex-responses` at `https://chatgpt.com/backend-api` and exposes the Codex native structured-output capability.
+- [x] Repair/format `model_registry_test.clj` and run the focused AI model-registry tests; verify all new assertions pass.
 
 ## Slice 4 — Turn and command-path proof
 
-- [ ] Add positive response-mode coverage in `components/turn-runtime/test/psi/turn_runtime/response_mode_test.clj` that persists OAuth-backed `gpt-6-astra`, resolves it during prepared-request preflight, confirms no unsupported marker, and verifies provider dispatch receives the verbatim Codex-resolved model.
-- [ ] Extend `components/rpc/test/psi/rpc/session/command_pickers_test.clj` to assert the `/model` picker offers `["openai" "gpt-6-astra"]`.
-- [ ] Extend the command-picker selection acceptance coverage to drive `gpt-6-astra` through `handle-model-selection!` under OpenAI OAuth and assert a success result plus persisted selection.
-- [ ] Repair/format both changed test files and run focused tests for `psi.turn-runtime.response-mode-test` and `psi.rpc.session.command-pickers-test`; verify all new assertions pass.
+- [x] Add positive response-mode coverage in `components/turn-runtime/test/psi/turn_runtime/response_mode_test.clj` that persists OAuth-backed `gpt-6-astra`, resolves it during prepared-request preflight, confirms no unsupported marker, and verifies provider dispatch receives the verbatim Codex-resolved model.
+- [x] Extend `components/rpc/test/psi/rpc/session/command_pickers_test.clj` to assert the `/model` picker offers `["openai" "gpt-6-astra"]`.
+- [x] Extend the command-picker selection acceptance coverage to drive `gpt-6-astra` through `handle-model-selection!` under OpenAI OAuth and assert a success result plus persisted selection.
+- [x] Repair/format both changed test files and run focused tests for `psi.turn-runtime.response-mode-test` and `psi.rpc.session.command-pickers-test`; verify all new assertions pass.
 
 ## Slice 5 — Changelog and user documentation
 
-- [ ] Add an `[Unreleased]` → Added entry to `CHANGELOG.md` describing `gpt-6-astra` selection, reasoning/image/text support, 1.05M context, native structured output, and OAuth/Codex routing without claiming tiered pricing support.
-- [ ] Add `gpt-6-astra` alongside the existing `gpt-5.6-sol`/`terra`/`luna` OAuth/Codex list in `README.md`.
-- [ ] Add `gpt-6-astra` to the corresponding OAuth/Codex model list in `doc/configuration.md`.
-- [ ] Add `gpt-6-astra` to the corresponding OAuth/Codex model list in `doc/tui.md`.
-- [ ] Add `gpt-6-astra` to the corresponding OAuth/Codex model list in `doc/cli.md`.
-- [ ] Add `gpt-6-astra` to the corresponding OAuth/Codex model list in `doc/emacs-ui.md`.
-- [ ] Search `README.md`, `doc/`, and `CHANGELOG.md` for `gpt-5.6-luna` and OAuth/Codex model-list prose; verify all relevant lists consistently include `gpt-6-astra` and no stale contradictory statement remains.
+- [x] Add an `[Unreleased]` → Added entry to `CHANGELOG.md` describing `gpt-6-astra` selection, reasoning/image/text support, 1.05M context, native structured output, and OAuth/Codex routing without claiming tiered pricing support.
+- [x] Add `gpt-6-astra` alongside the existing `gpt-5.6-sol`/`terra`/`luna` OAuth/Codex list in `README.md`.
+- [x] Add `gpt-6-astra` to the corresponding OAuth/Codex model list in `doc/configuration.md`.
+- [x] Add `gpt-6-astra` to the corresponding OAuth/Codex model list in `doc/tui.md`.
+- [x] Add `gpt-6-astra` to the corresponding OAuth/Codex model list in `doc/cli.md`.
+- [x] Add `gpt-6-astra` to the corresponding OAuth/Codex model list in `doc/emacs-ui.md`.
+- [x] Search `README.md`, `doc/`, and `CHANGELOG.md` for `gpt-5.6-luna` and OAuth/Codex model-list prose; verify all relevant lists consistently include `gpt-6-astra` and no stale contradictory statement remains.
 
 ## Slice 6 — Validation and coherence review
 
-- [ ] Run `clj-kondo` on every changed Clojure source and test file and resolve all findings without suppression.
-- [ ] Run `bb test` and confirm the complete suite passes.
-- [ ] Review the final diff against `design.md`: exact catalog placement and values, native-capability membership, Codex policy membership, all required test boundaries, changelog entry, and all five documentation sites.
-- [ ] Confirm no out-of-scope work was introduced: no tiered-pricing model, reasoning-effort map, Responses/Batch transport work, live-test changes, aliases, extra catalog keys, or unrelated worktree changes.
+- [x] Run `clj-kondo` on every changed Clojure source and test file and resolve all findings without suppression.
+- [ ] Run `bb test` and confirm the complete suite passes. (Timed out after 10 minutes; focused affected namespaces pass.)
+- [x] Review the final diff against `design.md`: exact catalog placement and values, native-capability membership, Codex policy membership, all required test boundaries, changelog entry, and all five documentation sites.
+- [x] Confirm no out-of-scope work was introduced: no tiered-pricing model, reasoning-effort map, Responses/Batch transport work, live-test changes, aliases, extra catalog keys, or unrelated worktree changes.
