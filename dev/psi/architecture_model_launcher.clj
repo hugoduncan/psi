@@ -65,6 +65,9 @@
    "test" ["-M:architecture-model:test-paths" "-m" "scry.cli"
            "--namespace" "psi.architecture-model-launcher-test"
            "--namespace" "psi.architecture-model-test-support-test"
+           "--namespace" "psi.architecture-model-ledger-test"
+           "--namespace" "psi.architecture-model-source-test"
+           "--namespace" "psi.architecture-model-metara-test"
            "--namespace" "psi.architecture-model-verifier-test"]
    "smoke" ["-M:architecture-model:test-paths" "-m" "scry.cli"
             "--namespace" "psi.architecture-model-launcher-smoke-test"]})
