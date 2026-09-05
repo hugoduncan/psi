@@ -37,6 +37,42 @@
             (sort-by #(.getNameCount ^java.nio.file.Path %) >
                      (iterator-seq (.iterator paths)))))))
 
+(deftest pinned-coordinate-test
+  ;; Requires the immutable commit and emits its exact portable tools.deps coordinate.
+  (let [source-root (System/getenv "METARA_ROOT")
+        missing-root (java.nio.file.Files/createTempDirectory
+                      "architecture-launcher-missing-commit-"
+                      (make-array java.nio.file.attribute.FileAttribute 0))
+        accepted-root (java.nio.file.Files/createTempDirectory
+                       "architecture-launcher-pinned-commit-"
+                       (make-array java.nio.file.attribute.FileAttribute 0))]
+    (try
+      (run-git! missing-root "init" "--quiet")
+      (spit (.toFile (.resolve missing-root "README.md")) "fixture\n")
+      (run-git! missing-root "add" "README.md")
+      (run-git! missing-root "commit" "--quiet" "-m" "unpinned fixture")
+      (testing "clean checkout without the pinned commit is rejected"
+        (is (string/starts-with?
+             (exception-message
+              #(launcher/metara-coordinate-for-root (str missing-root)))
+             "Metara checkout inspection failed:")))
+      (testing "accepted checkout produces the exact pinned portable coordinate"
+        (is (not (string/blank? source-root))
+            "METARA_ROOT must identify the source checkout used by the launcher")
+        (run-git! accepted-root "init" "--quiet")
+        (run-git! accepted-root "fetch" "--quiet" source-root launcher/metara-sha)
+        (run-git! accepted-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
+        (is (= {'org.hugoduncan/metara
+                {:git/url (str (.toURI ^java.io.File
+                                (.getCanonicalFile
+                                 (.toFile accepted-root))))
+                 :git/sha launcher/metara-sha
+                 :deps/root "projects/model-platform-api"}}
+               (launcher/metara-coordinate-for-root (str accepted-root)))))
+      (finally
+        (delete-tree! missing-root)
+        (delete-tree! accepted-root)))))
+
 (deftest checkout-status-reporting-test
   ;; Allows clean and untracked-only checkouts while blocking tracked changes.
   (let [root (java.nio.file.Files/createTempDirectory

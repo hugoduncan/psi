@@ -38,20 +38,25 @@
                       {:tracked tracked})))
     status))
 
+(defn metara-coordinate-for-root
+  "Builds the pinned Metara coordinate for a supplied local checkout."
+  [supplied-root]
+  (let [root (git-output supplied-root "rev-parse" "--show-toplevel")]
+    (inspect-checkout! root)
+    (git-output root "cat-file" "-e" (str metara-sha "^{commit}"))
+    {'org.hugoduncan/metara
+     {:git/url (str (.toURI ^java.io.File
+                     (.getCanonicalFile (java.io.File. root))))
+      :git/sha metara-sha
+      :deps/root "projects/model-platform-api"}}))
+
 (defn metara-coordinate
-  "Builds the pinned Metara coordinate after inspecting its checkout state."
+  "Builds the pinned Metara coordinate from the configured local checkout."
   []
   (let [supplied-root (System/getenv "METARA_ROOT")]
     (when (string/blank? supplied-root)
       (throw (ex-info "Set METARA_ROOT to a local Metara Git checkout." {})))
-    (let [root (git-output supplied-root "rev-parse" "--show-toplevel")]
-      (inspect-checkout! root)
-      (git-output root "cat-file" "-e" (str metara-sha "^{commit}"))
-      {'org.hugoduncan/metara
-       {:git/url (str (.toURI ^java.io.File
-                       (.getCanonicalFile (java.io.File. root))))
-        :git/sha metara-sha
-        :deps/root "projects/model-platform-api"}})))
+    (metara-coordinate-for-root supplied-root)))
 
 (def commands
   {"verify" ["-M:architecture-model" "dev/verify-architecture-model.clj"]
