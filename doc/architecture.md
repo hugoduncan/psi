@@ -47,11 +47,19 @@ documented-current/migration, documented-intent, or inference status. In
 particular, the adapter convergence material below is intent, not evidence that
 the target has been implemented.
 
-Validate and retrieve the model through psi's pinned public Metara dependency:
+Validate and retrieve the model through a clean local Metara checkout that
+contains the pinned commit `298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`.
+Set `METARA_ROOT` to that checkout; the launcher constructs its portable file
+URI, rejects tracked changes, and injects only the immutable public API
+coordinate. Metara remains opt-in so a clean psi checkout's normal test aliases
+do not depend on any developer-local path.
 
 ```bash
 # Generic source plus model.view and architecture.reasoning semantics.
-clojure -Srepro -M:dev dev/verify-architecture-model.clj
+METARA_ROOT=/path/to/metara bb dev/run-architecture-model.clj verify
+
+# Focused architecture-verifier contract tests.
+METARA_ROOT=/path/to/metara bb dev/run-architecture-model.clj test
 ```
 
 The verification workflow must validate source first, rebuild only a disposable
