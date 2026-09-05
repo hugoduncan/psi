@@ -1,1 +1,2 @@
 - architectural review added 1 new design step (user-doc coherence); catalog-entry + capability-set shape otherwise fits the additive open-slot model registry design
+- ambiguity review added 2 new design steps; checked during review: `models.clj` has no reasoning/thinking-level map, so the conditional out-of-scope item on `reasoning.effort` xhigh/max is moot (nothing to model)
