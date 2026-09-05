@@ -38,6 +38,19 @@
             (sort-by #(.getNameCount ^java.nio.file.Path %) >
                      (iterator-seq (.iterator paths)))))))
 
+(defn with-clean-checkout [f]
+  (let [root (java.nio.file.Files/createTempDirectory
+              "architecture-launcher-checkout-"
+              (make-array java.nio.file.attribute.FileAttribute 0))]
+    (support/run-with-cleanup!
+     (fn []
+       (spit (.toFile (.resolve root "tracked.clj")) "committed\n")
+       (run-git! root "init" "--quiet")
+       (run-git! root "add" "tracked.clj")
+       (run-git! root "commit" "--quiet" "-m" "fixture")
+       (f root))
+     [#(delete-tree! root)])))
+
 (defn run-launcher-cli [environment & arguments]
   (apply shell/sh
          (concat ["bb" "dev/run-architecture-model.clj"]
@@ -98,35 +111,34 @@
              "Set METARA_ROOT to a local Metara Git checkout."))))))
 
 (deftest checkout-status-reporting-test
-  ;; Allows clean and untracked-only checkouts while blocking tracked changes.
-  (let [root (java.nio.file.Files/createTempDirectory
-              "architecture-launcher-checkout-"
-              (make-array java.nio.file.attribute.FileAttribute 0))]
-    (support/run-with-cleanup!
-     (fn []
-       (spit (.toFile (.resolve root "tracked.clj")) "committed\n")
-       (run-git! root "init" "--quiet")
-       (run-git! root "add" "tracked.clj")
-       (run-git! root "commit" "--quiet" "-m" "fixture")
-       (testing "clean checkout"
-         (is (= {:tracked [] :untracked []}
-                (launcher/inspect-checkout! (str root)))))
-       (testing "untracked-only checkout is reported but allowed"
-         (spit (.toFile (.resolve root "untracked.clj")) "not pinned\n")
-         (let [writer (java.io.StringWriter.)
-               status (binding [*err* writer]
-                        (launcher/inspect-checkout! (str root)))
-               output (str writer)]
-           (is (= {:tracked [] :untracked ["?? untracked.clj"]} status))
-           (is (string/includes? output
-                                 "METARA_ROOT has untracked files excluded from the pinned dependency:"))
-           (is (string/includes? output "?? untracked.clj"))))
-       (testing "unstaged and staged tracked changes are blocked"
-         (java.nio.file.Files/delete (.resolve root "untracked.clj"))
-         (spit (.toFile (.resolve root "tracked.clj")) "changed\n")
-         (is (= "METARA_ROOT has staged or unstaged tracked changes."
-                (exception-message #(launcher/inspect-checkout! (str root)))))
-         (run-git! root "add" "tracked.clj")
-         (is (= "METARA_ROOT has staged or unstaged tracked changes."
-                (exception-message #(launcher/inspect-checkout! (str root)))))))
-     [#(delete-tree! root)])))
+  ;; Gives every checkout-status partition an independent committed repository.
+  (testing "clean checkout"
+    (with-clean-checkout
+      (fn [root]
+        (is (= {:tracked [] :untracked []}
+               (launcher/inspect-checkout! (str root)))))))
+  (testing "untracked-only checkout is reported but allowed"
+    (with-clean-checkout
+      (fn [root]
+        (spit (.toFile (.resolve root "untracked.clj")) "not pinned\n")
+        (let [writer (java.io.StringWriter.)
+              status (binding [*err* writer]
+                       (launcher/inspect-checkout! (str root)))
+              output (str writer)]
+          (is (= {:tracked [] :untracked ["?? untracked.clj"]} status))
+          (is (string/includes? output
+                                "METARA_ROOT has untracked files excluded from the pinned dependency:"))
+          (is (string/includes? output "?? untracked.clj"))))))
+  (testing "unstaged tracked changes are blocked"
+    (with-clean-checkout
+      (fn [root]
+        (spit (.toFile (.resolve root "tracked.clj")) "changed\n")
+        (is (= "METARA_ROOT has staged or unstaged tracked changes."
+               (exception-message #(launcher/inspect-checkout! (str root))))))))
+  (testing "staged tracked changes are blocked"
+    (with-clean-checkout
+      (fn [root]
+        (spit (.toFile (.resolve root "tracked.clj")) "changed\n")
+        (run-git! root "add" "tracked.clj")
+        (is (= "METARA_ROOT has staged or unstaged tracked changes."
+               (exception-message #(launcher/inspect-checkout! (str root)))))))))
