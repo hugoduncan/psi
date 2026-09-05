@@ -28,6 +28,16 @@
     (catch clojure.lang.ExceptionInfo error
       (.getMessage error))))
 
+(defn require-metara-root!
+  "Returns the configured Metara checkout or fails before Git fixture setup."
+  []
+  (let [root (System/getenv "METARA_ROOT")]
+    (when (string/blank? root)
+      (throw (ex-info
+              "Git-backed launcher tests require a non-blank METARA_ROOT."
+              {})))
+    root))
+
 (defn delete-tree! [root]
   (when (java.nio.file.Files/exists
          root (make-array java.nio.file.LinkOption 0))
@@ -92,13 +102,11 @@
 
 (deftest launcher-verify-smoke-test
   ;; Runs the public verify operation through a real clean pinned checkout.
-  (let [source-root (System/getenv "METARA_ROOT")
+  (let [source-root (require-metara-root!)
         checkout-root (java.nio.file.Files/createTempDirectory
                        "architecture-launcher-verify-"
                        (make-array java.nio.file.attribute.FileAttribute 0))]
     (try
-      (is (not (string/blank? source-root))
-          "METARA_ROOT must identify a checkout containing the pinned commit")
       (run-git! checkout-root "init" "--quiet")
       (run-git! checkout-root "fetch" "--quiet" source-root launcher/metara-sha)
       (run-git! checkout-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
@@ -113,14 +121,12 @@
 (deftest launcher-child-failure-propagation-test
   ;; Propagates the exact status of a distinguishable real Clojure child failure.
   (let [project-root (System/getProperty "user.dir")
-        source-root (System/getenv "METARA_ROOT")
+        source-root (require-metara-root!)
         fixture-root (java.nio.file.Files/createTempDirectory
                       "architecture-launcher-child-failure-"
                       (make-array java.nio.file.attribute.FileAttribute 0))
         checkout-root (.resolve fixture-root "project")]
     (try
-      (is (not (string/blank? source-root))
-          "METARA_ROOT must identify a checkout containing the pinned commit")
       (run-git! project-root "worktree" "add" "--quiet" "--detach"
                 (str checkout-root) "HEAD")
       (let [coordinate (launcher/metara-coordinate-for-root source-root)
@@ -148,7 +154,7 @@
 
 (deftest pinned-coordinate-test
   ;; Requires the immutable commit and emits its exact portable tools.deps coordinate.
-  (let [source-root (System/getenv "METARA_ROOT")
+  (let [source-root (require-metara-root!)
         missing-root (java.nio.file.Files/createTempDirectory
                       "architecture-launcher-missing-commit-"
                       (make-array java.nio.file.attribute.FileAttribute 0))
@@ -166,8 +172,6 @@
               #(launcher/metara-coordinate-for-root (str missing-root)))
              "Metara checkout inspection failed:")))
       (testing "accepted checkout produces the exact pinned portable coordinate"
-        (is (not (string/blank? source-root))
-            "METARA_ROOT must identify the source checkout used by the launcher")
         (run-git! accepted-root "init" "--quiet")
         (run-git! accepted-root "fetch" "--quiet" source-root launcher/metara-sha)
         (run-git! accepted-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
