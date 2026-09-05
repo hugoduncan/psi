@@ -1,2 +1,3 @@
 - architectural review added 1 new design step (user-doc coherence); catalog-entry + capability-set shape otherwise fits the additive open-slot model registry design
 - ambiguity review added 2 new design steps; checked during review: `models.clj` has no reasoning/thinking-level map, so the conditional out-of-scope item on `reasoning.effort` xhigh/max is moot (nothing to model)
+- inconsistency review added 2 new design steps; arithmetic note for open question 4: 922,000 max input + 128,000 max output = 1,050,000, and siblings put the *total* window in `:context-window` (luna: 272000 window / 128000 max-tokens), so 1050000 is the convention-consistent choice
