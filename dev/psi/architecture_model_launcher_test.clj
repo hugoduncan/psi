@@ -111,7 +111,7 @@
         (delete-tree! checkout-root)))))
 
 (deftest launcher-child-failure-propagation-test
-  ;; Propagates a real verifier failure from a disposable project worktree.
+  ;; Propagates the exact status of a distinguishable real Clojure child failure.
   (let [project-root (System/getProperty "user.dir")
         source-root (System/getenv "METARA_ROOT")
         fixture-root (java.nio.file.Files/createTempDirectory
@@ -123,17 +123,22 @@
           "METARA_ROOT must identify a checkout containing the pinned commit")
       (run-git! project-root "worktree" "add" "--quiet" "--detach"
                 (str checkout-root) "HEAD")
-      (java.nio.file.Files/delete
-       (.resolve checkout-root ".project-model/project-model.edn"))
-      (let [environment (assoc (into {} (System/getenv))
-                               "METARA_ROOT" source-root)
-            {:keys [exit out err]}
-            (run-launcher-cli-in checkout-root environment "verify")]
-        (is (pos? exit)
-            "The launcher must propagate the real verifier child failure")
-        (is (string/includes?
-             (str out err)
-             "The canonical project model must contain project-model.edn.")))
+      (let [coordinate (launcher/metara-coordinate-for-root source-root)
+            environment (assoc (into {} (System/getenv))
+                               "METARA_ROOT" source-root
+                               "JAVA_TOOL_OPTIONS"
+                               "-Xmx8m -XX:+CrashOnOutOfMemoryError")
+            child-result (apply shell/sh
+                                (concat
+                                 (launcher/clojure-command coordinate "verify")
+                                 [:dir (str checkout-root)
+                                  :env environment]))
+            launcher-result (run-launcher-cli-in
+                             checkout-root environment "verify")]
+        (is (not= 1 (:exit child-result))
+            "The real child failure must distinguish propagation from exit 1")
+        (is (= (:exit child-result) (:exit launcher-result))
+            "The launcher must return the real child's exact exit status"))
       (finally
         (run-git! project-root "worktree" "remove" "--force"
                   (str checkout-root))
