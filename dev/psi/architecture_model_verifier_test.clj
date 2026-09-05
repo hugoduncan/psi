@@ -185,9 +185,14 @@
                       "`source.clj:L9223372036854775808-L9223372036854775809`"]]
       (is (= (str "Malformed ledger evidence: " evidence)
              (exception-message #(verifier/parse-evidence evidence))))))
-  (testing "evidence paths must be repository-relative and non-traversing"
-    (doseq [path ["/absolute/source.clj" "dir/../source.clj"]]
-      (is (= (str "Ledger evidence path must be repository-relative and non-traversing: " path)
+  (testing "evidence paths must be normalized repository-relative paths"
+    (doseq [path ["/absolute/source.clj"
+                  "./source.clj"
+                  "dir/./source.clj"
+                  "dir/../source.clj"
+                  "dir//source.clj"
+                  "dir/"]]
+      (is (= (str "Ledger evidence path must be normalized, repository-relative, and non-traversing: " path)
              (exception-message #(verifier/parse-evidence (str "`" path ":L1-L2`"))))))))
 
 (deftest inclusive-line-range-test
@@ -306,6 +311,9 @@
   (let [root (java.nio.file.Files/createTempDirectory
               "architecture-source-tree-"
               (make-array java.nio.file.attribute.FileAttribute 0))
+        link-target-root (java.nio.file.Files/createTempDirectory
+                          "architecture-source-link-targets-"
+                          (make-array java.nio.file.attribute.FileAttribute 0))
         transaction-id "01234567-89ab-7def-8123-456789abcdef"]
     (try
       (spit (.toFile (.resolve root "project-model.edn")) "{}")
@@ -328,6 +336,42 @@
          (.resolve root "transactions")
          (make-array java.nio.file.attribute.FileAttribute 0))
         (spit (.toFile (.resolve root (str "transactions/" transaction-id ".edn"))) "{}"))
+      (testing "a symbolic-link manifest fails"
+        (java.nio.file.Files/delete (.resolve root "project-model.edn"))
+        (let [target (.resolve link-target-root "project-model.edn")]
+          (spit (.toFile target) "{}")
+          (java.nio.file.Files/createSymbolicLink
+           (.resolve root "project-model.edn") target
+           (make-array java.nio.file.attribute.FileAttribute 0))
+          (is (= "The canonical project model must contain project-model.edn."
+                 (exception-message #(verifier/require-canonical-source-tree! root))))
+          (java.nio.file.Files/delete (.resolve root "project-model.edn"))
+          (spit (.toFile (.resolve root "project-model.edn")) "{}")))
+      (testing "a symbolic-link transactions directory fails"
+        (verifier/delete-tree! (.resolve root "transactions"))
+        (let [target (.resolve link-target-root "transactions")]
+          (java.nio.file.Files/createDirectory
+           target (make-array java.nio.file.attribute.FileAttribute 0))
+          (java.nio.file.Files/createSymbolicLink
+           (.resolve root "transactions") target
+           (make-array java.nio.file.attribute.FileAttribute 0))
+          (is (= "The canonical project model must contain a transactions directory."
+                 (exception-message #(verifier/require-canonical-source-tree! root))))
+          (java.nio.file.Files/delete (.resolve root "transactions"))
+          (java.nio.file.Files/createDirectory
+           (.resolve root "transactions")
+           (make-array java.nio.file.attribute.FileAttribute 0))
+          (spit (.toFile (.resolve root (str "transactions/" transaction-id ".edn"))) "{}")))
+      (testing "a symbolic-link transaction source fails"
+        (let [relative "transactions/11234567-89ab-7def-8123-456789abcdef.edn"
+              target (.resolve link-target-root "transaction.edn")]
+          (spit (.toFile target) "{}")
+          (java.nio.file.Files/createSymbolicLink
+           (.resolve root relative) target
+           (make-array java.nio.file.attribute.FileAttribute 0))
+          (is (= (str "Non-canonical project-model artifact: " relative)
+                 (exception-message #(verifier/require-canonical-source-tree! root))))
+          (java.nio.file.Files/delete (.resolve root relative))))
       (testing "a non-UUID transaction source fails"
         (spit (.toFile (.resolve root "transactions/not-a-uuid.edn")) "{}")
         (is (= "Non-canonical project-model artifact: transactions/not-a-uuid.edn"
@@ -363,7 +407,8 @@
         (is (= "Non-canonical project-model artifact: notes.edn"
                (exception-message #(verifier/require-canonical-source-tree! root)))))
       (finally
-        (verifier/delete-tree! root)))))
+        (verifier/delete-tree! root)
+        (verifier/delete-tree! link-target-root)))))
 
 (deftest canonical-evidence-id-encoding-test
   ;; Encodes repository paths byte-for-byte in stable project-owned identities.

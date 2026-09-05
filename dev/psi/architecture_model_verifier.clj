@@ -78,10 +78,12 @@
   #"`[^`]+:L[1-9]\d*-L[1-9]\d*`(?:; `[^`]+:L[1-9]\d*-L[1-9]\d*`)*")
 
 (defn repository-relative-path?
-  "Returns whether path is a non-traversing repository-relative Git path."
+  "Returns whether path is a normalized, non-traversing repository-relative Git path."
   [path]
   (and (not (string/starts-with? path "/"))
-       (not-any? #{".."} (string/split path #"/"))))
+       (not (string/ends-with? path "/"))
+       (not (string/includes? path "//"))
+       (not-any? #{"." ".."} (string/split path #"/"))))
 
 (defn parse-evidence
   "Returns every repository range from one complete ledger evidence cell."
@@ -91,7 +93,7 @@
             malformed-message)
     (mapv (fn [[_ path start-text end-text]]
             (assert (repository-relative-path? path)
-                    (str "Ledger evidence path must be repository-relative and non-traversing: " path))
+                    (str "Ledger evidence path must be normalized, repository-relative, and non-traversing: " path))
             (let [start (parse-long start-text)
                   end (parse-long end-text)]
               (assert (and start end) malformed-message)
@@ -224,25 +226,35 @@
   "The canonical relative path of a lowercase UUID-v7 transaction source."
   #"transactions/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.edn")
 
+(defn regular-file-not-link?
+  "Returns whether path is a regular file rather than a symbolic link."
+  [^Path path]
+  (and (not (Files/isSymbolicLink path))
+       (Files/isRegularFile path (make-array java.nio.file.LinkOption 0))))
+
+(defn directory-not-link?
+  "Returns whether path is a directory rather than a symbolic link."
+  [^Path path]
+  (and (not (Files/isSymbolicLink path))
+       (Files/isDirectory path (make-array java.nio.file.LinkOption 0))))
+
 (defn require-canonical-source-tree!
   "Verifies that a project-model tree contains canonical source paths only."
   [^Path model-root]
-  (assert (Files/isRegularFile (.resolve model-root "project-model.edn")
-                               (make-array java.nio.file.LinkOption 0))
+  (assert (regular-file-not-link? (.resolve model-root "project-model.edn"))
           "The canonical project model must contain project-model.edn.")
-  (assert (Files/isDirectory (.resolve model-root "transactions")
-                             (make-array java.nio.file.LinkOption 0))
+  (assert (directory-not-link? (.resolve model-root "transactions"))
           "The canonical project model must contain a transactions directory.")
   (with-open [paths (Files/walk model-root (make-array java.nio.file.FileVisitOption 0))]
     (doseq [^Path path (iterator-seq (.iterator paths))
             :let [relative (str (.relativize model-root path))]
             :when (not (string/blank? relative))]
       (assert (or (and (= "project-model.edn" relative)
-                       (Files/isRegularFile path (make-array java.nio.file.LinkOption 0)))
+                       (regular-file-not-link? path))
                   (and (= "transactions" relative)
-                       (Files/isDirectory path (make-array java.nio.file.LinkOption 0)))
+                       (directory-not-link? path))
                   (and (re-matches transaction-source-pattern relative)
-                       (Files/isRegularFile path (make-array java.nio.file.LinkOption 0))))
+                       (regular-file-not-link? path)))
               (str "Non-canonical project-model artifact: " relative)))))
 
 (defn delete-tree!
