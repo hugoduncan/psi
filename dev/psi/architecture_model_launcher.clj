@@ -64,15 +64,23 @@
            "--namespace" "psi.architecture-model-launcher-test"
            "--namespace" "psi.architecture-model-verifier-test"]})
 
+(defn command-for-operation
+  "Returns the Clojure arguments for a supported launcher operation."
+  [operation]
+  (or (get commands operation)
+      (throw (ex-info "Usage: bb dev/run-architecture-model.clj [verify|test]" {}))))
+
+(defn clojure-command
+  "Builds the complete child command from a dependency coordinate and operation."
+  [coordinate operation]
+  (into ["clojure" "-Srepro" "-Sdeps" (pr-str {:deps coordinate})]
+        (command-for-operation operation)))
+
 (defn run-architecture-model!
   "Runs the selected architecture-model operation and returns its exit status."
   [args]
-  (let [operation (or (first args) "verify")
-        command (get commands operation)]
-    (when-not command
-      (throw (ex-info "Usage: bb dev/run-architecture-model.clj [verify|test]" {})))
-    (let [injected-deps (pr-str {:deps (metara-coordinate)})
-          result @(process/process (into ["clojure" "-Srepro" "-Sdeps" injected-deps]
-                                         command)
-                                   {:inherit true})]
+  (let [operation (or (first args) "verify")]
+    (command-for-operation operation)
+    (let [command (clojure-command (metara-coordinate) operation)
+          result @(process/process command {:inherit true})]
       (:exit result))))

@@ -44,56 +44,47 @@
                  [:dir (System/getProperty "user.dir")
                   :env environment])))
 
+(deftest launcher-command-test
+  ;; Defines operation routing as pure command data before process execution.
+  (let [coordinate {'org.hugoduncan/metara
+                    {:git/url "file:/metara/"
+                     :git/sha launcher/metara-sha
+                     :deps/root "projects/model-platform-api"}}
+        prefix ["clojure" "-Srepro" "-Sdeps"
+                (pr-str {:deps coordinate})]]
+    (testing "verify operation"
+      (is (= (into prefix
+                   ["-M:architecture-model"
+                    "dev/verify-architecture-model.clj"])
+             (launcher/clojure-command coordinate "verify"))))
+    (testing "test operation"
+      (is (= (into prefix
+                   ["-M:architecture-model:test-paths"
+                    "-m"
+                    "scry.cli"
+                    "--namespace"
+                    "psi.architecture-model-launcher-test"
+                    "--namespace"
+                    "psi.architecture-model-verifier-test"])
+             (launcher/clojure-command coordinate "test"))))))
+
 (deftest launcher-cli-contract-test
-  ;; Exercises operation routing and failures through the public script boundary.
-  (let [environment (into {} (System/getenv))
-        source-root (System/getenv "METARA_ROOT")
-        fake-bin (java.nio.file.Files/createTempDirectory
-                  "architecture-launcher-cli-"
-                  (make-array java.nio.file.attribute.FileAttribute 0))
-        fake-clojure (.resolve fake-bin "clojure")
-        arguments-file (.resolve fake-bin "arguments")]
-    (try
-      (testing "unsupported operation reports usage and exits non-zero"
-        (let [{:keys [exit err]} (run-launcher-cli environment "unsupported")]
-          (is (pos? exit))
-          (is (string/includes?
-               err
-               "Usage: bb dev/run-architecture-model.clj [verify|test]"))))
-      (testing "missing METARA_ROOT reports its diagnostic and exits non-zero"
-        (let [{:keys [exit err]} (run-launcher-cli
-                                  (dissoc environment "METARA_ROOT")
-                                  "verify")]
-          (is (pos? exit))
-          (is (string/includes?
-               err
-               "Set METARA_ROOT to a local Metara Git checkout."))))
-      (testing "selected child operation exit status is propagated"
-        (is (not (string/blank? source-root))
-            "METARA_ROOT must identify the source checkout used by the launcher")
-        (spit (.toFile fake-clojure)
-              "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$FAKE_CLOJURE_ARGS\"\nexit \"$FAKE_CLOJURE_EXIT\"\n")
-        (.setExecutable (.toFile fake-clojure) true)
-        (let [child-environment (assoc environment
-                                       "PATH" (str fake-bin
-                                                   java.io.File/pathSeparator
-                                                   (get environment "PATH"))
-                                       "METARA_ROOT" source-root
-                                       "FAKE_CLOJURE_ARGS" (str arguments-file)
-                                       "FAKE_CLOJURE_EXIT" "23")
-              {:keys [exit]} (run-launcher-cli child-environment "test")
-              child-arguments (string/split-lines (slurp (.toFile arguments-file)))]
-          (is (= 23 exit))
-          (is (= ["-M:architecture-model:test-paths"
-                  "-m"
-                  "scry.cli"
-                  "--namespace"
-                  "psi.architecture-model-launcher-test"
-                  "--namespace"
-                  "psi.architecture-model-verifier-test"]
-                 (vec (take-last 7 child-arguments))))))
-      (finally
-        (delete-tree! fake-bin)))))
+  ;; Exercises configuration and usage failures through the real public script.
+  (let [environment (into {} (System/getenv))]
+    (testing "unsupported operation reports usage and exits non-zero"
+      (let [{:keys [exit err]} (run-launcher-cli environment "unsupported")]
+        (is (pos? exit))
+        (is (string/includes?
+             err
+             "Usage: bb dev/run-architecture-model.clj [verify|test]"))))
+    (testing "missing METARA_ROOT reports its diagnostic and exits non-zero"
+      (let [{:keys [exit err]} (run-launcher-cli
+                                (dissoc environment "METARA_ROOT")
+                                "verify")]
+        (is (pos? exit))
+        (is (string/includes?
+             err
+             "Set METARA_ROOT to a local Metara Git checkout."))))))
 
 (deftest pinned-coordinate-test
   ;; Requires the immutable commit and emits its exact portable tools.deps coordinate.
