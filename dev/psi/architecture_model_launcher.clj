@@ -45,8 +45,10 @@
     (inspect-checkout! root)
     (git-output root "cat-file" "-e" (str metara-sha "^{commit}"))
     {'org.hugoduncan/metara
-     {:git/url (str (.toURI ^java.io.File
-                     (.getCanonicalFile (java.io.File. root))))
+     {:git/url (str (.toUri (.toRealPath
+                             (java.nio.file.Paths/get
+                              root (make-array String 0))
+                             (make-array java.nio.file.LinkOption 0))))
       :git/sha metara-sha
       :deps/root "projects/model-platform-api"}}))
 

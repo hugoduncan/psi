@@ -47,7 +47,7 @@
 (deftest launcher-command-test
   ;; Defines operation routing as pure command data before process execution.
   (let [coordinate {'org.hugoduncan/metara
-                    {:git/url "file:/metara/"
+                    {:git/url "file:///metara/"
                      :git/sha launcher/metara-sha
                      :deps/root "projects/model-platform-api"}}
         prefix ["clojure" "-Srepro" "-Sdeps"
@@ -86,6 +86,26 @@
              err
              "Set METARA_ROOT to a local Metara Git checkout."))))))
 
+(deftest launcher-verify-smoke-test
+  ;; Runs the public verify operation through a real clean pinned checkout.
+  (let [source-root (System/getenv "METARA_ROOT")
+        checkout-root (java.nio.file.Files/createTempDirectory
+                       "architecture-launcher-verify-"
+                       (make-array java.nio.file.attribute.FileAttribute 0))]
+    (try
+      (is (not (string/blank? source-root))
+          "METARA_ROOT must identify a checkout containing the pinned commit")
+      (run-git! checkout-root "init" "--quiet")
+      (run-git! checkout-root "fetch" "--quiet" source-root launcher/metara-sha)
+      (run-git! checkout-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
+      (let [environment (assoc (into {} (System/getenv))
+                               "METARA_ROOT" (str checkout-root))
+            {:keys [exit err]} (run-launcher-cli environment "verify")]
+        (is (zero? exit)
+            (str "Public architecture-model verification failed: " err)))
+      (finally
+        (delete-tree! checkout-root)))))
+
 (deftest pinned-coordinate-test
   ;; Requires the immutable commit and emits its exact portable tools.deps coordinate.
   (let [source-root (System/getenv "METARA_ROOT")
@@ -112,9 +132,10 @@
         (run-git! accepted-root "fetch" "--quiet" source-root launcher/metara-sha)
         (run-git! accepted-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
         (is (= {'org.hugoduncan/metara
-                {:git/url (str (.toURI ^java.io.File
-                                (.getCanonicalFile
-                                 (.toFile accepted-root))))
+                {:git/url (str (.toUri (.toRealPath
+                                        accepted-root
+                                        (make-array
+                                         java.nio.file.LinkOption 0))))
                  :git/sha launcher/metara-sha
                  :deps/root "projects/model-platform-api"}}
                (launcher/metara-coordinate-for-root (str accepted-root)))))
