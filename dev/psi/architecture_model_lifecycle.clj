@@ -1,4 +1,14 @@
-(ns psi.architecture-model-lifecycle)
+(ns psi.architecture-model-lifecycle
+  (:import (java.nio.file Files Path)))
+
+(defn delete-tree!
+  "Recursively deletes a disposable architecture-model filesystem tree."
+  [^Path root]
+  (when (Files/exists root (make-array java.nio.file.LinkOption 0))
+    (with-open [paths (Files/walk root (make-array java.nio.file.FileVisitOption 0))]
+      (run! Files/deleteIfExists
+            (sort-by #(.getNameCount ^Path %) >
+                     (iterator-seq (.iterator paths)))))))
 
 (defn run-with-cleanup!
   "Runs body, then every cleanup, preserving the primary failure.

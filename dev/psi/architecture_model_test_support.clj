@@ -1,8 +1,7 @@
 (ns psi.architecture-model-test-support
   (:require [clojure.java.shell :as shell]
             [clojure.string :as string]
-            [psi.architecture-model-lifecycle :as lifecycle])
-  (:import (java.nio.file Files Path)))
+            [psi.architecture-model-lifecycle :as lifecycle]))
 
 (def run-with-cleanup!
   "Test-facing alias for the shared architecture-model lifecycle contract."
@@ -26,14 +25,9 @@
                       {:arguments arguments :exit exit})))
     result))
 
-(defn delete-tree!
-  "Recursively deletes a test-owned filesystem tree."
-  [^Path root]
-  (when (Files/exists root (make-array java.nio.file.LinkOption 0))
-    (with-open [paths (Files/walk root (make-array java.nio.file.FileVisitOption 0))]
-      (run! Files/deleteIfExists
-            (sort-by #(.getNameCount ^Path %) >
-                     (iterator-seq (.iterator paths)))))))
+(def delete-tree!
+  "Test-facing alias for the shared architecture-model filesystem cleanup."
+  lifecycle/delete-tree!)
 
 (defn capture-exception
   "Returns the exception thrown by f, or nil when f succeeds."

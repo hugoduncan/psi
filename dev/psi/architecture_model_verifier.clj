@@ -288,20 +288,12 @@
                          :cause (.getMessage error)}
                         error))))))
 
-(defn delete-tree!
-  "Deletes a disposable projection tree after verification."
-  [^Path path]
-  (when (Files/exists path (make-array java.nio.file.LinkOption 0))
-    (with-open [paths (Files/walk path (make-array java.nio.file.FileVisitOption 0))]
-      (doseq [child (reverse (sort (iterator-seq (.iterator paths))))]
-        (Files/deleteIfExists child)))))
-
 (defn with-verification-root
   "Runs body with a disposable verification root and always removes that root."
   [body]
   (let [root (Files/createTempDirectory "psi-architecture-verification-"
                                         (make-array FileAttribute 0))]
-    (lifecycle/run-with-cleanup! #(body root) [#(delete-tree! root)])))
+    (lifecycle/run-with-cleanup! #(body root) [#(lifecycle/delete-tree! root)])))
 
 (defn require-valid!
   "Returns a valid public report, with contextual shape and validity diagnostics."
