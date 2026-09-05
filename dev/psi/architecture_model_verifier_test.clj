@@ -308,14 +308,61 @@
 
 (def canonical-transaction-id "01234567-89ab-7def-8123-456789abcdef")
 
-(defn with-temp-directory [prefix f]
-  (let [root (java.nio.file.Files/createTempDirectory
-              prefix
-              (make-array java.nio.file.attribute.FileAttribute 0))]
-    (try
-      (f root)
-      (finally
-        (verifier/delete-tree! root)))))
+(defn with-temp-directory
+  ([prefix f]
+   (with-temp-directory prefix f verifier/delete-tree!))
+  ([prefix f delete!]
+   (let [root (java.nio.file.Files/createTempDirectory
+               prefix
+               (make-array java.nio.file.attribute.FileAttribute 0))
+         result (volatile! nil)
+         primary-error (volatile! nil)]
+     (try
+       (vreset! result (f root))
+       (catch Throwable error
+         (vreset! primary-error error)))
+     (try
+       (delete! root)
+       (catch Throwable cleanup-error
+         (if-let [error @primary-error]
+           (.addSuppressed ^Throwable error cleanup-error)
+           (vreset! primary-error cleanup-error))))
+     (if-let [error @primary-error]
+       (throw error)
+       @result))))
+
+(deftest temp-directory-cleanup-failure-reporting-test
+  ;; Preserves body failures while retaining cleanup diagnostics.
+  (testing "cleanup-only failures are surfaced"
+    (let [cleanup-error (ex-info "cleanup failed" {})
+          thrown (try
+                   (with-temp-directory
+                     "architecture-cleanup-only-"
+                     identity
+                     (fn [root]
+                       (verifier/delete-tree! root)
+                       (throw cleanup-error)))
+                   nil
+                   (catch Throwable error
+                     error))]
+      (is (identical? cleanup-error thrown))))
+  (testing "cleanup failures are attached to primary failures"
+    (let [primary-error (ex-info "body failed" {})
+          cleanup-error (ex-info "cleanup failed" {})
+          thrown (try
+                   (with-temp-directory
+                     "architecture-primary-cleanup-"
+                     (fn [_root]
+                       (throw primary-error))
+                     (fn [root]
+                       (verifier/delete-tree! root)
+                       (throw cleanup-error)))
+                   nil
+                   (catch Throwable error
+                     error))]
+      (is (identical? primary-error thrown))
+      (is (= [cleanup-error]
+             (vec (.getSuppressed ^Throwable thrown)))))))
 
 (defn create-canonical-source-tree! [root]
   (spit (.toFile (.resolve root "project-model.edn")) "{}")
