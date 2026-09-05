@@ -64,13 +64,15 @@
   {"verify" ["-M:architecture-model" "dev/verify-architecture-model.clj"]
    "test" ["-M:architecture-model:test-paths" "-m" "scry.cli"
            "--namespace" "psi.architecture-model-launcher-test"
-           "--namespace" "psi.architecture-model-verifier-test"]})
+           "--namespace" "psi.architecture-model-verifier-test"]
+   "smoke" ["-M:architecture-model:test-paths" "-m" "scry.cli"
+            "--namespace" "psi.architecture-model-launcher-smoke-test"]})
 
 (defn command-for-operation
   "Returns the Clojure arguments for a supported launcher operation."
   [operation]
   (or (get commands operation)
-      (throw (ex-info "Usage: bb dev/run-architecture-model.clj [verify|test]" {}))))
+      (throw (ex-info "Usage: bb dev/run-architecture-model.clj [verify|test|smoke]" {}))))
 
 (defn clojure-command
   "Builds the complete child command from a dependency coordinate and operation."

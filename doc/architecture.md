@@ -61,9 +61,16 @@ path.
 # Generic source plus model.view and architecture.reasoning semantics.
 METARA_ROOT=/path/to/metara bb dev/run-architecture-model.clj verify
 
-# Focused architecture-verifier contract tests.
+# Fast parser, contract, command-routing, and CLI-boundary tests.
 METARA_ROOT=/path/to/metara bb dev/run-architecture-model.clj test
+
+# Explicit slow boundary tests using real pinned-checkout and verifier subprocesses.
+METARA_ROOT=/path/to/metara bb dev/run-architecture-model.clj smoke
 ```
+
+The fast `test` operation excludes full Metara verification subprocesses. Run
+`smoke` when changing launcher process execution, pinned-checkout handling, or
+child exit propagation; it intentionally takes substantially longer.
 
 The verification workflow must validate source first, rebuild only a disposable
 copy, then issue bounded read-only queries for the thirteen statement identities

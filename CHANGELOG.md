@@ -7,6 +7,7 @@ Version scheme: `MAJOR.MINOR.PATCH` where PATCH = `git rev-list HEAD --count` at
 ## [Unreleased]
 
 ### Added
+- The opt-in Metara architecture-model launcher now provides an explicit `smoke` operation for slow real-checkout and verifier-process lifecycle tests; its `test` operation remains the fast contract suite.
 - `implement-task` can now terminate with the user-visible `IMPLEMENTATION_BLOCKED` outcome when safe autonomous progress requires human action. It records and validates a fresh blocker/action handback, and `task-lifecycle`, worktree/GitHub wrappers, and complexity workflows stop before downstream review, validation, knowledge extraction, or publication; resolve the recorded action and freshly invoke the workflow to continue.
 - Commit-check commands in `.psi/commit-checks.edn` can now supply an optional per-command `:footer` instruction, appended only to that failing check's prompt section; absent or empty footers add no section text, while the existing global prompt trailer remains.
 - Added Claude Opus 5 (`claude-opus-5`) as a selectable built-in Anthropic model: adaptive-thinking, image + text input, native JSON-Schema structured output, and mid-conversation system-message support. Select with `/model anthropic claude-opus-5`. Pricing/context-window/max-tokens mirror Claude Opus 4.8 as placeholders pending official Anthropic publication.
