@@ -91,6 +91,7 @@ clojure -T:deps git-resolve-tags :lib io.github.user/repo
 - Test boundary contracts. Testing implementation details makes tests brittle, and production code harder to change.
 - Do not create tests that read source code and make assertions on the source
 Prefer testing-without-mocks.
+- Test contracts at implementation sites.  Rely on contracts when testing contract usage.
 
 ## REPL Workflow
 

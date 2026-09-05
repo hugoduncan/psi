@@ -13,9 +13,14 @@ catalog metadata, structured-output capability, and user-facing selection
 - Established procedure: mementum memory `add-built-in-model-procedure`
   (authoritative facts → catalog entry → native-capability key set → tests at
   multiple boundaries → gated live proof → CHANGELOG/docs).
-- OpenAI entries live in `components/ai/src/psi/ai/models.clj`; newest sibling
-  is `:gpt-5.6-luna`/`:gpt-5.6-sol` group. Registry policy sets live in
-  `components/ai/src/psi/ai/model_registry.clj`.
+- OpenAI catalog entries live in `components/ai/src/psi/ai/models.clj`; the
+  newest sibling group is `:gpt-5.6-sol`/`:gpt-5.6-terra`/`:gpt-5.6-luna`, with
+  `:gpt-5.6-luna` last in the map. The native chat-completions capability set
+  `openai-chat-completions-native-model-keys` is also in `models.clj` (defined
+  ~line 457, consumed by the structured-output dispatch ~line 509).
+- Only the OAuth policy id sets (`openai-oauth-codex-model-ids`,
+  `openai-oauth-unsupported-model-ids`) live in
+  `components/ai/src/psi/ai/model_registry.clj` (~lines 177, 182).
 
 ## Authoritative facts (cited: model docs page)
 
@@ -32,17 +37,57 @@ catalog metadata, structured-output capability, and user-facing selection
   and 1.5x output for the whole request; psi's catalog models a single flat
   rate per metric.
 
+## Resolved catalog entry
+
+The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
+
+| Key                   | Value                        | Source |
+| --------------------- | ---------------------------- | ------ |
+| `:id`                 | `"gpt-6-astra"`              | docs model id |
+| `:name`               | `"GPT-6 Astra"`              | sibling naming convention (`"GPT-5.6 Luna"`) |
+| `:provider`           | `:openai`                    | sibling shape |
+| `:api`                | `:openai-completions`        | sibling shape; Chat Completions endpoint |
+| `:base-url`           | `"https://api.openai.com/v1"`| sibling shape |
+| `:supports-reasoning` | `true`                       | docs: reasoning token support |
+| `:supports-images`    | `true`                       | docs: image input modality |
+| `:supports-text`      | `true`                       | docs: text in/out |
+| `:context-window`     | `1050000`                    | siblings put the *total* advertised window here (luna: 272000 window / 128000 max-tokens); 922000 + 128000 = 1050000 |
+| `:max-tokens`         | `128000`                     | docs: max output tokens |
+| `:input-cost`         | `10.0`                       | $10 / 1M input |
+| `:output-cost`        | `50.0`                       | $50 / 1M output |
+| `:cache-read-cost`    | `1.0`                        | $1 / 1M cached input |
+| `:cache-write-cost`   | `12.5`                       | $12.5 / 1M cache writes |
+
+No other keys are added. The doc `features` list is only partly modelled: the
+catalog has no key for `web_search`, `file_search`, or `prompt_caching`, and
+`streaming`/`structured_outputs`/`function_calling` are not per-model catalog
+flags either — `structured_outputs` is expressed solely by membership in
+`openai-chat-completions-native-model-keys`. Those features are intentionally
+unmodelled beyond that, matching every sibling entry.
+
 ## Scope
 
-- Add `:gpt-6-astra` catalog entry under the OpenAI group, placed after its
-  newest sibling and mirroring sibling field shape.
+- Add `:gpt-6-astra` catalog entry under the OpenAI group, placed after
+  `:gpt-5.6-luna`, with exactly the field/value table above.
 - Add `:gpt-6-astra` to `openai-chat-completions-native-model-keys` so
   structured output resolves to the native chat-completions capability.
 - Tests: dedicated catalog-entry test pinning the full attribute table;
   registry lookup; structured-output effective capability; model-selection
   helper; `/model openai gpt-6-astra` command path.
-- Extend gated live provider test target-id set; skip path stays green.
+- Gated live proof via the existing env-selected test
+  `components/ai/test/psi/ai/providers/openai_integration_test.clj`: it selects
+  one model from `OPENAI_INTEGRATION_MODEL_KEY` (no id set exists), so the proof
+  is a run with `OPENAI_INTEGRATION_MODEL_KEY=gpt-6-astra` plus `OPENAI_API_KEY`,
+  recorded in `implementation.md`. "Skip path stays green" means: with no
+  `OPENAI_API_KEY`, the test's existing skip branch still asserts true and
+  `bb test` passes unchanged. Change the test's hardcoded fallback model only if
+  the live run shows it is required.
 - CHANGELOG `[Unreleased] → Added`.
+- User docs: update the built-in OpenAI model prose to include `gpt-6-astra`
+  and its OAuth-policy status (per open question 2) and its `/model openai
+  gpt-6-astra` selectability in `README.md` (~line 124),
+  `doc/configuration.md` (~lines 161, 208), `doc/tui.md` (~line 74),
+  `doc/cli.md` (~line 116), `doc/emacs-ui.md` (~line 99).
 
 ## Out of scope
 
@@ -61,21 +106,27 @@ catalog metadata, structured-output capability, and user-facing selection
    `openai-oauth-unsupported-model-ids` with a message. Must be evidenced, not
    assumed; default is neither set (API-key path only) only if evidence is
    inconclusive and that is recorded.
-3. **Cost fields.** Confirm mapping: `:input-cost 10.0 :output-cost 50.0
-   :cache-read-cost 1.0 :cache-write-cost 12.5`, and that the >272K multiplier
-   is acceptably unmodelled.
-4. **Context window.** Catalog `:context-window` — use 1050000 (advertised
-   window) vs 922000 (max input tokens)? Check how siblings treat the
-   distinction and what consumers (context management) assume.
+3. **Cost fields.** Confirm the four values `:input-cost 10.0 :output-cost 50.0
+   :cache-read-cost 1.0 :cache-write-cost 12.5` still match the published
+   pricing at implementation time. (The >272K multiplier is not open: Out of
+   scope already excludes tiered pricing.)
+4. ~~**Context window.**~~ Resolved: `:context-window 1050000`, per the sibling
+   convention of storing the total advertised window (see the resolved catalog
+   entry table).
 
 ## Acceptance criteria
 
 - `psi.ai.model-registry/find-model :openai "gpt-6-astra"` returns the entry.
-- Catalog-entry test pins id, name, provider, api, base-url, capability flags,
-  context window, max tokens, and all four cost fields.
+- Catalog-entry test pins every field/value in the resolved catalog entry table
+  (id, name, provider, api, base-url, capability flags, context window, max
+  tokens, and all four cost fields).
 - Structured output for `:gpt-6-astra` resolves to the OpenAI native
   chat-completions capability.
 - `/model openai gpt-6-astra` selects the model through the user command path.
-- Gated live provider test includes the id and skips cleanly without creds.
+- Gated live run with `OPENAI_INTEGRATION_MODEL_KEY=gpt-6-astra` passes and is
+  recorded; without credentials the test skips cleanly and `bb test` is green.
 - CHANGELOG entry present; `bb test` and `clj-kondo` clean.
-- All four open questions resolved and recorded in `implementation.md`.
+- `README.md`, `doc/configuration.md`, `doc/tui.md`, `doc/cli.md`, and
+  `doc/emacs-ui.md` name `gpt-6-astra` with its OAuth-policy status, consistent
+  with the code and with each other.
+- All open questions resolved and recorded in `implementation.md`.
