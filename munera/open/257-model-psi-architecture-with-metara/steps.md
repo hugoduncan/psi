@@ -145,3 +145,7 @@
 ## Code-shaper final review follow-up
 
 - [x] Make `run-with-cleanup!` preserve a primary throwable when a cleanup rethrows that same throwable. Its unconditional `addSuppressed` call triggers Java's `Self-suppression not permitted` `IllegalArgumentException`, replacing the primary failure and stopping later cleanup attempts despite the helper's documented contract. Skip self-suppression while continuing all cleanups, and add focused coverage that proves primary identity and cleanup continuation. — Self-suppression is skipped by identity while later cleanups still run; focused coverage proves the original throwable identity, cleanup continuation, and no suppressed self-reference. Fast tests and lint pass.
+
+## Code-shaper closure review follow-up
+
+- [ ] Split `psi.architecture-model-verifier` into cohesive ledger-contract, canonical-source/Git-evidence, and Metara-verification units, leaving a thin orchestration namespace with the existing public entrypoints. The current 383-line namespace combines Markdown parsing and encoding, repository evidence resolution, filesystem policy/copying, disposable-root lifecycle, public Metara validation, retrieval assertions, and CLI entry, so unrelated changes require understanding the whole implementation and its focused tests cannot align with one responsibility. Preserve behavior and diagnostics while moving the corresponding tests beside each unit.
