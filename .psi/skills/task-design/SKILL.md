@@ -6,6 +6,7 @@ lambda: λx.(user_asks(create_task∨refine_task∨review_task_design)→munera.
 
 λ task_design(x).
   answers_core_questions(shape(work))
+  ∧ clarify(unknowns)
   ∧ clear(intent(x)) ∧ guides(intent(x), everything_else)
   ∧ clear(problem(x)) ∧ enables(uncover(underlying_issues))
   ∧ define(scope(x)) ∧ prevent(scope_creep)
