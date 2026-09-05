@@ -94,6 +94,25 @@
                      error))]
       (is (identical? primary-error thrown))
       (is (= [cleanup-error]
+             (vec (.getSuppressed ^Throwable thrown))))))
+  (testing "all cleanups run and later failures attach to the first cleanup failure"
+    (let [attempts (atom [])
+          first-error (ex-info "first cleanup failed" {})
+          later-error (ex-info "later cleanup failed" {})
+          thrown (try
+                   (run-with-cleanup!
+                    (constantly :complete)
+                    [#(do (swap! attempts conj :first)
+                          (throw first-error))
+                     #(swap! attempts conj :second)
+                     #(do (swap! attempts conj :third)
+                          (throw later-error))])
+                   nil
+                   (catch Throwable error
+                     error))]
+      (is (= [:first :second :third] @attempts))
+      (is (identical? first-error thrown))
+      (is (= [later-error]
              (vec (.getSuppressed ^Throwable thrown)))))))
 
 (deftest pinned-coordinate-test
