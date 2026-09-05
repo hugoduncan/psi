@@ -259,6 +259,27 @@
                        (regular-file-not-link? path)))
               (str "Non-canonical project-model artifact: " relative)))))
 
+(defn copy-canonical-tree!
+  "Copies canonical model source into a disposable project root."
+  [^Path source-root ^Path project-root]
+  (let [destination-root (.resolve project-root ".project-model")]
+    (try
+      (with-open [paths (Files/walk source-root (make-array java.nio.file.FileVisitOption 0))]
+        (doseq [^Path source (iterator-seq (.iterator paths))
+                :let [destination (.resolve destination-root
+                                            (.relativize source-root source))]]
+          (if (Files/isDirectory source (make-array java.nio.file.LinkOption 0))
+            (Files/createDirectories destination (make-array FileAttribute 0))
+            (Files/copy source destination (make-array java.nio.file.CopyOption 0)))))
+      destination-root
+      (catch Throwable error
+        (throw (ex-info (str "Failed to copy canonical project model from " source-root
+                             " to " destination-root ": " (.getMessage error))
+                        {:source (str source-root)
+                         :destination (str destination-root)
+                         :cause (.getMessage error)}
+                        error))))))
+
 (defn delete-tree!
   "Deletes a disposable projection tree after verification."
   [^Path path]
@@ -333,8 +354,7 @@
     (require-bounded-statement-scope! ledger)
     (require-evidence-ranges-at-revision! "." (:revision ledger) (:entries ledger))
     (require-canonical-source-tree! model-root)
-    (let [copy-process (.start (ProcessBuilder. ["cp" "-R" ".project-model" (str root)]))]
-      (assert (zero? (.waitFor copy-process))))
+    (copy-canonical-tree! model-root root)
     (let [project-report (require-valid! "Project validation"
                                          #(project/project-validation-report? root %)
                                          :model.project/valid? (project/validate-project root))

@@ -438,6 +438,42 @@
       (create-canonical-source-tree! root)
       (f root))))
 
+(deftest canonical-tree-copy-test
+  ;; Copies canonical source with JVM filesystem APIs and retains boundary diagnostics.
+  (with-canonical-source-tree
+    (fn [source-root]
+      (testing "a canonical tree is copied beneath the disposable project root"
+        (with-temp-directory
+          "architecture-copy-destination-"
+          (fn [project-root]
+            (let [destination (verifier/copy-canonical-tree! source-root project-root)]
+              (is (= (.resolve project-root ".project-model") destination))
+              (is (= "{}" (slurp (.toFile (.resolve destination "project-model.edn")))))
+              (is (= "{}" (slurp (.toFile
+                                  (.resolve destination
+                                            (str "transactions/" canonical-transaction-id ".edn"))))))))))
+      (testing "a copy failure identifies its source, destination, and cause"
+        (with-temp-directory
+          "architecture-copy-failure-"
+          (fn [project-root]
+            (let [destination (.resolve project-root ".project-model")
+                  manifest (.resolve destination "project-model.edn")]
+              (java.nio.file.Files/createDirectories
+               manifest (make-array java.nio.file.attribute.FileAttribute 0))
+              (let [thrown (try
+                             (verifier/copy-canonical-tree! source-root project-root)
+                             nil
+                             (catch clojure.lang.ExceptionInfo error
+                               error))]
+                (is (= {:source (str source-root)
+                        :destination (str destination)
+                        :cause (.getMessage (.getCause thrown))}
+                       (ex-data thrown)))
+                (is (string/includes? (.getMessage thrown) (str source-root)))
+                (is (string/includes? (.getMessage thrown) (str destination)))
+                (is (string/includes? (.getMessage thrown)
+                                      (.getMessage (.getCause thrown))))))))))))
+
 (deftest canonical-source-tree-test
   ;; Gives every canonical-source boundary an independently constructed tree.
   (testing "a canonical source-only tree succeeds"
