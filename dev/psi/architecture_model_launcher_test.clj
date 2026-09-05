@@ -37,12 +37,16 @@
             (sort-by #(.getNameCount ^java.nio.file.Path %) >
                      (iterator-seq (.iterator paths)))))))
 
-(defn run-launcher-cli [environment & arguments]
+(defn run-launcher-cli-in [root environment & arguments]
   (apply shell/sh
          (concat ["bb" "dev/run-architecture-model.clj"]
                  arguments
-                 [:dir (System/getProperty "user.dir")
+                 [:dir (str root)
                   :env environment])))
+
+(defn run-launcher-cli [environment & arguments]
+  (apply run-launcher-cli-in
+         (System/getProperty "user.dir") environment arguments))
 
 (deftest launcher-command-test
   ;; Defines operation routing as pure command data before process execution.
@@ -105,6 +109,35 @@
             (str "Public architecture-model verification failed: " err)))
       (finally
         (delete-tree! checkout-root)))))
+
+(deftest launcher-child-failure-propagation-test
+  ;; Propagates a real verifier failure from a disposable project worktree.
+  (let [project-root (System/getProperty "user.dir")
+        source-root (System/getenv "METARA_ROOT")
+        fixture-root (java.nio.file.Files/createTempDirectory
+                      "architecture-launcher-child-failure-"
+                      (make-array java.nio.file.attribute.FileAttribute 0))
+        checkout-root (.resolve fixture-root "project")]
+    (try
+      (is (not (string/blank? source-root))
+          "METARA_ROOT must identify a checkout containing the pinned commit")
+      (run-git! project-root "worktree" "add" "--quiet" "--detach"
+                (str checkout-root) "HEAD")
+      (java.nio.file.Files/delete
+       (.resolve checkout-root ".project-model/project-model.edn"))
+      (let [environment (assoc (into {} (System/getenv))
+                               "METARA_ROOT" source-root)
+            {:keys [exit out err]}
+            (run-launcher-cli-in checkout-root environment "verify")]
+        (is (pos? exit)
+            "The launcher must propagate the real verifier child failure")
+        (is (string/includes?
+             (str out err)
+             "The canonical project model must contain project-model.edn.")))
+      (finally
+        (run-git! project-root "worktree" "remove" "--force"
+                  (str checkout-root))
+        (delete-tree! fixture-root)))))
 
 (deftest pinned-coordinate-test
   ;; Requires the immutable commit and emits its exact portable tools.deps coordinate.
