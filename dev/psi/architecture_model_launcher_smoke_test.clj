@@ -54,10 +54,47 @@
     (catch clojure.lang.ExceptionInfo error
       (.getMessage error))))
 
-(defn- best-effort! [f]
-  (try
-    (f)
-    (catch Exception _)))
+(defn- run-with-cleanup! [body cleanups]
+  (let [result (volatile! nil)
+        primary-error (volatile! nil)]
+    (try
+      (vreset! result (body))
+      (catch Throwable error
+        (vreset! primary-error error)))
+    (doseq [cleanup cleanups]
+      (try
+        (cleanup)
+        (catch Throwable cleanup-error
+          (if-let [error @primary-error]
+            (.addSuppressed ^Throwable error cleanup-error)
+            (vreset! primary-error cleanup-error)))))
+    (if-let [error @primary-error]
+      (throw error)
+      @result)))
+
+(deftest cleanup-failure-reporting-test
+  ;; Reports cleanup-only failures and retains cleanup diagnostics on primary failures.
+  (testing "cleanup failure is surfaced when the body succeeds"
+    (let [cleanup-error (ex-info "cleanup failed" {})
+          thrown (try
+                   (run-with-cleanup! (constantly :complete)
+                                      [#(throw cleanup-error)])
+                   nil
+                   (catch Throwable error
+                     error))]
+      (is (identical? cleanup-error thrown))))
+  (testing "cleanup failure is attached to an existing primary failure"
+    (let [primary-error (ex-info "body failed" {})
+          cleanup-error (ex-info "cleanup failed" {})
+          thrown (try
+                   (run-with-cleanup! #(throw primary-error)
+                                      [#(throw cleanup-error)])
+                   nil
+                   (catch Throwable error
+                     error))]
+      (is (identical? primary-error thrown))
+      (is (= [cleanup-error]
+             (vec (.getSuppressed ^Throwable thrown)))))))
 
 (deftest pinned-coordinate-test
   ;; Requires the immutable commit and emits its exact portable tools.deps coordinate.
@@ -123,31 +160,30 @@
                       (make-array java.nio.file.attribute.FileAttribute 0))
         checkout-root (.resolve fixture-root "project")
         worktree-created? (atom false)]
-    (try
-      (run-git! project-root "worktree" "add" "--quiet" "--detach"
-                (str checkout-root) "HEAD")
-      (reset! worktree-created? true)
-      (let [coordinate (launcher/metara-coordinate-for-root source-root)
-            environment (assoc (into {} (System/getenv))
-                               "METARA_ROOT" source-root
-                               "JAVA_TOOL_OPTIONS"
-                               "-Xmx8m -XX:+CrashOnOutOfMemoryError")
-            child-result (apply shell/sh
-                                (concat
-                                 (launcher/clojure-command coordinate "verify")
-                                 [:dir (str checkout-root)
-                                  :env environment]))
-            launcher-result (run-launcher-cli-in
-                             checkout-root environment "verify")]
-        (is (pos? (:exit child-result))
-            "The independently run real child must fail")
-        (is (not= 1 (:exit child-result))
-            "The real child failure must distinguish propagation from exit 1")
-        (is (= (:exit child-result) (:exit launcher-result))
-            "The launcher must return the real child's exact exit status"))
-      (finally
-        (when @worktree-created?
-          (best-effort!
-           #(run-git! project-root "worktree" "remove" "--force"
-                      (str checkout-root))))
-        (best-effort! #(delete-tree! fixture-root))))))
+    (run-with-cleanup!
+     (fn []
+       (run-git! project-root "worktree" "add" "--quiet" "--detach"
+                 (str checkout-root) "HEAD")
+       (reset! worktree-created? true)
+       (let [coordinate (launcher/metara-coordinate-for-root source-root)
+             environment (assoc (into {} (System/getenv))
+                                "METARA_ROOT" source-root
+                                "JAVA_TOOL_OPTIONS"
+                                "-Xmx8m -XX:+CrashOnOutOfMemoryError")
+             child-result (apply shell/sh
+                                 (concat
+                                  (launcher/clojure-command coordinate "verify")
+                                  [:dir (str checkout-root)
+                                   :env environment]))
+             launcher-result (run-launcher-cli-in
+                              checkout-root environment "verify")]
+         (is (pos? (:exit child-result))
+             "The independently run real child must fail")
+         (is (not= 1 (:exit child-result))
+             "The real child failure must distinguish propagation from exit 1")
+         (is (= (:exit child-result) (:exit launcher-result))
+             "The launcher must return the real child's exact exit status")))
+     [#(when @worktree-created?
+         (run-git! project-root "worktree" "remove" "--force"
+                   (str checkout-root)))
+      #(delete-tree! fixture-root)])))
