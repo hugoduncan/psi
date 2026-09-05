@@ -2,7 +2,6 @@
   (:require [clojure.java.shell :as shell]
             [clojure.string :as string]
             [clojure.test :refer [deftest is testing]]
-            [psi.architecture-model-lifecycle :as lifecycle]
             [psi.architecture-model-test-support :as support]
             [psi.architecture-model-verifier :as verifier]))
 
@@ -23,35 +22,6 @@
 
 (defn parse-fixture [contents]
   (dissoc (verifier/parse-ledger-contents contents) :entries))
-
-(defn exception-message [f]
-  (try
-    (f)
-    nil
-    (catch AssertionError error
-      (some-> (.getMessage error)
-              string/split-lines
-              first
-              (#(string/replace % "Assert failed: " ""))))))
-
-(defn run-fixture-git!
-  "Runs a Git fixture command with repository-local policy and fails immediately."
-  [root hooks-path & arguments]
-  (let [{:keys [exit out err] :as result}
-        (apply shell/sh
-               (concat ["git"
-                        "-c" "commit.gpgsign=false"
-                        "-c" (str "core.hooksPath=" hooks-path)
-                        "-c" "user.email=test@example.com"
-                        "-c" "user.name=Test"]
-                       arguments
-                       [:dir root]))]
-    (when-not (zero? exit)
-      (throw (ex-info (str "Git fixture setup failed: " (string/join " " arguments)
-                           "\n" err out)
-                      {:arguments arguments
-                       :exit exit})))
-    result))
 
 (deftest parse-ledger-contract-test
   (testing "a valid minimal ledger produces deterministic contracts"
@@ -80,13 +50,13 @@
 (deftest parse-ledger-rejects-invalid-contracts-test
   (testing "unsupported classifications fail before source resolution"
     (is (= "The ledger has an unsupported classification."
-           (exception-message #(parse-fixture
-                                (ledger (string/replace valid-row "observed implementation" "unsupported") revision))))))
+           (support/exception-message #(parse-fixture
+                                        (ledger (string/replace valid-row "observed implementation" "unsupported") revision))))))
   (testing "separator rows must contain exactly four cells"
     (doseq [separator ["| --- |"
                        "| --- | --- | --- | --- | --- |"]]
       (is (= "The ledger table separator must contain exactly four cells."
-             (exception-message
+             (support/exception-message
               #(parse-fixture
                 (string/replace (ledger valid-row revision)
                                 "| --- | --- | --- | --- |"
@@ -100,23 +70,23 @@
     (doseq [separator ["| - | --- | --- | --- |"
                        "| -- | --- | --- | --- |"]]
       (is (= "The ledger has an invalid table separator."
-             (exception-message
+             (support/exception-message
               #(parse-fixture
                 (string/replace (ledger valid-row revision)
                                 "| --- | --- | --- | --- |"
                                 separator)))))))
   (testing "malformed evidence table rows fail locally"
     (is (= "Malformed ledger table row: [\"`:psi.architecture.statement/test`\" \"Test statement.\" \"observed implementation\"]"
-           (exception-message #(parse-fixture
-                                (ledger "| `:psi.architecture.statement/test` | Test statement. | observed implementation |\n" revision))))))
+           (support/exception-message #(parse-fixture
+                                        (ledger "| `:psi.architecture.statement/test` | Test statement. | observed implementation |\n" revision))))))
   (testing "blank statement text fails locally"
     (is (= (str "Ledger statement text must not be blank: " statement-id)
-           (exception-message
+           (support/exception-message
             #(parse-fixture
               (ledger (string/replace valid-row "Test statement." "") revision))))))
   (testing "no revision declaration fails locally"
     (is (= "The ledger must record exactly one immutable Git revision."
-           (exception-message
+           (support/exception-message
             #(parse-fixture
               (string/replace
                (ledger valid-row revision)
@@ -124,26 +94,26 @@
                ""))))))
   (testing "blank, invalid, and duplicate revisions fail locally"
     (is (= "The ledger must record a 40-character lowercase immutable Git revision."
-           (exception-message #(parse-fixture (ledger valid-row "")))))
+           (support/exception-message #(parse-fixture (ledger valid-row "")))))
     (is (= "The ledger must record a 40-character lowercase immutable Git revision."
-           (exception-message #(parse-fixture (ledger valid-row "not-a-revision")))))
+           (support/exception-message #(parse-fixture (ledger valid-row "not-a-revision")))))
     (is (= "The ledger must record exactly one immutable Git revision."
-           (exception-message
+           (support/exception-message
             #(parse-fixture
               (str (ledger valid-row revision)
                    "\nGit revision `" revision "` is duplicated.\n")))))
     (is (= "The ledger must record exactly one immutable Git revision."
-           (exception-message
+           (support/exception-message
             #(parse-fixture
               (str (ledger valid-row revision)
                    "\nGit revision `not-a-revision` is malformed.\n"))))))
   (testing "duplicate statement and evidence contracts fail locally"
     (let [duplicate-row (string/replace valid-row "Test statement." "Other statement.")]
       (is (= "The ledger has duplicate statement rows."
-             (exception-message #(parse-fixture (ledger (str valid-row duplicate-row) revision))))))
+             (support/exception-message #(parse-fixture (ledger (str valid-row duplicate-row) revision))))))
     (let [duplicate-evidence (string/replace valid-row "`source.clj:L1-L2`" "`source.clj:L1-L2`; `source.clj:L1-L2`")]
       (is (= "The ledger has duplicate statement/evidence rows."
-             (exception-message #(parse-fixture (ledger duplicate-evidence revision))))))))
+             (support/exception-message #(parse-fixture (ledger duplicate-evidence revision))))))))
 
 (deftest bounded-statement-scope-test
   ;; Rejects omissions and additions to psi's fixed architecture-model scope.
@@ -153,13 +123,13 @@
                          {:statement-rows %})]
     (testing "a missing required statement fails locally"
       (is (string/starts-with?
-           (exception-message #(require-scope! (pop statement-rows)))
+           (support/exception-message #(require-scope! (pop statement-rows)))
            "The ledger must contain exactly the fixed bounded statement scope:")))
     (testing "an extra statement fails locally"
       (is (string/starts-with?
-           (exception-message #(require-scope!
-                                (conj statement-rows
-                                      [:psi.architecture.statement/extra "Statement"])))
+           (support/exception-message #(require-scope!
+                                        (conj statement-rows
+                                              [:psi.architecture.statement/extra "Statement"])))
            "The ledger must contain exactly the fixed bounded statement scope:")))))
 
 (deftest parse-evidence-contract-test
@@ -179,14 +149,14 @@
                       "`source.clj:L1-L2`; other.clj:L3-L4"
                       "`source.clj:L1-L2`;  `other.clj:L3-L4`"]]
       (is (= (str "Malformed ledger evidence: " evidence)
-             (exception-message #(verifier/parse-evidence evidence))))))
+             (support/exception-message #(verifier/parse-evidence evidence))))))
   (testing "line numbers must use canonical positive decimal notation within long range"
     (doseq [evidence ["`source.clj:L01-L2`"
                       "`source.clj:L1-L02`"
                       "`source.clj:L0-L1`"
                       "`source.clj:L9223372036854775808-L9223372036854775809`"]]
       (is (= (str "Malformed ledger evidence: " evidence)
-             (exception-message #(verifier/parse-evidence evidence))))))
+             (support/exception-message #(verifier/parse-evidence evidence))))))
   (testing "evidence paths must be normalized repository-relative paths"
     (doseq [path ["/absolute/source.clj"
                   "./source.clj"
@@ -195,7 +165,7 @@
                   "dir//source.clj"
                   "dir/"]]
       (is (= (str "Ledger evidence path must be normalized, repository-relative, and non-traversing: " path)
-             (exception-message #(verifier/parse-evidence (str "`" path ":L1-L2`"))))))))
+             (support/exception-message #(verifier/parse-evidence (str "`" path ":L1-L2`"))))))))
 
 (deftest inclusive-line-range-test
   ;; Recognizes exactly one-based inclusive ranges within the source line count.
@@ -237,7 +207,7 @@
                 "The ledger must contain exactly the fixed bounded statement scope:"))
            (with-open [paths (java.nio.file.Files/list temp-parent)]
              (is (empty? (vec (iterator-seq (.iterator paths)))))))))
-     [#(verifier/delete-tree! workspace)])))
+     [#(support/delete-tree! workspace)])))
 
 (deftest valid-report-contract-test
   ;; Distinguishes malformed public reports from reports carrying failed validity.
@@ -248,12 +218,12 @@
     (testing "an invalid public report shape retains report diagnostics"
       (let [malformed-report {:diagnostics [:bad-shape]}]
         (is (= (str "Test report has an invalid public shape: " (pr-str malformed-report))
-               (exception-message
+               (support/exception-message
                 #(verifier/require-valid! "Test" public-report? :valid? malformed-report))))))
     (testing "a false validity flag retains report diagnostics"
       (let [invalid-report {:valid? false :diagnostics [:invalid]}]
         (is (= (str "Test report is not valid at :valid?: " (pr-str invalid-report))
-               (exception-message
+               (support/exception-message
                 #(verifier/require-valid! "Test" public-report? :valid? invalid-report))))))))
 
 (deftest verified-projection-contract-test
@@ -267,7 +237,7 @@
                                :model.datahike/diagnostics [:unverified]}]
         (is (= (str "Projection rebuild report is not verified at :model.datahike/verified?: "
                     (pr-str unverified-report))
-               (exception-message
+               (support/exception-message
                 #(verifier/require-verified-projection! unverified-report))))))))
 
 (deftest query-row-contract-test
@@ -280,36 +250,35 @@
       (is (= report (require-rows! report))))
     (testing "a reported row-count mismatch fails locally"
       (is (= "Statement query reported 3 rows; expected 2."
-             (exception-message #(require-rows!
-                                  (assoc report :model.query/row-count 3))))))
+             (support/exception-message #(require-rows!
+                                          (assoc report :model.query/row-count 3))))))
     (testing "an actual row-count mismatch fails locally"
       (is (= "Statement query returned 1 rows; expected 2."
-             (exception-message #(require-rows!
-                                  (assoc report :model.query/rows [[:statement/a "A"]]))))))
+             (support/exception-message #(require-rows!
+                                          (assoc report :model.query/rows [[:statement/a "A"]]))))))
     (testing "duplicate rows fail locally"
       (is (= "Statement query returned duplicate rows."
-             (exception-message #(require-rows!
-                                  (assoc report :model.query/rows
-                                         [[:statement/a "A"] [:statement/a "A"]]))))))
+             (support/exception-message #(require-rows!
+                                          (assoc report :model.query/rows
+                                                 [[:statement/a "A"] [:statement/a "A"]]))))))
     (testing "wrong row content fails locally"
       (is (= "Statement query rows do not match the expected retrieval contract."
-             (exception-message #(require-rows!
-                                  (assoc report :model.query/rows
-                                         [[:statement/a "A"] [:statement/b "wrong"]]))))))))
+             (support/exception-message #(require-rows!
+                                          (assoc report :model.query/rows
+                                                 [[:statement/a "A"] [:statement/b "wrong"]]))))))))
 
 (deftest evidence-range-revision-resolution-test
   ;; Enforces inclusive source ranges against an actual committed Git revision.
   (let [root (.toFile (java.nio.file.Files/createTempDirectory
                        "architecture-evidence-range-"
-                       (make-array java.nio.file.attribute.FileAttribute 0)))
-        hooks-path (.getPath (java.io.File. root "disabled-hooks"))]
+                       (make-array java.nio.file.attribute.FileAttribute 0)))]
     (support/run-with-cleanup!
      (fn []
        (spit (java.io.File. root "source.clj") "one\ntwo\nthree\n")
-       (run-fixture-git! root hooks-path "init" "--quiet")
-       (run-fixture-git! root hooks-path "add" "source.clj")
-       (run-fixture-git! root hooks-path "commit" "--quiet" "-m" "fixture")
-       (let [revision (string/trim (:out (run-fixture-git! root hooks-path
+       (support/run-git! root "init" "--quiet")
+       (support/run-git! root "add" "source.clj")
+       (support/run-git! root "commit" "--quiet" "-m" "fixture")
+       (let [revision (string/trim (:out (support/run-git! root
                                                            "rev-parse" "HEAD")))
              entries (fn [start end]
                        [{:id statement-id
@@ -320,68 +289,62 @@
          (testing "an invalid committed source range fails"
            (is (= (str "Ledger evidence range is invalid at " revision
                        ":source.clj:L3-L4 for " statement-id)
-                  (exception-message
+                  (support/exception-message
                    #(verifier/require-evidence-ranges-at-revision!
                      (.getPath root) revision (entries 3 4))))))
          (testing "an unavailable immutable revision fails"
            (let [unavailable-revision "ffffffffffffffffffffffffffffffffffffffff"]
              (is (string/starts-with?
-                  (exception-message
+                  (support/exception-message
                    #(verifier/require-evidence-ranges-at-revision!
                      (.getPath root) unavailable-revision (entries 1 1)))
                   (str "Ledger evidence is unavailable at " unavailable-revision
                        ":source.clj:")))))
          (testing "a missing path at a valid revision fails"
            (is (string/starts-with?
-                (exception-message
+                (support/exception-message
                  #(verifier/require-evidence-ranges-at-revision!
                    (.getPath root) revision
                    [{:id statement-id
                      :evidence [{:path "missing.clj" :start 1 :end 1}]}]))
                 (str "Ledger evidence is unavailable at " revision
                      ":missing.clj:"))))))
-     [#(verifier/delete-tree! (.toPath root))])))
+     [#(support/delete-tree! (.toPath root))])))
 
 (def canonical-transaction-id "01234567-89ab-7def-8123-456789abcdef")
 
 (defn with-temp-directory
   ([prefix f]
-   (with-temp-directory prefix f verifier/delete-tree!))
+   (with-temp-directory prefix f support/delete-tree!))
   ([prefix f delete!]
    (let [root (java.nio.file.Files/createTempDirectory
                prefix
                (make-array java.nio.file.attribute.FileAttribute 0))]
-     (lifecycle/run-with-cleanup! #(f root) [#(delete! root)]))))
+     (support/run-with-cleanup! #(f root) [#(delete! root)]))))
 
 (deftest temp-directory-cleanup-failure-reporting-test
   ;; Preserves body failures while retaining cleanup diagnostics.
   (testing "cleanup-only failures are surfaced"
     (let [cleanup-error (ex-info "cleanup failed" {})
-          thrown (try
-                   (with-temp-directory
+          thrown (support/capture-exception
+                  #(with-temp-directory
                      "architecture-cleanup-only-"
                      identity
                      (fn [root]
-                       (verifier/delete-tree! root)
-                       (throw cleanup-error)))
-                   nil
-                   (catch Throwable error
-                     error))]
+                       (support/delete-tree! root)
+                       (throw cleanup-error))))]
       (is (identical? cleanup-error thrown))))
   (testing "cleanup failures are attached to primary failures"
     (let [primary-error (ex-info "body failed" {})
           cleanup-error (ex-info "cleanup failed" {})
-          thrown (try
-                   (with-temp-directory
+          thrown (support/capture-exception
+                  #(with-temp-directory
                      "architecture-primary-cleanup-"
                      (fn [_root]
                        (throw primary-error))
                      (fn [root]
-                       (verifier/delete-tree! root)
-                       (throw cleanup-error)))
-                   nil
-                   (catch Throwable error
-                     error))]
+                       (support/delete-tree! root)
+                       (throw cleanup-error))))]
       (is (identical? primary-error thrown))
       (is (= [cleanup-error]
              (vec (.getSuppressed ^Throwable thrown)))))))
@@ -424,11 +387,8 @@
                   manifest (.resolve destination "project-model.edn")]
               (java.nio.file.Files/createDirectories
                manifest (make-array java.nio.file.attribute.FileAttribute 0))
-              (let [thrown (try
-                             (verifier/copy-canonical-tree! source-root project-root)
-                             nil
-                             (catch clojure.lang.ExceptionInfo error
-                               error))]
+              (let [thrown (support/capture-exception
+                            #(verifier/copy-canonical-tree! source-root project-root))]
                 (is (= {:source (str source-root)
                         :destination (str destination)
                         :cause (.getMessage (.getCause thrown))}
@@ -455,21 +415,21 @@
                linked-root root
                (make-array java.nio.file.attribute.FileAttribute 0))
               (is (= "The canonical project model root must be a directory, not a symbolic link."
-                     (exception-message
+                     (support/exception-message
                       #(verifier/require-canonical-source-tree! linked-root))))))))))
   (testing "a missing manifest fails"
     (with-canonical-source-tree
       (fn [root]
         (java.nio.file.Files/delete (.resolve root "project-model.edn"))
         (is (= "The canonical project model must contain project-model.edn."
-               (exception-message
+               (support/exception-message
                 #(verifier/require-canonical-source-tree! root)))))))
   (testing "a missing transactions directory fails"
     (with-canonical-source-tree
       (fn [root]
-        (verifier/delete-tree! (.resolve root "transactions"))
+        (support/delete-tree! (.resolve root "transactions"))
         (is (= "The canonical project model must contain a transactions directory."
-               (exception-message
+               (support/exception-message
                 #(verifier/require-canonical-source-tree! root)))))))
   (testing "a symbolic-link manifest fails"
     (with-canonical-source-tree
@@ -485,7 +445,7 @@
                manifest target
                (make-array java.nio.file.attribute.FileAttribute 0))
               (is (= "The canonical project model must contain project-model.edn."
-                     (exception-message
+                     (support/exception-message
                       #(verifier/require-canonical-source-tree! root))))))))))
   (testing "a symbolic-link transactions directory fails"
     (with-canonical-source-tree
@@ -495,14 +455,14 @@
           (fn [target-root]
             (let [transactions (.resolve root "transactions")
                   target (.resolve target-root "transactions")]
-              (verifier/delete-tree! transactions)
+              (support/delete-tree! transactions)
               (java.nio.file.Files/createDirectory
                target (make-array java.nio.file.attribute.FileAttribute 0))
               (java.nio.file.Files/createSymbolicLink
                transactions target
                (make-array java.nio.file.attribute.FileAttribute 0))
               (is (= "The canonical project model must contain a transactions directory."
-                     (exception-message
+                     (support/exception-message
                       #(verifier/require-canonical-source-tree! root))))))))))
   (testing "a symbolic-link transaction source fails"
     (with-canonical-source-tree
@@ -517,7 +477,7 @@
                (.resolve root relative) target
                (make-array java.nio.file.attribute.FileAttribute 0))
               (is (= (str "Non-canonical project-model artifact: " relative)
-                     (exception-message
+                     (support/exception-message
                       #(verifier/require-canonical-source-tree! root))))))))))
   (doseq [[description filename]
           [["a non-UUID transaction source fails"
@@ -533,7 +493,7 @@
         (fn [root]
           (spit (.toFile (.resolve root filename)) "{}")
           (is (= (str "Non-canonical project-model artifact: " filename)
-                 (exception-message
+                 (support/exception-message
                   #(verifier/require-canonical-source-tree! root))))))))
   (testing "generated projection state fails"
     (with-canonical-source-tree
@@ -542,14 +502,14 @@
          (.resolve root "generated")
          (make-array java.nio.file.attribute.FileAttribute 0))
         (is (= "Non-canonical project-model artifact: generated"
-               (exception-message
+               (support/exception-message
                 #(verifier/require-canonical-source-tree! root)))))))
   (testing "other non-canonical artifacts fail"
     (with-canonical-source-tree
       (fn [root]
         (spit (.toFile (.resolve root "notes.edn")) "{}")
         (is (= "Non-canonical project-model artifact: notes.edn"
-               (exception-message
+               (support/exception-message
                 #(verifier/require-canonical-source-tree! root))))))))
 
 (deftest canonical-evidence-id-encoding-test

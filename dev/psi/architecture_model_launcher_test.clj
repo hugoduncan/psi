@@ -5,39 +5,6 @@
             [psi.architecture-model-launcher :as launcher]
             [psi.architecture-model-test-support :as support]))
 
-(defn run-git!
-  "Runs a Git fixture command with isolated policy."
-  [root & arguments]
-  (let [{:keys [exit out err] :as result}
-        (apply shell/sh
-               (concat ["git"
-                        "-c" "commit.gpgsign=false"
-                        "-c" "core.hooksPath=disabled-hooks"
-                        "-c" "user.email=test@example.com"
-                        "-c" "user.name=Test"]
-                       arguments
-                       [:dir (str root)]))]
-    (when-not (zero? exit)
-      (throw (ex-info (str "Git fixture setup failed: " err out)
-                      {:arguments arguments :exit exit})))
-    result))
-
-(defn exception-message [f]
-  (try
-    (f)
-    nil
-    (catch clojure.lang.ExceptionInfo error
-      (.getMessage error))))
-
-(defn delete-tree! [root]
-  (when (java.nio.file.Files/exists
-         root (make-array java.nio.file.LinkOption 0))
-    (with-open [paths (java.nio.file.Files/walk
-                       root (make-array java.nio.file.FileVisitOption 0))]
-      (run! java.nio.file.Files/deleteIfExists
-            (sort-by #(.getNameCount ^java.nio.file.Path %) >
-                     (iterator-seq (.iterator paths)))))))
-
 (defn with-clean-checkout [f]
   (let [root (java.nio.file.Files/createTempDirectory
               "architecture-launcher-checkout-"
@@ -45,11 +12,11 @@
     (support/run-with-cleanup!
      (fn []
        (spit (.toFile (.resolve root "tracked.clj")) "committed\n")
-       (run-git! root "init" "--quiet")
-       (run-git! root "add" "tracked.clj")
-       (run-git! root "commit" "--quiet" "-m" "fixture")
+       (support/run-git! root "init" "--quiet")
+       (support/run-git! root "add" "tracked.clj")
+       (support/run-git! root "commit" "--quiet" "-m" "fixture")
        (f root))
-     [#(delete-tree! root)])))
+     [#(support/delete-tree! root)])))
 
 (defn run-launcher-cli [environment & arguments]
   (apply shell/sh
@@ -134,11 +101,11 @@
       (fn [root]
         (spit (.toFile (.resolve root "tracked.clj")) "changed\n")
         (is (= "METARA_ROOT has staged or unstaged tracked changes."
-               (exception-message #(launcher/inspect-checkout! (str root))))))))
+               (support/exception-message #(launcher/inspect-checkout! (str root))))))))
   (testing "staged tracked changes are blocked"
     (with-clean-checkout
       (fn [root]
         (spit (.toFile (.resolve root "tracked.clj")) "changed\n")
-        (run-git! root "add" "tracked.clj")
+        (support/run-git! root "add" "tracked.clj")
         (is (= "METARA_ROOT has staged or unstaged tracked changes."
-               (exception-message #(launcher/inspect-checkout! (str root)))))))))
+               (support/exception-message #(launcher/inspect-checkout! (str root)))))))))

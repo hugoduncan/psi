@@ -5,23 +5,6 @@
             [psi.architecture-model-launcher :as launcher]
             [psi.architecture-model-test-support :as support]))
 
-(defn run-git!
-  "Runs a Git fixture command with isolated policy."
-  [root & arguments]
-  (let [{:keys [exit out err] :as result}
-        (apply shell/sh
-               (concat ["git"
-                        "-c" "commit.gpgsign=false"
-                        "-c" "core.hooksPath=disabled-hooks"
-                        "-c" "user.email=test@example.com"
-                        "-c" "user.name=Test"]
-                       arguments
-                       [:dir (str root)]))]
-    (when-not (zero? exit)
-      (throw (ex-info (str "Git fixture setup failed: " err out)
-                      {:arguments arguments :exit exit})))
-    result))
-
 (defn require-metara-root!
   "Returns the configured Metara checkout or fails before Git fixture setup."
   []
@@ -32,28 +15,12 @@
               {})))
     root))
 
-(defn delete-tree! [root]
-  (when (java.nio.file.Files/exists
-         root (make-array java.nio.file.LinkOption 0))
-    (with-open [paths (java.nio.file.Files/walk
-                       root (make-array java.nio.file.FileVisitOption 0))]
-      (run! java.nio.file.Files/deleteIfExists
-            (sort-by #(.getNameCount ^java.nio.file.Path %) >
-                     (iterator-seq (.iterator paths)))))))
-
 (defn run-launcher-cli-in [root environment & arguments]
   (apply shell/sh
          (concat ["bb" "dev/run-architecture-model.clj"]
                  arguments
                  [:dir (str root)
                   :env environment])))
-
-(defn exception-message [f]
-  (try
-    (f)
-    nil
-    (catch clojure.lang.ExceptionInfo error
-      (.getMessage error))))
 
 (deftest pinned-coordinate-test
   ;; Requires the immutable commit and emits its exact portable tools.deps coordinate.
@@ -66,19 +33,19 @@
                        (make-array java.nio.file.attribute.FileAttribute 0))]
     (support/run-with-cleanup!
      (fn []
-       (run-git! missing-root "init" "--quiet")
+       (support/run-git! missing-root "init" "--quiet")
        (spit (.toFile (.resolve missing-root "README.md")) "fixture\n")
-       (run-git! missing-root "add" "README.md")
-       (run-git! missing-root "commit" "--quiet" "-m" "unpinned fixture")
+       (support/run-git! missing-root "add" "README.md")
+       (support/run-git! missing-root "commit" "--quiet" "-m" "unpinned fixture")
        (testing "clean checkout without the pinned commit is rejected"
          (is (string/starts-with?
-              (exception-message
+              (support/exception-message
                #(launcher/metara-coordinate-for-root (str missing-root)))
               "Metara checkout inspection failed:")))
        (testing "accepted checkout produces the exact pinned portable coordinate"
-         (run-git! accepted-root "init" "--quiet")
-         (run-git! accepted-root "fetch" "--quiet" source-root launcher/metara-sha)
-         (run-git! accepted-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
+         (support/run-git! accepted-root "init" "--quiet")
+         (support/run-git! accepted-root "fetch" "--quiet" source-root launcher/metara-sha)
+         (support/run-git! accepted-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
          (is (= {'org.hugoduncan/metara
                  {:git/url (str (.toUri (.toRealPath
                                          accepted-root
@@ -87,8 +54,8 @@
                   :git/sha launcher/metara-sha
                   :deps/root "projects/model-platform-api"}}
                 (launcher/metara-coordinate-for-root (str accepted-root))))))
-     [#(delete-tree! missing-root)
-      #(delete-tree! accepted-root)])))
+     [#(support/delete-tree! missing-root)
+      #(support/delete-tree! accepted-root)])))
 
 (deftest launcher-verify-smoke-test
   ;; Runs the public verify operation through a real clean pinned checkout.
@@ -98,9 +65,9 @@
                        (make-array java.nio.file.attribute.FileAttribute 0))]
     (support/run-with-cleanup!
      (fn []
-       (run-git! checkout-root "init" "--quiet")
-       (run-git! checkout-root "fetch" "--quiet" source-root launcher/metara-sha)
-       (run-git! checkout-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
+       (support/run-git! checkout-root "init" "--quiet")
+       (support/run-git! checkout-root "fetch" "--quiet" source-root launcher/metara-sha)
+       (support/run-git! checkout-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
        (let [environment (assoc (into {} (System/getenv))
                                 "METARA_ROOT" (str checkout-root))
              {:keys [exit err]} (run-launcher-cli-in
@@ -108,7 +75,7 @@
                                  environment "verify")]
          (is (zero? exit)
              (str "Public architecture-model verification failed: " err))))
-     [#(delete-tree! checkout-root)])))
+     [#(support/delete-tree! checkout-root)])))
 
 (deftest launcher-child-failure-propagation-test
   ;; Propagates the exact status of a distinguishable real Clojure child failure.
@@ -121,8 +88,8 @@
         worktree-created? (atom false)]
     (support/run-with-cleanup!
      (fn []
-       (run-git! project-root "worktree" "add" "--quiet" "--detach"
-                 (str checkout-root) "HEAD")
+       (support/run-git! project-root "worktree" "add" "--quiet" "--detach"
+                         (str checkout-root) "HEAD")
        (reset! worktree-created? true)
        (let [coordinate (launcher/metara-coordinate-for-root source-root)
              environment (assoc (into {} (System/getenv))
@@ -143,6 +110,6 @@
          (is (= (:exit child-result) (:exit launcher-result))
              "The launcher must return the real child's exact exit status")))
      [#(when @worktree-created?
-         (run-git! project-root "worktree" "remove" "--force"
-                   (str checkout-root)))
-      #(delete-tree! fixture-root)])))
+         (support/run-git! project-root "worktree" "remove" "--force"
+                           (str checkout-root)))
+      #(support/delete-tree! fixture-root)])))
