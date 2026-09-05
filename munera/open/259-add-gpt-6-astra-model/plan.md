@@ -1,0 +1,80 @@
+# Plan
+
+## Approach
+
+Implement `gpt-6-astra` as one vertical model-support slice, following the
+existing `gpt-5.6-sol`/`terra`/`luna` catalog, OAuth/Codex routing, capability,
+test, and documentation patterns.
+
+1. **Catalog and capability.** Add the exact 14-field `:gpt-6-astra` entry from
+   `design.md` immediately after `:gpt-5.6-luna` in
+   `components/ai/src/psi/ai/models.clj`. Add its key to
+   `openai-chat-completions-native-model-keys` so the catalog form exposes the
+   native Chat Completions structured-output capability. Do not model features
+   or tiered pricing for which the catalog has no representation.
+2. **OAuth/Codex policy.** Add the verbatim model id only to
+   `openai-oauth-codex-model-ids` in
+   `components/ai/src/psi/ai/model_registry.clj`. Preserve the unsupported set
+   and all other routing policy. This makes OAuth-backed runtime resolution use
+   the established Codex transport while API-key/no-OAuth resolution retains
+   the catalog's Chat Completions transport.
+3. **Executable proof.** Extend the sibling-oriented tests at each required
+   boundary: exact catalog metadata and lookup; native structured output;
+   OAuth runtime shaping to Codex; positive turn preflight; and `/model` picker
+   offer plus selection acceptance. Reuse the existing real seams and test
+   support rather than introducing mocks or new production dispatch paths.
+4. **User-facing coherence.** Add an `[Unreleased]` Added changelog entry and
+   update all five enumerated user-doc OAuth/Codex model lists to include
+   `gpt-6-astra`, preserving the distinction between catalog transport and
+   OAuth runtime transport.
+5. **Validation and review.** Repair/format changed Clojure files, run focused
+   tests for every touched test namespace, lint touched Clojure paths, run the
+   complete test suite, and review the final diff against the exact design
+   table and documentation list.
+
+## Key decisions
+
+- The design's resolved metadata table is authoritative and is copied exactly;
+  no dated alias or additional catalog keys are introduced.
+- `gpt-6-astra` is sent verbatim. OAuth routing uses the existing
+  `openai-oauth-codex-model-ids` join point; no surface-specific route literal
+  or compatibility adapter is added.
+- Structured output has two intentional proofs: native Chat Completions
+  capability on the catalog model and Codex native capability after OAuth
+  runtime resolution.
+- Existing parameterized sibling tests may be extended when that keeps the
+  assertion clear; the exact 14-field catalog test remains dedicated to Astra
+  so metadata drift is immediately visible.
+- Live probing is not repeated during implementation: `design.md` records the
+  successful direct OAuth backend proof and explicitly excludes gated live-test
+  changes.
+
+## Risks
+
+- The 1,050,000 context window differs from nearby models and may be
+  accidentally normalized to the 922,000 max-input value. The exact-map test
+  must pin `:context-window 1050000` and `:max-tokens 128000` separately.
+- OAuth routing and structured-output capability are independent mechanisms;
+  testing only the resolved transport could miss capability drift. Assert both
+  catalog and OAuth-resolved effective capabilities.
+- Picker offer coverage alone does not prove selection acceptance, and isolated
+  registry coverage does not prove turn-preflight composition. Preserve both
+  positive boundary tests, mirroring the sibling regression coverage.
+- Fixed documentation lists can drift. Update the five design-named files and
+  perform a repository search for OAuth/Codex model-list prose before final
+  review.
+- Published long-context pricing is tiered while the catalog is flat. Encode
+  only the base values fixed by the design and avoid implying that the catalog
+  models the >272K multiplier.
+- The worktree contains an unrelated modification to
+  `.psi/skills/task-design/SKILL.md`; implementation and commits must not alter
+  or include it.
+
+## Slice order
+
+1. Add the catalog entry and native Chat Completions capability membership.
+2. Add OAuth/Codex runtime-policy membership.
+3. Add catalog, lookup, structured-output, and OAuth-resolution tests.
+4. Add turn-preflight and `/model` offer/accept path tests.
+5. Update CHANGELOG and the five user-documentation sites.
+6. Run focused validation, full tests, lint, and final coherence review.
