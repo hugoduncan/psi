@@ -81,7 +81,11 @@ unmodelled beyond that, matching every sibling entry.
   recorded in `implementation.md`. "Skip path stays green" means: with no
   `OPENAI_API_KEY`, the test's existing skip branch still asserts true and
   `bb test` passes unchanged. Change the test's hardcoded fallback model only if
-  the live run shows it is required.
+  the live run shows it is required. The same file's second gated test
+  `live-openai-codex-toolcall-flow-test` supplies open question 2's evidence
+  (run with `OPENAI_CODEX_INTEGRATION_MODEL_KEY=gpt-6-astra`), or an out-of-band
+  backend check recorded in `implementation.md` when Codex credentials are
+  unavailable. Neither test gains a model-id set.
 - CHANGELOG `[Unreleased] → Added`.
 - User docs: update the built-in OpenAI model prose to include `gpt-6-astra`
   and its OAuth-policy status (per open question 2) and its `/model openai
@@ -102,8 +106,23 @@ unmodelled beyond that, matching every sibling entry.
    before closing (the procedure memory records a prior closure with a 404'ing
    inferred id). Hard close-blocker.
 2. **OAuth policy.** Is `gpt-6-astra` reachable under OpenAI OAuth (ChatGPT/Codex
-   backend)? If yes → add to `openai-oauth-codex-model-ids`; if no → add to
-   `openai-oauth-unsupported-model-ids` with a message. Must be evidenced, not
+   backend)? Both branches are *set membership only* — no new catalog key and no
+   authored per-model text:
+   - yes → add `"gpt-6-astra"` to `openai-oauth-codex-model-ids`
+     (`model_registry.clj` ~line 177);
+   - no → add `"gpt-6-astra"` to `openai-oauth-unsupported-model-ids`
+     (~line 182). The user-facing text is the existing shared message derived
+     generically for every id in that set by `openai-oauth-runtime-model`
+     (~lines 212-245); it applies unchanged and is not authored here.
+
+   **Evidence source.** The answer is settled by the existing second gated test
+   `live-openai-codex-toolcall-flow-test` in
+   `components/ai/test/psi/ai/providers/openai_integration_test.clj` (~line 127),
+   run with `OPENAI_CODEX_INTEGRATION_MODEL_KEY=gpt-6-astra` plus
+   `OPENAI_CODEX_API_KEY` (or `OPENAI_API_KEY`) carrying a `chatgpt_account_id`
+   claim: a pass is "yes", a backend rejection of the id is "no". If those
+   credentials are unavailable, an out-of-band ChatGPT/Codex backend check may
+   substitute, recorded verbatim in `implementation.md`. Must be evidenced, not
    assumed; default is neither set (API-key path only) only if evidence is
    inconclusive and that is recorded.
 3. **Cost fields.** Confirm the four values `:input-cost 10.0 :output-cost 50.0
@@ -126,6 +145,9 @@ unmodelled beyond that, matching every sibling entry.
 - Gated live run with `OPENAI_INTEGRATION_MODEL_KEY=gpt-6-astra` passes and is
   recorded; without credentials the test skips cleanly and `bb test` is green.
 - CHANGELOG entry present; `bb test` and `clj-kondo` clean.
+- Open question 2's OAuth-policy answer is backed by its named evidence source
+  (codex gated run or recorded out-of-band check) before any id-set membership
+  or OAuth-status doc prose asserts it.
 - `README.md`, `doc/configuration.md`, `doc/tui.md`, `doc/cli.md`, and
   `doc/emacs-ui.md` name `gpt-6-astra` with its OAuth-policy status, consistent
   with the code and with each other.
