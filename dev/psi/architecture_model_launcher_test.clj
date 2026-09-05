@@ -135,6 +135,8 @@
                                   :env environment]))
             launcher-result (run-launcher-cli-in
                              checkout-root environment "verify")]
+        (is (pos? (:exit child-result))
+            "The independently run real child must fail")
         (is (not= 1 (:exit child-result))
             "The real child failure must distinguish propagation from exit 1")
         (is (= (:exit child-result) (:exit launcher-result))
