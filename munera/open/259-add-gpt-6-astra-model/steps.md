@@ -14,7 +14,8 @@
 
 ## Slice 3 — Catalog, lookup, capability, and resolution proof
 
-- [ ] Add a dedicated test in `components/ai/test/psi/ai/model_registry_test.clj` asserting the complete `gpt-6-astra` catalog map equals the design's exact 14-field table.
+- [ ] Add a dedicated test in `components/ai/test/psi/ai/model_registry_test.clj` asserting, field-wise, each of the design's 14 authored keys on the `registry/find-model :openai "gpt-6-astra"` result — matching the sibling precedent `gpt-5-6-variants-catalog-entry-test` (`model_registry_test.clj:388-410`). Do not assert whole-map equality on `find-model` output: it returns the annotated map (`annotate-model`, `models.clj:520-527`, adds `provider-defaults` and `:cost-tier`; `built-in-catalog`, `model_registry.clj:22-29`, applies `structured-output/normalize-model`), so it necessarily carries more than the 14 authored keys.
+- [ ] In the same test, prove design.md's "No other keys are added" with one key-set assertion against the *authored* entry: `(= <the 14 keys> (set (keys (:gpt-6-astra built-in/openai-models))))`.
 - [ ] Extend registry lookup coverage to assert `psi.ai.model-registry/find-model :openai "gpt-6-astra"` returns the built-in entry.
 - [ ] Add or extend structured-output coverage to assert the catalog model's effective capability is OpenAI native Chat Completions JSON Schema.
 - [ ] Extend no-OAuth runtime-resolution coverage to verify `gpt-6-astra` remains `:openai-completions` at `https://api.openai.com/v1`.

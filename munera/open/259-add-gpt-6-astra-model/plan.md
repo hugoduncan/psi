@@ -43,8 +43,12 @@ test, and documentation patterns.
   capability on the catalog model and Codex native capability after OAuth
   runtime resolution.
 - Existing parameterized sibling tests may be extended when that keeps the
-  assertion clear; the exact 14-field catalog test remains dedicated to Astra
-  so metadata drift is immediately visible.
+  assertion clear; the 14-field catalog test remains dedicated to Astra
+  so metadata drift is immediately visible. That test asserts the 14 authored
+  fields individually on the `find-model` result (the sibling precedent's
+  shape, since `find-model` returns the annotated map with extra derived keys)
+  and additionally asserts the key set of the authored `models.clj` entry, which
+  is what proves the design's "No other keys are added".
 - Live probing is not repeated during implementation: `design.md` records the
   successful direct OAuth backend proof and explicitly excludes gated live-test
   changes.
