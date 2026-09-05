@@ -66,6 +66,8 @@
                     "--namespace"
                     "psi.architecture-model-launcher-test"
                     "--namespace"
+                    "psi.architecture-model-test-support-test"
+                    "--namespace"
                     "psi.architecture-model-verifier-test"])
              (launcher/clojure-command coordinate "test"))))
     (testing "slow subprocess-smoke operation"

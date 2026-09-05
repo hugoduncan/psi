@@ -64,6 +64,7 @@
   {"verify" ["-M:architecture-model" "dev/verify-architecture-model.clj"]
    "test" ["-M:architecture-model:test-paths" "-m" "scry.cli"
            "--namespace" "psi.architecture-model-launcher-test"
+           "--namespace" "psi.architecture-model-test-support-test"
            "--namespace" "psi.architecture-model-verifier-test"]
    "smoke" ["-M:architecture-model:test-paths" "-m" "scry.cli"
             "--namespace" "psi.architecture-model-launcher-smoke-test"]})
