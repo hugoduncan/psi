@@ -88,8 +88,9 @@ unmodelled beyond that, matching every sibling entry.
   unavailable. Neither test gains a model-id set.
 - CHANGELOG `[Unreleased] → Added`.
 - User docs: update the built-in OpenAI model prose to include `gpt-6-astra`
-  and its OAuth-policy status (per open question 2) and its `/model openai
-  gpt-6-astra` selectability in `README.md` (~line 124),
+  and its OAuth-policy status (per open question 2, whose three outcomes each
+  fix the wording — see that question) and its `/model openai gpt-6-astra`
+  selectability in `README.md` (~line 124),
   `doc/configuration.md` (~lines 161, 208), `doc/tui.md` (~line 74),
   `doc/cli.md` (~line 116), `doc/emacs-ui.md` (~line 99).
 
@@ -124,11 +125,29 @@ unmodelled beyond that, matching every sibling entry.
    credentials are unavailable, an out-of-band ChatGPT/Codex backend check may
    substitute, recorded verbatim in `implementation.md`. Must be evidenced, not
    assumed; default is neither set (API-key path only) only if evidence is
-   inconclusive and that is recorded.
+   inconclusive and that is recorded. A skipped codex gated run (missing
+   `chatgpt_account_id` credentials) is inconclusive, not a "no".
+
+   **Doc wording per outcome.** Each of the five doc sites currently
+   enumerates an OAuth/Codex-reachable list and an unsupported-under-OAuth
+   note. The outcome fixes the wording:
+   - yes → add `gpt-6-astra` to the OAuth/Codex list alongside
+     `gpt-5.6-sol`/`gpt-5.6-terra`/`gpt-5.6-luna`;
+   - no → name it with the existing unsupported-under-OAuth models;
+   - inconclusive (neither id set) → list it as an API-key-selectable built-in
+     model and make no OAuth claim either way. This is new prose in the
+     existing paragraph, not a new section or a new doc category.
 3. **Cost fields.** Confirm the four values `:input-cost 10.0 :output-cost 50.0
    :cache-read-cost 1.0 :cache-write-cost 12.5` still match the published
    pricing at implementation time. (The >272K multiplier is not open: Out of
    scope already excludes tiered pricing.)
+
+   **If published pricing has moved**, the divergence is not a close-blocker:
+   update the resolved catalog entry table in this design, the catalog entry,
+   and the pinning test together to the newly published values, and record the
+   citation (URL + retrieval date) in `implementation.md`. The table and the
+   test must always agree; only a value that cannot be established from the
+   published pricing page blocks close.
 4. ~~**Context window.**~~ Resolved: `:context-window 1050000`, per the sibling
    convention of storing the total advertised window (see the resolved catalog
    entry table).
@@ -147,8 +166,9 @@ unmodelled beyond that, matching every sibling entry.
 - CHANGELOG entry present; `bb test` and `clj-kondo` clean.
 - Open question 2's OAuth-policy answer is backed by its named evidence source
   (codex gated run or recorded out-of-band check) before any id-set membership
-  or OAuth-status doc prose asserts it.
+  or OAuth-status doc prose asserts it; on inconclusive evidence neither id set
+  is touched and no OAuth claim is made.
 - `README.md`, `doc/configuration.md`, `doc/tui.md`, `doc/cli.md`, and
-  `doc/emacs-ui.md` name `gpt-6-astra` with its OAuth-policy status, consistent
-  with the code and with each other.
+  `doc/emacs-ui.md` name `gpt-6-astra` with the wording fixed by open question
+  2's outcome, consistent with the code and with each other.
 - All open questions resolved and recorded in `implementation.md`.
