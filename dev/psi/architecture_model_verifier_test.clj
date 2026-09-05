@@ -191,7 +191,7 @@
                          "(try "
                          "  (verifier/verify! " (pr-str (str ledger-path)) ") "
                          "  (throw (ex-info \"Expected bounded-scope rejection.\" {})) "
-                         "  (catch AssertionError error "
+                         "  (catch clojure.lang.ExceptionInfo error "
                          "    (println (.getMessage error))))")]
          (spit (.toFile ledger-path) (ledger valid-row revision))
          (let [{:keys [exit out err]}
@@ -215,11 +215,15 @@
         public-report? #(contains? % :valid?)]
     (testing "a valid public report is returned unchanged"
       (is (= report (verifier/require-valid! "Test" public-report? :valid? report))))
-    (testing "an invalid public report shape retains report diagnostics"
-      (let [malformed-report {:diagnostics [:bad-shape]}]
+    (testing "an invalid public report shape throws a diagnostic contract exception"
+      (let [malformed-report {:diagnostics [:bad-shape]}
+            thrown (support/capture-exception
+                    #(verifier/require-valid! "Test" public-report? :valid? malformed-report))]
+        (is (instance? clojure.lang.ExceptionInfo thrown))
+        (is (= {:psi.architecture-model-verifier/contract-failure true}
+               (ex-data thrown)))
         (is (= (str "Test report has an invalid public shape: " (pr-str malformed-report))
-               (support/exception-message
-                #(verifier/require-valid! "Test" public-report? :valid? malformed-report))))))
+               (.getMessage thrown)))))
     (testing "a false validity flag retains report diagnostics"
       (let [invalid-report {:valid? false :diagnostics [:invalid]}]
         (is (= (str "Test report is not valid at :valid?: " (pr-str invalid-report))

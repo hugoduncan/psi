@@ -15,6 +15,13 @@
 (def ledger-path
   "doc/architecture-model-evidence.md")
 
+(defn require-contract!
+  "Requires condition or throws a diagnostic verifier contract failure."
+  [condition message]
+  (when-not condition
+    (throw (ex-info message
+                    {:psi.architecture-model-verifier/contract-failure true}))))
+
 (def status-by-classification
   {"observed implementation" :psi.architecture-statement/status-observed-implementation
    "documented current/migration state" :psi.architecture-statement/status-documented-current-migration
@@ -41,9 +48,9 @@
   "Returns the cells of a conventionally spaced Markdown table row."
   [line]
   (let [line (string/trim line)]
-    (assert (and (string/starts-with? line "|")
-                 (string/ends-with? line "|"))
-            (str "Malformed ledger table row: " line))
+    (require-contract! (and (string/starts-with? line "|")
+                            (string/ends-with? line "|"))
+                       (str "Malformed ledger table row: " line))
     (-> (subs line 1 (dec (count line)))
         (string/split #"\|")
         (->> (mapv string/trim)))))
@@ -51,8 +58,8 @@
 (defn require-distinct!
   "Rejects duplicate retrieval-contract rows with a local diagnostic."
   [kind rows]
-  (assert (= (count rows) (count (set rows)))
-          (str "The ledger has duplicate " kind " rows.")))
+  (require-contract! (= (count rows) (count (set rows)))
+                     (str "The ledger has duplicate " kind " rows.")))
 
 (defn canonical-evidence-id
   "Encodes a ledger repository range as its project-owned evidence identity."
@@ -90,14 +97,14 @@
   "Returns every repository range from one complete ledger evidence cell."
   [evidence]
   (let [malformed-message (str "Malformed ledger evidence: " evidence)]
-    (assert (re-matches evidence-locator-list-pattern evidence)
-            malformed-message)
+    (require-contract! (re-matches evidence-locator-list-pattern evidence)
+                       malformed-message)
     (mapv (fn [[_ path start-text end-text]]
-            (assert (repository-relative-path? path)
-                    (str "Ledger evidence path must be normalized, repository-relative, and non-traversing: " path))
+            (require-contract! (repository-relative-path? path)
+                               (str "Ledger evidence path must be normalized, repository-relative, and non-traversing: " path))
             (let [start (parse-long start-text)
                   end (parse-long end-text)]
-              (assert (and start end) malformed-message)
+              (require-contract! (and start end) malformed-message)
               {:id (canonical-evidence-id path start end)
                :path path
                :start start
@@ -109,8 +116,8 @@
   [repository-root revision path]
   (let [{:keys [exit out err]} (shell/sh "git" "show" (str revision ":" path)
                                          :dir repository-root)]
-    (assert (zero? exit)
-            (str "Ledger evidence is unavailable at " revision ":" path ": " err))
+    (require-contract! (zero? exit)
+                       (str "Ledger evidence is unavailable at " revision ":" path ": " err))
     (string/split-lines out)))
 
 (defn inclusive-line-range?
@@ -124,9 +131,9 @@
   (doseq [{:keys [id evidence]} entries
           {:keys [path start end]} evidence]
     (let [line-count (count (git-lines repository-root revision path))]
-      (assert (inclusive-line-range? line-count start end)
-              (str "Ledger evidence range is invalid at " revision ":" path
-                   ":L" start "-L" end " for " id)))))
+      (require-contract! (inclusive-line-range? line-count start end)
+                         (str "Ledger evidence range is invalid at " revision ":" path
+                              ":L" start "-L" end " for " id)))))
 
 (defn ledger-rows
   "Returns only data rows, rejecting malformed architecture-ledger table rows."
@@ -134,16 +141,16 @@
   (let [rows (->> (string/split-lines contents)
                   (filter #(string/starts-with? (string/trim %) "|"))
                   (mapv table-cells))]
-    (assert (<= 2 (count rows)) "The ledger must contain its header and data rows.")
-    (assert (= ["Statement identity" "Statement" "Classification" "Authoritative evidence"]
-               (first rows))
-            "The ledger has an unexpected table header.")
-    (assert (= 4 (count (second rows)))
-            "The ledger table separator must contain exactly four cells.")
-    (assert (every? #(re-matches #"-{3,}" %) (second rows))
-            "The ledger has an invalid table separator.")
+    (require-contract! (<= 2 (count rows)) "The ledger must contain its header and data rows.")
+    (require-contract! (= ["Statement identity" "Statement" "Classification" "Authoritative evidence"]
+                          (first rows))
+                       "The ledger has an unexpected table header.")
+    (require-contract! (= 4 (count (second rows)))
+                       "The ledger table separator must contain exactly four cells.")
+    (require-contract! (every? #(re-matches #"-{3,}" %) (second rows))
+                       "The ledger has an invalid table separator.")
     (doseq [row (drop 2 rows)]
-      (assert (= 4 (count row)) (str "Malformed ledger table row: " row)))
+      (require-contract! (= 4 (count row)) (str "Malformed ledger table row: " row)))
     (vec (drop 2 rows))))
 
 (defn parse-ledger-contents
@@ -152,24 +159,24 @@
   (let [revision-declarations (mapv second
                                     (re-seq #"Git revision\s+`([^`]*)`" contents))
         entries (mapv (fn [[identity statement classification evidence]]
-                        (assert (and (string/starts-with? identity "`:")
-                                     (string/ends-with? identity "`"))
-                                (str "Invalid ledger statement identity: " identity))
+                        (require-contract! (and (string/starts-with? identity "`:")
+                                                (string/ends-with? identity "`"))
+                                           (str "Invalid ledger statement identity: " identity))
                         (let [id (keyword (subs identity 2 (dec (count identity))))
                               text (string/replace statement #"`" "")]
-                          (assert (not (string/blank? text))
-                                  (str "Ledger statement text must not be blank: " id))
+                          (require-contract! (not (string/blank? text))
+                                             (str "Ledger statement text must not be blank: " id))
                           {:id id
                            :text text
                            :status (get status-by-classification classification)
                            :evidence (parse-evidence evidence)}))
                       (ledger-rows contents))]
-    (assert (= 1 (count revision-declarations))
-            "The ledger must record exactly one immutable Git revision.")
+    (require-contract! (= 1 (count revision-declarations))
+                       "The ledger must record exactly one immutable Git revision.")
     (let [revision (first revision-declarations)]
-      (assert (re-matches #"[0-9a-f]{40}" revision)
-              "The ledger must record a 40-character lowercase immutable Git revision.")
-      (assert (every? :status entries) "The ledger has an unsupported classification.")
+      (require-contract! (re-matches #"[0-9a-f]{40}" revision)
+                         "The ledger must record a 40-character lowercase immutable Git revision.")
+      (require-contract! (every? :status entries) "The ledger has an unsupported classification.")
       (require-distinct! "statement" (mapv :id entries))
       (let [statement-rows (sort-by first (mapv (juxt :id :text) entries))
             status-rows (sort-by first (mapv (juxt :id :status) entries))
@@ -194,9 +201,9 @@
   "Verifies that parsed contracts contain exactly psi's fixed architecture scope."
   [{:keys [statement-rows]}]
   (let [actual-statement-ids (mapv first statement-rows)]
-    (assert (= (vec (sort bounded-statement-ids)) actual-statement-ids)
-            (str "The ledger must contain exactly the fixed bounded statement scope: expected "
-                 bounded-statement-ids ", got " actual-statement-ids))))
+    (require-contract! (= (vec (sort bounded-statement-ids)) actual-statement-ids)
+                       (str "The ledger must contain exactly the fixed bounded statement scope: expected "
+                            bounded-statement-ids ", got " actual-statement-ids))))
 
 (def statement-query
   [:find '?statement-id '?text :in '$ '?revision '?evidence-revision :where
@@ -242,23 +249,23 @@
 (defn require-canonical-source-tree!
   "Verifies that a project-model tree contains canonical source paths only."
   [^Path model-root]
-  (assert (directory-not-link? model-root)
-          "The canonical project model root must be a directory, not a symbolic link.")
-  (assert (regular-file-not-link? (.resolve model-root "project-model.edn"))
-          "The canonical project model must contain project-model.edn.")
-  (assert (directory-not-link? (.resolve model-root "transactions"))
-          "The canonical project model must contain a transactions directory.")
+  (require-contract! (directory-not-link? model-root)
+                     "The canonical project model root must be a directory, not a symbolic link.")
+  (require-contract! (regular-file-not-link? (.resolve model-root "project-model.edn"))
+                     "The canonical project model must contain project-model.edn.")
+  (require-contract! (directory-not-link? (.resolve model-root "transactions"))
+                     "The canonical project model must contain a transactions directory.")
   (with-open [paths (Files/walk model-root (make-array java.nio.file.FileVisitOption 0))]
     (doseq [^Path path (iterator-seq (.iterator paths))
             :let [relative (str (.relativize model-root path))]
             :when (not (string/blank? relative))]
-      (assert (or (and (= "project-model.edn" relative)
-                       (regular-file-not-link? path))
-                  (and (= "transactions" relative)
-                       (directory-not-link? path))
-                  (and (re-matches transaction-source-pattern relative)
-                       (regular-file-not-link? path)))
-              (str "Non-canonical project-model artifact: " relative)))))
+      (require-contract! (or (and (= "project-model.edn" relative)
+                                  (regular-file-not-link? path))
+                             (and (= "transactions" relative)
+                                  (directory-not-link? path))
+                             (and (re-matches transaction-source-pattern relative)
+                                  (regular-file-not-link? path)))
+                         (str "Non-canonical project-model artifact: " relative)))))
 
 (defn copy-canonical-tree!
   "Copies canonical model source into a disposable project root."
@@ -299,18 +306,18 @@
 (defn require-valid!
   "Returns a valid public report, with contextual shape and validity diagnostics."
   [kind predicate validity-key report]
-  (assert (predicate report)
-          (str kind " report has an invalid public shape: " (pr-str report)))
-  (assert (get report validity-key)
-          (str kind " report is not valid at " validity-key ": " (pr-str report)))
+  (require-contract! (predicate report)
+                     (str kind " report has an invalid public shape: " (pr-str report)))
+  (require-contract! (get report validity-key)
+                     (str kind " report is not valid at " validity-key ": " (pr-str report)))
   report)
 
 (defn require-verified-projection!
   "Returns a verified projection rebuild report, retaining failure diagnostics."
   [report]
-  (assert (:model.datahike/verified? report)
-          (str "Projection rebuild report is not verified at :model.datahike/verified?: "
-               (pr-str report)))
+  (require-contract! (:model.datahike/verified? report)
+                     (str "Projection rebuild report is not verified at :model.datahike/verified?: "
+                          (pr-str report)))
   report)
 
 (defn require-query-rows!
@@ -319,14 +326,14 @@
   (let [rows (:model.query/rows report)
         expected-count (count expected)
         reported-count (:model.query/row-count report)]
-    (assert (= expected-count reported-count)
-            (str kind " query reported " reported-count " rows; expected " expected-count "."))
-    (assert (= expected-count (count rows))
-            (str kind " query returned " (count rows) " rows; expected " expected-count "."))
-    (assert (= (count rows) (count (set rows)))
-            (str kind " query returned duplicate rows."))
-    (assert (= expected (sorter rows))
-            (str kind " query rows do not match the expected retrieval contract."))
+    (require-contract! (= expected-count reported-count)
+                       (str kind " query reported " reported-count " rows; expected " expected-count "."))
+    (require-contract! (= expected-count (count rows))
+                       (str kind " query returned " (count rows) " rows; expected " expected-count "."))
+    (require-contract! (= (count rows) (count (set rows)))
+                       (str kind " query returned duplicate rows."))
+    (require-contract! (= expected (sorter rows))
+                       (str kind " query rows do not match the expected retrieval contract."))
     report))
 
 (defn verify-at-root!

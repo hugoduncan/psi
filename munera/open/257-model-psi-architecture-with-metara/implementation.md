@@ -184,6 +184,7 @@
 - added 0 steps to be addressed
 - added 1 test-review step to be addressed
 - addressed 1 review step
+- addressed 1 code-shaper re-review step
 - current test review found no new actionable issue
 - documentation review added 3 steps to be addressed
 - addressed 3 review steps
