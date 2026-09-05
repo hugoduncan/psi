@@ -54,6 +54,11 @@
     (catch clojure.lang.ExceptionInfo error
       (.getMessage error))))
 
+(defn- best-effort! [f]
+  (try
+    (f)
+    (catch Exception _)))
+
 (deftest pinned-coordinate-test
   ;; Requires the immutable commit and emits its exact portable tools.deps coordinate.
   (let [source-root (require-metara-root!)
@@ -116,10 +121,12 @@
         fixture-root (java.nio.file.Files/createTempDirectory
                       "architecture-launcher-child-failure-"
                       (make-array java.nio.file.attribute.FileAttribute 0))
-        checkout-root (.resolve fixture-root "project")]
+        checkout-root (.resolve fixture-root "project")
+        worktree-created? (atom false)]
     (try
       (run-git! project-root "worktree" "add" "--quiet" "--detach"
                 (str checkout-root) "HEAD")
+      (reset! worktree-created? true)
       (let [coordinate (launcher/metara-coordinate-for-root source-root)
             environment (assoc (into {} (System/getenv))
                                "METARA_ROOT" source-root
@@ -139,6 +146,8 @@
         (is (= (:exit child-result) (:exit launcher-result))
             "The launcher must return the real child's exact exit status"))
       (finally
-        (run-git! project-root "worktree" "remove" "--force"
-                  (str checkout-root))
-        (delete-tree! fixture-root)))))
+        (when @worktree-created?
+          (best-effort!
+           #(run-git! project-root "worktree" "remove" "--force"
+                      (str checkout-root))))
+        (best-effort! #(delete-tree! fixture-root))))))
