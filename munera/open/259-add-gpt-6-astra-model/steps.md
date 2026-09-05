@@ -42,6 +42,6 @@
 ## Slice 6 — Validation and coherence review
 
 - [x] Run `clj-kondo` on every changed Clojure source and test file and resolve all findings without suppression.
-- [ ] Run `bb test` and confirm the complete suite passes. (Timed out after 10 minutes; focused affected namespaces pass.)
+- [ ] Run `bb test` and confirm the complete suite passes. (2026-09-05: completed with 20,861 assertions / 2,766 tests passing and 52 assertions across 6 unrelated workflow-definition/prompt-contract tests failing; focused affected namespaces pass. Re-run after those baseline workflow failures are resolved.)
 - [x] Review the final diff against `design.md`: exact catalog placement and values, native-capability membership, Codex policy membership, all required test boundaries, changelog entry, and all five documentation sites.
 - [x] Confirm no out-of-scope work was introduced: no tiered-pricing model, reasoning-effort map, Responses/Batch transport work, live-test changes, aliases, extra catalog keys, or unrelated worktree changes.
