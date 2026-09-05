@@ -47,12 +47,15 @@ documented-current/migration, documented-intent, or inference status. In
 particular, the adapter convergence material below is intent, not evidence that
 the target has been implemented.
 
-Validate and retrieve the model through a clean local Metara checkout that
-contains the pinned commit `298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`.
+Validate and retrieve the model through a local Metara checkout with no tracked
+changes that contains the pinned commit
+`298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`.
 Set `METARA_ROOT` to that checkout; the launcher constructs its portable file
-URI, rejects tracked changes, and injects only the immutable public API
-coordinate. Metara remains opt-in so a clean psi checkout's normal test aliases
-do not depend on any developer-local path.
+URI, rejects staged or unstaged tracked changes, reports untracked files as
+excluded from the pinned dependency, and injects only the immutable public API
+coordinate. Untracked files do not block verification. Metara remains opt-in so
+a clean psi checkout's normal test aliases do not depend on any developer-local
+path.
 
 ```bash
 # Generic source plus model.view and architecture.reasoning semantics.
