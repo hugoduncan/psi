@@ -27,7 +27,8 @@
         (cleanup)
         (catch Throwable cleanup-error
           (if-let [error @primary-error]
-            (.addSuppressed ^Throwable error cleanup-error)
+            (when-not (identical? error cleanup-error)
+              (.addSuppressed ^Throwable error cleanup-error))
             (vreset! primary-error cleanup-error)))))
     (if-let [error @primary-error]
       (throw error)

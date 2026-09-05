@@ -37,4 +37,17 @@
       (is (= [:first :second :third] @attempts))
       (is (identical? first-error thrown))
       (is (= [later-error]
-             (vec (.getSuppressed ^Throwable thrown)))))))
+             (vec (.getSuppressed ^Throwable thrown))))))
+  (testing "a cleanup rethrowing the primary failure does not stop later cleanup"
+    (let [attempts (atom [])
+          primary-error (ex-info "body and cleanup failed" {})
+          body (fn [] (throw primary-error))
+          cleanups [(fn []
+                      (swap! attempts conj :same-error)
+                      (throw primary-error))
+                    (fn [] (swap! attempts conj :later))]
+          thrown (support/capture-exception
+                  #(support/run-with-cleanup! body cleanups))]
+      (is (= [:same-error :later] @attempts))
+      (is (identical? primary-error thrown))
+      (is (empty? (.getSuppressed ^Throwable thrown))))))
