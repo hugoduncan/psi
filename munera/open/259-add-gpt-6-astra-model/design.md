@@ -179,10 +179,17 @@ unmodelled beyond that, matching every sibling entry.
     (`components/ai/test/psi/ai/providers/openai_integration_test.clj` ~lines
     11-16) falls back silently to `:gpt-4o`/`:gpt-5-nano` when the env-named key
     is absent from the catalog, so a green `bb test` alone is not the evidence.
-  - Without credentials: a clean skip suffices to close. The test's skip branch
-    still asserts true and `bb test` is green, and `implementation.md` records
-    that the run was skipped for lack of `OPENAI_API_KEY` and that open question
-    1's `GET /v1/models/gpt-6-astra` check carried the live evidence instead.
+  - Without the gated run: a clean skip suffices to close. The test's skip
+    branch still asserts true and `bb test` is green, and `implementation.md`
+    records why the gated run was not exercised and that open question 1's
+    `GET /v1/models/gpt-6-astra` check carried the live evidence instead.
+
+    This branch presumes an `OPENAI_API_KEY` sufficient for that authenticated
+    `GET` — "without credentials" here means the gated integration test was not
+    exercised (not run, or run in an environment where it skips), not that no
+    key exists at all. In a genuinely key-less environment open question 1
+    cannot be answered and the task does not close; it waits for a key. No
+    non-authenticated substitute for the `GET` is accepted.
 
   Only open question 1 is a hard close-blocker; a skipped gated run is not.
 - CHANGELOG entry present; `bb test` and `clj-kondo` clean.
