@@ -323,6 +323,14 @@
       (spit (.toFile (.resolve root (str "transactions/" transaction-id ".edn"))) "{}")
       (testing "a canonical source-only tree succeeds"
         (is (nil? (verifier/require-canonical-source-tree! root))))
+      (testing "a symbolic-link model root fails"
+        (let [linked-root (.resolve link-target-root "model-root-link")]
+          (java.nio.file.Files/createSymbolicLink
+           linked-root root
+           (make-array java.nio.file.attribute.FileAttribute 0))
+          (is (= "The canonical project model root must be a directory, not a symbolic link."
+                 (exception-message #(verifier/require-canonical-source-tree! linked-root))))
+          (java.nio.file.Files/delete linked-root)))
       (testing "a missing manifest fails"
         (java.nio.file.Files/delete (.resolve root "project-model.edn"))
         (is (= "The canonical project model must contain project-model.edn."

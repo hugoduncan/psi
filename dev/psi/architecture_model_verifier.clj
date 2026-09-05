@@ -241,6 +241,8 @@
 (defn require-canonical-source-tree!
   "Verifies that a project-model tree contains canonical source paths only."
   [^Path model-root]
+  (assert (directory-not-link? model-root)
+          "The canonical project model root must be a directory, not a symbolic link.")
   (assert (regular-file-not-link? (.resolve model-root "project-model.edn"))
           "The canonical project model must contain project-model.edn.")
   (assert (directory-not-link? (.resolve model-root "transactions"))
