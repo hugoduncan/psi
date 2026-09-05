@@ -71,6 +71,12 @@ unmodelled beyond that, matching every sibling entry.
   `:gpt-5.6-luna`, with exactly the field/value table above.
 - Add `:gpt-6-astra` to `openai-chat-completions-native-model-keys` so
   structured output resolves to the native chat-completions capability.
+- OAuth policy id-set membership in
+  `components/ai/src/psi/ai/model_registry.clj` (~lines 177, 182): add
+  `"gpt-6-astra"` to exactly one of `openai-oauth-codex-model-ids` or
+  `openai-oauth-unsupported-model-ids`, as fixed by open question 2's evidence;
+  on inconclusive evidence this edit is empty (neither set is touched). No other
+  change to that file.
 - Tests: dedicated catalog-entry test pinning the full attribute table;
   registry lookup; structured-output effective capability; model-selection
   helper; `/model openai gpt-6-astra` command path.
@@ -80,8 +86,12 @@ unmodelled beyond that, matching every sibling entry.
   is a run with `OPENAI_INTEGRATION_MODEL_KEY=gpt-6-astra` plus `OPENAI_API_KEY`,
   recorded in `implementation.md`. "Skip path stays green" means: with no
   `OPENAI_API_KEY`, the test's existing skip branch still asserts true and
-  `bb test` passes unchanged. Change the test's hardcoded fallback model only if
-  the live run shows it is required. The same file's second gated test
+  `bb test` passes unchanged. Neither gated test changes: `integration-model`
+  and `integration-codex-model` (~lines 11-23) keep their `:gpt-4o`/`:gpt-5-nano`
+  and `:gpt-5.3-codex`/`:gpt-5-codex` fallbacks, which the env-var path bypasses.
+  (Those helpers fall back silently when the env-named key is absent from the
+  catalog, so the proof run only counts as evidence once the `:gpt-6-astra`
+  catalog entry exists.) The same file's second gated test
   `live-openai-codex-toolcall-flow-test` supplies open question 2's evidence
   (run with `OPENAI_CODEX_INTEGRATION_MODEL_KEY=gpt-6-astra`), or an out-of-band
   backend check recorded in `implementation.md` when Codex credentials are
