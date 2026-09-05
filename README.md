@@ -256,8 +256,9 @@ Project-local extension/config examples in this repo include:
 
 ### Architecture
 
-For architecture overview, components, EQL introspection guidance, and
-roadmap, see:
+`.project-model/` is psi's canonical, revisioned Metara architecture record.
+For the architecture overview, model evidence/status discipline, and the
+maintainer validation and retrieval workflow, see:
 - [`doc/architecture.md`](doc/architecture.md)
 
 ### Graph discovery
