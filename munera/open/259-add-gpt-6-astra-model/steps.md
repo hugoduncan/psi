@@ -42,6 +42,6 @@
 ## Slice 6 — Validation and coherence review
 
 - [x] Run `clj-kondo` on every changed Clojure source and test file and resolve all findings without suppression.
-- [ ] Run `bb test` and confirm the complete suite passes. (2026-09-05: latest rerun completed with 20,166 assertions / 2,768 tests passing and 38 assertions across 4 unrelated workflow-definition/prompt-contract tests failing; the failure evidence identifies review-follow-up workflow prompt-contract drift, not Astra paths. Focused affected namespaces and affected-file lint pass. Re-run after that baseline workflow repair is merged.)
+- [ ] Run `bb test` and confirm the complete suite passes. (2026-09-05: latest rerun completed with 20,875 assertions / 2,768 tests passing and 38 assertions across 4 unrelated workflow-definition/prompt-contract tests failing; the failure evidence identifies review-follow-up workflow prompt-contract drift, not Astra paths. Focused affected namespaces and affected-file lint pass. Re-run after that baseline workflow repair is merged.)
 - [x] Review the final diff against `design.md`: exact catalog placement and values, native-capability membership, Codex policy membership, all required test boundaries, changelog entry, and all five documentation sites.
 - [x] Confirm no out-of-scope work was introduced: no tiered-pricing model, reasoning-effort map, Responses/Batch transport work, live-test changes, aliases, extra catalog keys, or unrelated worktree changes.
