@@ -115,7 +115,12 @@
       (is (= "https://chatgpt.com/backend-api" (:base-url model)))
       (is (= "gpt-5.5" (:id model))))))
 
-(deftest resolve-runtime-model-openai-oauth-codex-variants-test
+(deftest resolve-runtime-model-openai-oauth-enumerated-codex-models-test
+  ;; The ids below are a hardcoded literal, not the production
+  ;; `openai-oauth-codex-model-ids` set (private in model_registry.clj), so this
+  ;; proves codex resolution only for the ids named here. Deriving the list from
+  ;; the production set is tracked by
+  ;; munera/open/261-derive-codex-model-id-test-coverage/.
   (registry/init! {})
 
   (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
@@ -433,7 +438,13 @@
       (is (= true (:supports-reasoning model)))
       (is (= true (:supports-images model)))
       (is (= true (:supports-text model)))
-      (is (= 1050000 (:context-window model)))
+      ;; Input budget, not the 1,050,000 total advertised window: psi consumes
+      ;; :context-window solely as the denominator of context usage
+      ;; (psi.session-state.model/context-fraction-used over history/usage
+      ;; tokens), which gates auto-compaction and the footer gauge. The model
+      ;; accepts at most 922,000 input tokens, so the total would gate
+      ;; compaction ~12% past the real input limit.
+      (is (= 922000 (:context-window model)))
       (is (= 128000 (:max-tokens model)))
       (is (= 10.0 (:input-cost model)))
       (is (= 50.0 (:output-cost model)))

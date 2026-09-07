@@ -51,12 +51,36 @@ The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
 | `:supports-reasoning` | `true`                       | docs: reasoning token support |
 | `:supports-images`    | `true`                       | docs: image input modality |
 | `:supports-text`      | `true`                       | docs: text in/out |
-| `:context-window`     | `1050000`                    | siblings put the *total* advertised window here (luna: 272000 window / 128000 max-tokens); 922000 + 128000 = 1050000 |
+| `:context-window`     | `922000`                     | docs: max input tokens. psi consumes this key *only* as the input budget — `psi.session-state.model/context-fraction-used` divides history/usage tokens by it, gating auto-compaction (`above-compaction-threshold?`) and the footer gauge — so it must be the largest input the model accepts, not the 1,050,000 total (= 922000 input + 128000 output). See the context-window note below. |
 | `:max-tokens`         | `128000`                     | docs: max output tokens |
 | `:input-cost`         | `10.0`                       | $10 / 1M input |
 | `:output-cost`        | `50.0`                       | $50 / 1M output |
 | `:cache-read-cost`    | `1.0`                        | $1 / 1M cached input |
 | `:cache-write-cost`   | `12.5`                       | $12.5 / 1M cache writes |
+
+### `:context-window` semantics (resolved)
+
+`:context-window` has exactly one consumer shape in psi: it is the denominator
+of context usage. `psi.agent-session.turn.handlers` records
+`{tokens, window}` from the resolved model, `context-fraction-used`
+(`components/session-state/src/psi/session_state/model.clj:329-336`) divides the
+conversation/history token estimate (`psi.agent-session.compaction/estimate-context-tokens`)
+by it, and `above-compaction-threshold?` plus the TUI/footer gauge read that
+fraction. Nothing consumes it as an output or total-window figure. The correct
+value is therefore the model's **maximum input**: `922000`. Shipping the
+advertised total (`1050000`) would gate auto-compaction ~12% past the point the
+API stops accepting input.
+
+The catalog is not self-consistent on this today — `:gpt-5`/`:gpt-5.1`/`:gpt-5.2`
+store `400000` (a total = 272000 input + 128000 output), while the
+`:gpt-5.6-sol`/`terra`/`luna` codex group stores `272000`, chosen by
+`munera/closed/246-…/design.md` as the flat-pricing tier boundary rather than as
+a context semantic. Both readings coexist, so the sibling-precedent argument is
+not decisive and the consumption semantics govern. The catalog-wide cleanup is
+out of scope here and is tracked by
+`munera/open/263-catalog-context-window-semantics/`. Astra's `>272K` input
+pricing multiplier stays unmodelled (see Out of scope): the flat rates in the
+table are the base-tier rates, as with every sibling entry.
 
 No other keys are added. The doc `features` list is only partly modelled: the
 catalog has no key for `web_search`, `file_search`, or `prompt_caching`, and

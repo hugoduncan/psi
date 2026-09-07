@@ -19,18 +19,25 @@
          (mapv :ui.item/id)
          (into #{}))))
 
-(deftest model-picker-offers-openai-codex-models-test
+(deftest model-picker-offers-enumerated-openai-codex-models-test
   ;; Surface-level acceptance coverage: the /model picker (one of the named
-  ;; model-selection surfaces) must actually offer each OAuth/Codex model. The
-  ;; picker derives unconditionally from the shared catalog join point, so this
-  ;; also guards against a future picker filter dropping them.
+  ;; model-selection surfaces) must offer each of the OAuth/Codex ids
+  ;; enumerated below. The list is a hardcoded literal, so this proves nothing
+  ;; about ids added to the production `openai-oauth-codex-model-ids` set
+  ;; without also being added here; deriving it from that set is tracked by
+  ;; munera/open/261-derive-codex-model-id-test-coverage/. The picker derives
+  ;; unconditionally from the shared catalog join point, so this also guards
+  ;; against a future picker filter dropping the enumerated ids.
   (let [offered (capture-model-picker-items)]
     (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
       (is (contains? offered ["openai" id])
           (str "/model picker should offer " id)))))
 
-(deftest model-selection-accepts-openai-codex-models-under-oauth-test
-  ;; Surface-level *accept*-path coverage: driving each OAuth/Codex model through
+(deftest model-selection-accepts-enumerated-openai-codex-models-under-oauth-test
+  ;; Surface-level *accept*-path coverage: driving each of the enumerated
+  ;; OAuth/Codex ids below (a hardcoded literal, not the production
+  ;; `openai-oauth-codex-model-ids` set — see
+  ;; munera/open/261-derive-codex-model-id-test-coverage/) through
   ;; the picker-backed selection accept boundary (`handle-model-selection!` +
   ;; `resolve-model`) under an OpenAI OAuth context
   ;; must resolve as *supported* (codex) and persist the selection with a

@@ -447,7 +447,7 @@
     :supports-reasoning true
     :supports-images true
     :supports-text true
-    :context-window 1050000
+    :context-window 922000
     :max-tokens 128000
     :input-cost 10.0
     :output-cost 50.0
