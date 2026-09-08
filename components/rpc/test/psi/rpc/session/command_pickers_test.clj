@@ -44,12 +44,10 @@
   ;; that set fails this test.
   ;;
   ;; Scope, stated so it is not over-read: this does NOT prove OAuth/Codex
-  ;; routing. `psi.rpc.session/resolve-model` falls back to a linear
-  ;; `psi.ai.models/all-models` scan, and the persisted shape drops
-  ;; `:api`/`:base-url`, so a nil codex resolution is indistinguishable at this
-  ;; surface. Verified by probe, not argued: removing an id from
-  ;; `openai-oauth-codex-model-ids` leaves this namespace green while failing
-  ;; `psi.ai.model-registry-test`. Derivation is recorded once, beside the test
+  ;; routing — a nil codex resolution in `psi.rpc.session/resolve-model` is
+  ;; indistinguishable at this surface. Verified by probe, not argued: removing
+  ;; an id from `openai-oauth-codex-model-ids` leaves this namespace green while
+  ;; failing `psi.ai.model-registry-test`. Full derivation lives beside the test
   ;; that does prove routing: `psi.ai.model-registry-test`,
   ;; `resolve-runtime-model-openai-oauth-enumerated-codex-models-test`.
   ;; Dispatch-side proof: `psi.turn-runtime.response-mode-test` (preflight +

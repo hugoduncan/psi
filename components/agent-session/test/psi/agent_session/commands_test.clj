@@ -414,11 +414,10 @@
   ;; `gpt-5.6` takes in `dispatch-model-openai-oauth-unsupported-test`.
   ;;
   ;; Scope, stated so it is not over-read: this does NOT prove OAuth/Codex
-  ;; routing. The private `psi.agent-session.commands/resolve-runtime-model`
-  ;; falls back to a linear `psi.ai.models/all-models` scan, and the persisted
-  ;; shape drops `:api`/`:base-url`, so a nil codex resolution is
-  ;; indistinguishable at this surface. Derivation is recorded once, beside the
-  ;; test that does prove routing: `psi.ai.model-registry-test`,
+  ;; routing — a nil codex resolution in the private
+  ;; `psi.agent-session.commands/resolve-runtime-model` is indistinguishable at
+  ;; this surface. Full derivation lives beside the test that does prove
+  ;; routing: `psi.ai.model-registry-test`,
   ;; `resolve-runtime-model-openai-oauth-enumerated-codex-models-test`.
   ;; Dispatch-side proof: `psi.turn-runtime.response-mode-test` (preflight +
   ;; provider-seam dispatch).

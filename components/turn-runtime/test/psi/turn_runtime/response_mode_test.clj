@@ -320,9 +320,12 @@
           (str id " codex base-url"))
       (is (not (:runtime/unsupported? (:prepared-request/model prepared)))
           (str id " not runtime-unsupported"))
-      ;; Not error-shaped at preflight; reached provider dispatch.
-      (is (not= :turn.outcome/error (:execution-result/turn-outcome result))
-          (str id " not error-shaped"))
+      ;; Not error-shaped at preflight; reached provider dispatch. Asserted
+      ;; positively (not `not=`): a `not=` form also passes on nil, so it would
+      ;; survive `execution-result` ceasing to populate the key. The negative
+      ;; sibling asserts `= :turn.outcome/error` on the same key.
+      (is (= :turn.outcome/stop (:execution-result/turn-outcome result))
+          (str id " stop-shaped outcome"))
       (is (nil? (:execution-result/runtime-unsupported-reason result))
           (str id " no unsupported reason"))
       (is (= :stop (:execution-result/stop-reason result)) (str id " reached provider"))
