@@ -64,24 +64,13 @@ test, and documentation patterns.
   `context-tokens > context-window - auto-compaction-reserve-tokens` (default
   `16384`) — so `922000` gates at `905616`, just inside the API's input limit,
   while `1050000` gates at `1033616` and never fires before the request is
-  refused. (`psi.session-state.model/above-compaction-threshold?` is *not* the
-  gate: it has no production callers; `context-fraction-used` feeds the displayed
-  fraction only.) The exact-map test must pin `:context-window 922000` and
-  `:max-tokens 128000` separately. Note the key has six consumers that read it
-  differently (auto-compaction gate: total minus a fixed reserve; footer: input
-  budget; telemetry request-shape headroom: total; model-selection: a selectable
-  comparable; the published `:psi.agent-session/context-window` EQL attribute,
-  which the system prompt advertises to the agent: an interface figure read by
-  RPC/emacs clients and by the agent's own self-introspection; and the
-  `:turn-augmentation/session` projection passed to untrusted extension turn
-  augmenters (`dispatch_effects.clj:414-421`): a third-party input contract) —
-  the value is
-  chosen against the auto-compaction gate because it is the only consumer that
-  changes runtime behaviour; see design.md's
-  "`:context-window` semantics (resolved)". Nearby entries are not precedent:
-  the catalog holds three other conventions (totals at `400000`, a flat-pricing
-  tier at `272000`, a `1000000` round window on `gpt-5.5`/`gpt-5.6` and five
-  Anthropic entries), tracked by task 263 (catalog-context-window-semantics).
+  refused. The exact-map test must pin `:context-window 922000` and
+  `:max-tokens 128000` separately. Nearby entries are not precedent — the
+  catalog stores several incompatible conventions for this key, and its other
+  consumers disagree about the key's meaning. That inventory is not restated
+  here: task 263 (catalog-context-window-semantics), `design.md` Context, is its
+  sole authority; design.md's "`:context-window` semantics (resolved)" carries
+  this task's decision.
 - OAuth routing and structured-output capability are independent mechanisms;
   testing only the resolved transport could miss capability drift. Assert both
   catalog and OAuth-resolved effective capabilities.

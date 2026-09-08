@@ -51,7 +51,7 @@ six.)
    `{:criterion :context-window :at-least N}` is a valid authored workflow spec
    shape (exercised at
    `components/workflow-step-session-config/test/psi/workflow_step_session_config/core_test.clj:410-416`).
-   This consumer is the one most damaged by the drift: it compares the three
+   This consumer is the one most damaged by the drift: it compares the four
    conventions below as if they were commensurable.
 4. **Request-shape headroom — total window. Diagnostic.**
    `psi.agent-session.resolvers.telemetry/compute-request-shape`
@@ -86,12 +86,13 @@ six.)
    normalization would change an extension-facing contract's meaning with no
    in-repo caller to fail.
 
-So the operational consumer reads a **total minus a fixed reserve**, one
-diagnostic consumer reads a **total**, the user-visible consumer reads an
-**input budget**, one treats the value as a cross-model comparable, and one
+So, across all six: the operational consumer reads a **total minus a fixed
+reserve**, one diagnostic consumer reads a **total**, the user-visible consumer
+reads an **input budget**, one treats the value as a cross-model comparable, one
 publishes it as an interface attribute that the agent itself is told to reason
-with. A pricing boundary is not a consumption shape at all — yet `272000` was
-chosen as one (see below), which is why the drift exists.
+with, and one hands it across the extension boundary as a third-party contract.
+A pricing boundary is not a consumption shape at all — yet `272000` was chosen
+as one (see below), which is why the drift exists.
 
 Conventions actually present in the catalog — **four**, not three (an earlier
 revision of this section counted three, omitting `1000000`):

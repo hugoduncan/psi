@@ -438,32 +438,16 @@
       (is (= true (:supports-reasoning model)))
       (is (= true (:supports-images model)))
       (is (= true (:supports-text model)))
-      ;; Input budget, not the 1,050,000 total advertised window. psi has six
-      ;; :context-window consumers and they disagree: the auto-compaction gate
-      ;; (psi.agent-session.statechart/threshold-reached? and
-      ;; ...statechart-actions/threshold-auto-compact?) fires when
-      ;; context-tokens exceed window minus a fixed
-      ;; :auto-compaction-reserve-tokens (default 16384); the footer gauge
-      ;; reads an input budget; request-shape headroom
-      ;; (psi.agent-session.resolvers.telemetry) subtracts :max-tokens from it,
-      ;; i.e. reads a total; psi.ai.model-selection publishes it as a
-      ;; selectable :criterion magnitude; and the raw value is published as the
-      ;; EQL attribute :psi.agent-session/context-window, which the system
-      ;; prompt advertises to the agent itself; and the raw value is also put
-      ;; in the :turn-augmentation/session projection handed to untrusted
-      ;; extension turn augmenters
-      ;; (psi.agent-session.dispatch-effects, dispatch_effects.clj:414-421),
-      ;; a third-party input contract distinct from the EQL attribute. The
-      ;; value is pinned against the
-      ;; auto-compaction gate because it is the only consumer that changes
-      ;; runtime behaviour: 922000 gates at 905616, inside the model's 922,000
-      ;; max input, whereas the 1,050,000 total gates at 1033616 and would
-      ;; never fire before the API refuses the request. Note
-      ;; psi.session-state.model/above-compaction-threshold? is NOT the gate --
-      ;; it has no production callers. See Munera task 259
-      ;; (add-gpt-6-astra-model), design.md ":context-window semantics
-      ;; (resolved)", and the catalog-wide normalization task 263
-      ;; (catalog-context-window-semantics).
+      ;; Input budget (max input tokens), not the 1,050,000 total advertised
+      ;; window. Pinned against the fixed-reserve auto-compaction gate
+      ;; (window - :auto-compaction-reserve-tokens, default 16384): 922000
+      ;; gates at 905616, inside the model's max input, whereas 1050000 gates
+      ;; at 1033616 and would never fire before the API refuses the request.
+      ;; Other consumers read this key under conflicting conventions; that
+      ;; inventory lives in Munera task 263 (catalog-context-window-semantics),
+      ;; design.md Context -- deliberately not duplicated here. Decision
+      ;; rationale: task 259 (add-gpt-6-astra-model), design.md
+      ;; ":context-window semantics (resolved)".
       (is (= 922000 (:context-window model)))
       (is (= 128000 (:max-tokens model)))
       (is (= 10.0 (:input-cost model)))
