@@ -270,7 +270,16 @@
   ;; through the same runtime path (:resolve-runtime-model? true) under OpenAI
   ;; OAuth, is codex-resolved (verbatim id, codex :api/:base-url), carries no
   ;; :runtime/unsupported? marker, is not error-shaped at preflight, and reaches
-  ;; provider dispatch (execute-live-turn! called with the codex-resolved model).
+  ;; provider dispatch on the codex transport.
+  ;;
+  ;; Dispatch is asserted on :execution-result/model, not on a capture atom:
+  ;; execute-prepared-request! carries the same :ai-model it hands to
+  ;; execute-live-turn! into the returned result (core.clj attempt-data ->
+  ;; execution-result), so this is a state assertion on the value dispatch
+  ;; received. :id alone would not discriminate — with-openai-codex-transport
+  ;; rewrites :api/:base-url and leaves :id byte-identical to the plain
+  ;; :openai-completions catalog entry — so the transport keys are what prove
+  ;; the codex-resolved model reached dispatch.
   (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
     (let [[ctx session-id] (create-session-context {:persist? false
                                                     :oauth-ctx (test-support/oauth-openai-ctx)})
@@ -279,10 +288,8 @@
                           {:model {:provider "openai" :id id}}))
           prepared (prepared-request ctx session-id "turn-variant-preflight"
                                      {:resolve-runtime-model? true})
-          seen-model* (atom nil)
           result (with-redefs [psi.turn-runtime.core/execute-live-turn!
                                (fn [_ai-ctx _ctx _session-id {:keys [turn-id ai-model]}]
-                                 (reset! seen-model* ai-model)
                                  {:turn-id turn-id
                                   :model ai-model
                                   :ai-options {}
@@ -311,7 +318,13 @@
       (is (nil? (:execution-result/runtime-unsupported-reason result))
           (str id " no unsupported reason"))
       (is (= :stop (:execution-result/stop-reason result)) (str id " reached provider"))
-      (is (= id (:id @seen-model*)) (str id " provider dispatch received codex-resolved variant")))))
+      ;; Provider dispatch received the codex-resolved model, transport included.
+      (is (= id (:id (:execution-result/model result)))
+          (str id " provider dispatch received verbatim id"))
+      (is (= :openai-codex-responses (:api (:execution-result/model result)))
+          (str id " provider dispatch received codex api"))
+      (is (= "https://chatgpt.com/backend-api" (:base-url (:execution-result/model result)))
+          (str id " provider dispatch received codex base-url")))))
 
 (deftest execute-prepared-request-unsupported-structured-output-preflights-before-provider-test
   (testing "fallback-forbidden unsupported strategy fails before streaming provider request"

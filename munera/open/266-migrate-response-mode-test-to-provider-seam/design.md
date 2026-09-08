@@ -66,21 +66,33 @@ of 16 was right):
   `seen-model*` capture atom records, obtained by injection instead of
   redefinition.
 
-### Interaction assertion
+### Interaction assertion (resolved upstream — do not regress it)
 
-`response_mode_test.clj:314` asserts
-`(is (= id (:id @seen-model*)))` — an assertion on what the redefined function
-*was called with*. With a stub `:stream` that echoes the model id into a
-`:text-delta` and then emits `:done`, the same claim becomes a **state/output**
-assertion on the returned assistant message, satisfying `¬assert(interactions)`
-without weakening the proof.
+The `seen-model*` capture atom is **gone**. Task 259's pass-19 test review
+found the interaction assertion `(is (= id (:id @seen-model*)))` also proved
+nothing: `with-openai-codex-transport` rewrites `:api`/`:base-url` and leaves
+`:id` byte-identical to the plain `:openai-completions` catalog entry, so a
+regression to dispatching the *unresolved* model would still have passed. It
+was replaced in place with three **state** assertions on the returned
+execution result — `:id`, `:api` and `:base-url` of
+`(:execution-result/model result)` — which carries the same `:ai-model`
+`execute-live-turn!` receives (`core.clj` `attempt-data` → `execution-result`,
+`:383`). No capture atom, no new seam.
+
+Consequence for this migration: a stub that echoes only the **id** into a
+`:text-delta` would reproduce the weakness that fix removed. The migrated stub
+must expose the resolved model's **transport** (`:api`, `:base-url`) — e.g.
+echo them alongside the id, or assert on `:execution-result/model`, which
+survives the migration unchanged because it is populated by
+`execute-prepared-request!` rather than by the redefined function.
 
 ## Constraints
 
 - Behaviour-preserving: every migrated test keeps its current assertions
   (preflight resolution, no `:runtime/unsupported?` marker, non-error shape,
   `:stop` stop-reason, and — for the astra/variant test — that provider
-  dispatch received the verbatim codex-resolved id).
+  dispatch received the codex-resolved model: verbatim id **and** codex
+  `:api`/`:base-url`).
 - No shims/adapters: use the existing per-ctx `:provider-registry` injection
   point; do not introduce a compatibility layer.
 - No catalog value, production code, or documentation change. This is a test
@@ -110,9 +122,12 @@ without weakening the proof.
   recorded reason it cannot migrate.
 - `response_mode_test.clj` contains no interaction assertion on a capture atom
   standing in for provider dispatch; the equivalent claim is asserted on state
-  or outputs.
+  or outputs. (Already true of the enumerated-codex-models test — the
+  migration must not reintroduce one.)
 - The enumerated-codex-models test still proves each id (including
   `gpt-6-astra`) is codex-resolved verbatim, passes preflight, and reaches
-  provider dispatch.
+  provider dispatch **on the codex transport** (`:api
+  :openai-codex-responses`, `:base-url https://chatgpt.com/backend-api`); an
+  id-only dispatch assertion is a regression, not parity.
 - `bb test --focus psi.turn-runtime.response-mode-test` green; `clj-kondo` and
   `bb fmt:check` clean.
