@@ -121,6 +121,20 @@
   ;; proves codex resolution only for the ids named here. Deriving the list from
   ;; the production set is tracked by Munera task 261
   ;; (derive-codex-model-id-test-coverage).
+  ;;
+  ;; This is where OAuth/Codex *routing* is proven, and no model-selection
+  ;; surface can prove it. Both surface resolvers —
+  ;; `psi.agent-session.commands/resolve-runtime-model` and
+  ;; `psi.rpc.session/resolve-model` — fall back to a linear
+  ;; `psi.ai.models/all-models` scan when `resolve-runtime-model` returns nil,
+  ;; and `psi.ai.model-registry/persistable-model` keeps only
+  ;; `{:provider :id :reasoning}`. So a regressed codex resolution would find
+  ;; the plain `:openai-completions` catalog entry and yield a byte-identical
+  ;; message and persisted map. `psi.agent-session.commands-test` and
+  ;; `psi.rpc.session.command-pickers-test` therefore carry a scope disclaimer
+  ;; and point here rather than repeating this derivation. The other half of
+  ;; the proof — that the resolved transport reaches provider dispatch — is
+  ;; `psi.turn-runtime.response-mode-test`.
   (registry/init! {})
 
   (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]

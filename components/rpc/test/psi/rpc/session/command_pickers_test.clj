@@ -44,16 +44,16 @@
   ;; that set fails this test.
   ;;
   ;; Scope, stated so it is not over-read: this does NOT prove OAuth/Codex
-  ;; routing. `rpc.session/resolve-model` (session.clj:210-220) falls back to a
-  ;; linear `ai-models/all-models` scan, and `persistable-model` keeps only
-  ;; `{:provider :id :reasoning}` — so if codex resolution regressed to nil,
-  ;; the plain catalog entry would be found and both the message and the
-  ;; persisted map would be byte-identical. Verified by probe, not argued:
-  ;; removing an id from `openai-oauth-codex-model-ids` leaves this namespace
-  ;; green while failing `psi.ai.model-registry-test`. No selection surface can
-  ;; prove routing; that lives in `psi.ai.model-registry-test`
-  ;; (`resolve-runtime-model`) and `psi.turn-runtime.response-mode-test`
-  ;; (preflight + provider-seam dispatch).
+  ;; routing. `psi.rpc.session/resolve-model` falls back to a linear
+  ;; `psi.ai.models/all-models` scan, and the persisted shape drops
+  ;; `:api`/`:base-url`, so a nil codex resolution is indistinguishable at this
+  ;; surface. Verified by probe, not argued: removing an id from
+  ;; `openai-oauth-codex-model-ids` leaves this namespace green while failing
+  ;; `psi.ai.model-registry-test`. Derivation is recorded once, beside the test
+  ;; that does prove routing: `psi.ai.model-registry-test`,
+  ;; `resolve-runtime-model-openai-oauth-enumerated-codex-models-test`.
+  ;; Dispatch-side proof: `psi.turn-runtime.response-mode-test` (preflight +
+  ;; provider-seam dispatch).
   ;;
   ;; The list is a hardcoded literal, not the production
   ;; `openai-oauth-codex-model-ids` set — deriving it is tracked by Munera task

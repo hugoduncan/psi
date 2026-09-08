@@ -272,23 +272,23 @@
   ;; :runtime/unsupported? marker, is not error-shaped at preflight, and reaches
   ;; provider dispatch on the codex transport.
   ;;
-  ;; Dispatch is observed *downstream* of dispatch, through the provider-registry
-  ;; seam, not on :execution-result/model and not on a capture atom. Both of
-  ;; those are unfalsifiable here: execute-prepared-request! binds ai-model from
-  ;; (:prepared-request/model prepared-request) (core.clj:499-501) and
-  ;; execution-result copies that same binding to :execution-result/model
-  ;; (core.clj:383) — never anything execute-provider-attempt! did on the way to
-  ;; the provider — so asserting on it only restates the :prepared-request/model
-  ;; assertions above. The echo provider is registered under the *transport* keys
-  ;; (:api), which is how psi.ai.core/resolve-provider keys a model whose
-  ;; :provider is absent from the registry, and it echoes the model it is handed
-  ;; into the stream, so the assistant message is a state assertion on what the
-  ;; provider boundary actually received. Both transports are registered so a
-  ;; regression to the unresolved :openai-completions catalog entry fails with a
-  ;; content diff rather than an "Unknown provider" throw. :id alone would not
-  ;; discriminate — with-openai-codex-transport rewrites :api/:base-url and
-  ;; leaves :id byte-identical — so the transport keys are what prove the
-  ;; codex-resolved model reached the provider.
+  ;; Dispatch is observed *downstream* of dispatch, through the
+  ;; provider-registry seam. Three facts to preserve when changing this test:
+  ;;   1. The echo provider is registered under the *transport* keys (:api),
+  ;;      because psi.ai.core/resolve-provider tries (:provider model) first —
+  ;;      registering under :openai would be selected whatever transport
+  ;;      dispatched, discarding the discrimination.
+  ;;   2. Both transports are registered, so a regression to the unresolved
+  ;;      :openai-completions entry fails with a content diff rather than an
+  ;;      "Unknown provider" throw.
+  ;;   3. :id alone cannot discriminate — with-openai-codex-transport rewrites
+  ;;      :api/:base-url and leaves :id byte-identical — so the transport keys
+  ;;      are what prove the codex-resolved model reached the provider.
+  ;; Why the observation is not taken on :execution-result/model or a capture
+  ;; atom (both restate assertions made upstream and survive the transport
+  ;; regression probe): Munera task 266
+  ;; (migrate-response-mode-test-to-provider-seam), design.md "Interaction
+  ;; assertion (resolved upstream — do not regress it)".
   (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
     (let [[ctx session-id] (create-session-context {:persist? false
                                                     :oauth-ctx (test-support/oauth-openai-ctx)})
