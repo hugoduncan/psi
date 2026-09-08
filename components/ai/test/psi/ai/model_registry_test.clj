@@ -119,8 +119,8 @@
   ;; The ids below are a hardcoded literal, not the production
   ;; `openai-oauth-codex-model-ids` set (private in model_registry.clj), so this
   ;; proves codex resolution only for the ids named here. Deriving the list from
-  ;; the production set is tracked by
-  ;; munera/open/261-derive-codex-model-id-test-coverage/.
+  ;; the production set is tracked by Munera task 261
+  ;; (derive-codex-model-id-test-coverage).
   (registry/init! {})
 
   (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
@@ -450,9 +450,9 @@
       ;; pinned against the compaction gate because it is the only consumer
       ;; that changes runtime behaviour: the model accepts at most 922,000
       ;; input tokens, so the total would gate compaction ~12% past the real
-      ;; input limit. See munera/open/259-add-gpt-6-astra-model/design.md
-      ;; ":context-window semantics (resolved)" and the catalog-wide
-      ;; normalization task munera/open/263-catalog-context-window-semantics/.
+      ;; input limit. See Munera task 259 (add-gpt-6-astra-model), design.md
+      ;; ":context-window semantics (resolved)", and the catalog-wide
+      ;; normalization task 263 (catalog-context-window-semantics).
       (is (= 922000 (:context-window model)))
       (is (= 128000 (:max-tokens model)))
       (is (= 10.0 (:input-cost model)))

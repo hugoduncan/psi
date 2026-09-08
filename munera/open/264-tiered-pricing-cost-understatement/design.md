@@ -17,7 +17,7 @@ Either model the real billing basis, or disclose the figure's status.
 ## Context
 
 Raised by the pass-3 implementation review of
-`munera/open/259-add-gpt-6-astra-model/`, and widened by its pass-5 review,
+task 259 (add-gpt-6-astra-model), and widened by its pass-5 review,
 which found the original framing ("understates by up to 2x") both too narrow and
 possibly mis-targeted — see "Billing basis" below.
 
@@ -38,7 +38,7 @@ computation applies those rates unconditionally:
 
 OpenAI bills `gpt-6-astra` at **2x input, 2x cached input, and 1.5x output for
 the whole request** once the request exceeds 272K input tokens
-(`munera/open/259-add-gpt-6-astra-model/design.md`, Authoritative facts).
+(task 259 `design.md`, Authoritative facts).
 
 Why Astra is the first entry where this bites in ordinary use: its
 `:context-window` is `922000` (the model's max input, resolved by task 259 to
@@ -62,7 +62,7 @@ smaller of two.
 
 On the OAuth/Codex path psi authenticates with a ChatGPT OAuth token and sends a
 `chatgpt-account-id` header to `https://chatgpt.com/backend-api/codex/responses`
-(`munera/open/259-add-gpt-6-astra-model/design.md`, Live evidence). Requests on
+(task 259 `design.md`, Live evidence). Requests on
 that backend are consumed against the ChatGPT account's **plan entitlement**,
 not billed per token at API list prices. If that is so, the `$` figure the
 footer renders for a codex-routed session is not a 2x-understated bill at all —

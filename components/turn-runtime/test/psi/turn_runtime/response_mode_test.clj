@@ -264,8 +264,8 @@
   ;; execute-prepared-request-unsupported-runtime-model-preflights-before-provider-test:
   ;; the OAuth/Codex-supported gpt-5.6 variants and GPT-6 Astra must NOT be
   ;; preflight-rejected. The ids are a hardcoded literal, not the production
-  ;; `openai-oauth-codex-model-ids` set (see
-  ;; munera/open/261-derive-codex-model-id-test-coverage/), so the claim is
+  ;; `openai-oauth-codex-model-ids` set (see Munera task 261,
+  ;; derive-codex-model-id-test-coverage), so the claim is
   ;; scoped to the ids enumerated here. Each persisted/startup-selected variant, resolved
   ;; through the same runtime path (:resolve-runtime-model? true) under OpenAI
   ;; OAuth, is codex-resolved (verbatim id, codex :api/:base-url), carries no

@@ -9,7 +9,7 @@ gauge are computed against a value that means the same thing for every model.
 ## Context
 
 Raised by the pass-2 implementation review of
-`munera/open/259-add-gpt-6-astra-model/`, which found the catalog holds at least
+task 259 (add-gpt-6-astra-model), which found the catalog holds at least
 two incompatible conventions for `:context-window`.
 
 Five consumption shapes, which do **not** agree on the key's meaning. (Earlier

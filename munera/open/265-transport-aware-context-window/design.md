@@ -11,7 +11,7 @@ whose accepted input window is unevidenced.
 ## Context
 
 Raised by the pass-5 implementation review of
-`munera/open/259-add-gpt-6-astra-model/`.
+task 259 (add-gpt-6-astra-model).
 
 `structured-output/with-openai-codex-transport`
 (`components/ai/src/psi/ai/structured_output.clj:83-95`) is the single owner of
@@ -31,7 +31,7 @@ model's value).
 
 Consequence for `gpt-6-astra`: the entry stores `922000`, the max-input figure
 from the **Chat Completions** docs page
-(`munera/open/259-add-gpt-6-astra-model/design.md`, Authoritative facts), while
+(task 259 `design.md`, Authoritative facts), while
 under OpenAI OAuth it executes against
 `https://chatgpt.com/backend-api/codex/responses`. Task 259's live evidence
 proved only that the backend *accepts the id* — it recorded nothing about that

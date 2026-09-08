@@ -25,7 +25,7 @@
   ;; enumerated below. The list is a hardcoded literal, so this proves nothing
   ;; about ids added to the production `openai-oauth-codex-model-ids` set
   ;; without also being added here; deriving it from that set is tracked by
-  ;; munera/open/261-derive-codex-model-id-test-coverage/. The picker derives
+  ;; Munera task 261 (derive-codex-model-id-test-coverage). The picker derives
   ;; unconditionally from the shared catalog join point, so this also guards
   ;; against a future picker filter dropping the enumerated ids.
   (let [offered (capture-model-picker-items)]
@@ -36,8 +36,8 @@
 (deftest model-selection-accepts-enumerated-openai-codex-models-under-oauth-test
   ;; Surface-level *accept*-path coverage: driving each of the enumerated
   ;; OAuth/Codex ids below (a hardcoded literal, not the production
-  ;; `openai-oauth-codex-model-ids` set — see
-  ;; munera/open/261-derive-codex-model-id-test-coverage/) through
+  ;; `openai-oauth-codex-model-ids` set — see Munera task 261,
+  ;; derive-codex-model-id-test-coverage) through
   ;; the picker-backed selection accept boundary (`handle-model-selection!` +
   ;; `resolve-model`) under an OpenAI OAuth context
   ;; must resolve as *supported* (codex) and persist the selection with a
