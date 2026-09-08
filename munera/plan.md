@@ -5,7 +5,6 @@
 Not yet started:
 
 - `munera/open/260-workflow-review-prompt-contract-baseline/` — repair the drift between the simplified review follow-up prompts (`7fa6522b0`) and the contract tests still pinning their deleted wording; restores a green `bb test`. Blocks full-suite validation for every other task. Design-only.
-- `munera/open/259-add-gpt-6-astra-model/` — add OpenAI `gpt-6-astra` as a built-in selectable model. Implemented and reviewed; full-suite item accepted against task 260's pre-existing baseline failure.
 - `munera/open/261-derive-codex-model-id-test-coverage/` — derive the five hardcoded OAuth/Codex model-id test lists from the production set in `model_registry.clj` so new ids cannot silently miss coverage. Design-only; deferred from 259.
 - `munera/open/262-full-suite-assertion-count-variance/` — attribute the ~709-assertion swing `bb test` reports across runs on an unchanged tree. Design-only; deferred from 259.
 - `munera/open/263-catalog-context-window-semantics/` — give `:context-window` one documented meaning across the catalog; it currently holds three conventions (`400000` totals, the `272000` pricing tier, `922000` max input) read by five disagreeing consumers (compaction gate, footer, model-query criterion, telemetry headroom, published `:psi.agent-session/context-window` EQL attribute). Must reconcile with 265's transport dimension. Design-only; deferred from 259.
