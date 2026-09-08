@@ -57,20 +57,28 @@ test, and documentation patterns.
 
 - `:context-window` is set to psi's *input* budget: the entry carries the
   922,000 max-input figure, not the 1,050,000 advertised total. The risk is
-  substituting that total, which would gate compaction ~12% past the point the
-  API stops accepting input. The exact-map test must pin
-  `:context-window 922000` and `:max-tokens 128000` separately. Note the key has
-  five consumers that read it differently (compaction gate and footer: input
+  substituting that total. The live auto-compaction gate is a **fixed-reserve**
+  rule — `psi.agent-session.statechart/threshold-reached?` (`statechart.clj:60-68`)
+  and `…dispatch-handlers.statechart-actions/threshold-auto-compact?`
+  (`statechart_actions.clj:37-45`) both fire when
+  `context-tokens > context-window - auto-compaction-reserve-tokens` (default
+  `16384`) — so `922000` gates at `905616`, just inside the API's input limit,
+  while `1050000` gates at `1033616` and never fires before the request is
+  refused. (`psi.session-state.model/above-compaction-threshold?` is *not* the
+  gate: it has no production callers; `context-fraction-used` feeds the displayed
+  fraction only.) The exact-map test must pin `:context-window 922000` and
+  `:max-tokens 128000` separately. Note the key has five consumers that read it
+  differently (auto-compaction gate: total minus a fixed reserve; footer: input
   budget; telemetry request-shape headroom: total; model-selection: a selectable
   comparable; the published `:psi.agent-session/context-window` EQL attribute,
   which the system prompt advertises to the agent: an interface figure read by
   RPC/emacs clients and by the agent's own self-introspection) — the value is
-  chosen against the compaction gate because it is the only consumer that
+  chosen against the auto-compaction gate because it is the only consumer that
   changes runtime behaviour; see design.md's
   "`:context-window` semantics (resolved)". Nearby entries are not precedent:
-  the catalog holds two other conventions (totals at `400000`, a flat-pricing
-  tier at `272000`), tracked by
-  `munera/open/263-catalog-context-window-semantics/`.
+  the catalog holds three other conventions (totals at `400000`, a flat-pricing
+  tier at `272000`, a `1000000` round window on `gpt-5.5`/`gpt-5.6` and five
+  Anthropic entries), tracked by task 263 (catalog-context-window-semantics).
 - OAuth routing and structured-output capability are independent mechanisms;
   testing only the resolved transport could miss capability drift. Assert both
   catalog and OAuth-resolved effective capabilities.

@@ -439,20 +439,26 @@
       (is (= true (:supports-images model)))
       (is (= true (:supports-text model)))
       ;; Input budget, not the 1,050,000 total advertised window. psi has five
-      ;; :context-window consumers and they disagree: the compaction gate
-      ;; (psi.session-state.model/context-fraction-used over history/usage
-      ;; tokens) and the footer gauge read an input budget; request-shape
-      ;; headroom (psi.agent-session.resolvers.telemetry) subtracts
-      ;; :max-tokens from it, i.e. reads a total; psi.ai.model-selection
-      ;; publishes it as a selectable :criterion magnitude; and the raw value
-      ;; is published as the EQL attribute :psi.agent-session/context-window,
-      ;; which the system prompt advertises to the agent itself. The value is
-      ;; pinned against the compaction gate because it is the only consumer
-      ;; that changes runtime behaviour: the model accepts at most 922,000
-      ;; input tokens, so the total would gate compaction ~12% past the real
-      ;; input limit. See Munera task 259 (add-gpt-6-astra-model), design.md
-      ;; ":context-window semantics (resolved)", and the catalog-wide
-      ;; normalization task 263 (catalog-context-window-semantics).
+      ;; :context-window consumers and they disagree: the auto-compaction gate
+      ;; (psi.agent-session.statechart/threshold-reached? and
+      ;; ...statechart-actions/threshold-auto-compact?) fires when
+      ;; context-tokens exceed window minus a fixed
+      ;; :auto-compaction-reserve-tokens (default 16384); the footer gauge
+      ;; reads an input budget; request-shape headroom
+      ;; (psi.agent-session.resolvers.telemetry) subtracts :max-tokens from it,
+      ;; i.e. reads a total; psi.ai.model-selection publishes it as a
+      ;; selectable :criterion magnitude; and the raw value is published as the
+      ;; EQL attribute :psi.agent-session/context-window, which the system
+      ;; prompt advertises to the agent itself. The value is pinned against the
+      ;; auto-compaction gate because it is the only consumer that changes
+      ;; runtime behaviour: 922000 gates at 905616, inside the model's 922,000
+      ;; max input, whereas the 1,050,000 total gates at 1033616 and would
+      ;; never fire before the API refuses the request. Note
+      ;; psi.session-state.model/above-compaction-threshold? is NOT the gate --
+      ;; it has no production callers. See Munera task 259
+      ;; (add-gpt-6-astra-model), design.md ":context-window semantics
+      ;; (resolved)", and the catalog-wide normalization task 263
+      ;; (catalog-context-window-semantics).
       (is (= 922000 (:context-window model)))
       (is (= 128000 (:max-tokens model)))
       (is (= 10.0 (:input-cost model)))

@@ -51,7 +51,7 @@ The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
 | `:supports-reasoning` | `true`                       | docs: reasoning token support |
 | `:supports-images`    | `true`                       | docs: image input modality |
 | `:supports-text`      | `true`                       | docs: text in/out |
-| `:context-window`     | `922000`                     | docs: max input tokens. The key has five consumers that disagree on its meaning (compaction gate, footer gauge, model-query criterion, telemetry headroom, and the published `:psi.agent-session/context-window` EQL attribute the system prompt advertises to the agent); the value is chosen against the only *operational* one — `psi.session-state.model/context-fraction-used` divides history/usage tokens by it, gating auto-compaction (`above-compaction-threshold?`) — so it must be the largest input the model accepts, not the 1,050,000 total (= 922000 input + 128000 output). See the context-window note below. |
+| `:context-window`     | `922000`                     | docs: max input tokens. The key has five consumers that disagree on its meaning (auto-compaction gate, footer gauge, model-query criterion, telemetry headroom, and the published `:psi.agent-session/context-window` EQL attribute the system prompt advertises to the agent); the value is chosen against the only *operational* one — the statechart auto-compaction gate fires when `context-tokens > context-window - auto-compaction-reserve-tokens` (default `16384`) — so it must be the largest input the model accepts, not the 1,050,000 total (= 922000 input + 128000 output), which would put the cutoff at `1033616` and stop the gate ever firing. See the context-window note below. |
 | `:max-tokens`         | `128000`                     | docs: max output tokens |
 | `:input-cost`         | `10.0`                       | $10 / 1M input |
 | `:output-cost`        | `50.0`                       | $50 / 1M output |
@@ -63,13 +63,30 @@ The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
 `:context-window` has **five** consumers in psi, and they do not agree on what
 the key means. The value is chosen against the operational one.
 
-1. **Compaction denominator (operational).** `psi.agent-session.turn.handlers`
-   records `{tokens, window}` from the resolved model, `context-fraction-used`
-   (`components/session-state/src/psi/session_state/model.clj:329-336`) divides
-   the conversation/history token estimate
-   (`psi.agent-session.compaction/estimate-context-tokens`) by it, and
-   `above-compaction-threshold?` gates auto-compaction on that fraction. Reads
-   it as an **input budget**.
+1. **Auto-compaction gate (operational).** `psi.agent-session.turn.handlers`
+   records `{tokens, window}` from the resolved model. The gate itself is a
+   *fixed-reserve* rule, duplicated in two places:
+   `psi.agent-session.statechart/threshold-reached?`
+   (`components/agent-session/src/psi/agent_session/statechart.clj:60-68`, used
+   at `:88`) and
+   `psi.agent-session.dispatch-handlers.statechart-actions/threshold-auto-compact?`
+   (`components/agent-session/src/psi/agent_session/dispatch_handlers/statechart_actions.clj:37-45`,
+   used at `:61`). Both compute
+   `cutoff = context-window - auto-compaction-reserve-tokens` (default `16384`,
+   `components/session-state/src/psi/session_state/model.clj:243`) and fire when
+   `context-tokens > cutoff`. Structurally this reads the key as a **total minus
+   a fixed reserve**, i.e. consumer 4's shape — not as the denominator of a
+   fraction.
+
+   Two functions that *look* like this gate are not it, and earlier revisions of
+   this section named them wrongly:
+   `psi.session-state.model/above-compaction-threshold?` (`model.clj:336-340`)
+   has **no production callers** (`rg above-compaction` finds only its own
+   definition and four test assertions in `session_state/model_test.clj:155-165`
+   and `agent_session/session_test.clj:100-110`), and `context-fraction-used`
+   (`model.clj:329-336`) is live but feeds the *displayed* fraction
+   (`resolvers/session.clj:330` → `:psi.agent-session/context-fraction`;
+   `agent_session/introspection.clj:49`), so it belongs with consumers 2/5.
 2. **Footer gauge (user-visible).** `psi.app-runtime.footer/footer-context-text`
    (`components/app-runtime/src/psi/app_runtime/footer.clj:81-87`) renders the
    raw value as the displayed window (`N%/922K`) — not only as a denominator.
@@ -101,13 +118,23 @@ the key means. The value is chosen against the operational one.
    reason about remaining context using a value that means max-input for Astra
    and a pricing tier for `luna`.
 
-Re-affirmed against this corrected premise: **`922000`** (maximum input).
-Consumer 1 is the only one that changes runtime behaviour, and it is a safety
-gate — the advertised total (`1050000`) would gate auto-compaction ~12% past the
-point the API stops accepting input. Consumer 4's total reading disagrees, but
+Re-affirmed against this corrected premise: **`922000`** (maximum input) — and
+the case is *stronger* under the real fixed-reserve rule than under the fraction
+rule the decision was originally justified against. Consumer 1 is still the only
+consumer that changes runtime behaviour, and it is still a safety gate: with
+`922000` it fires at `922000 - 16384 = 905616`, inside the model's 922,000-token
+input limit, but with only a 16,384-token margin — a fixed reserve absorbs no
+overstatement at all. The rejected `1050000` puts the cutoff at `1033616`, above
+the largest input the API accepts, so auto-compaction would **never** fire before
+the request is refused. A 0.8-fraction rule would have masked exactly that
+(`1050000 × 0.8 = 840000` is still inside the real limit), so correcting the
+mechanism strengthens the value rather than unsettling it.
+
+Consumer 4's reading disagrees in degree, not direction: it subtracts
+`:max-tokens` as well as the estimate, so against a max-input window it
+*under*-reports headroom by 128000 — conservative in the safe direction — and
 `headroom-tokens` is introspection-only (nothing gates on it; grep confirms only
-EQL/telemetry tests read it), and the disagreement makes it *under*-report
-headroom by 128000 — conservative in the safe direction. Consumer 2 then
+EQL/telemetry tests read it). Consumer 2 then
 displays the same budget the gate uses, which is the coherent pairing, and
 consumer 5 publishes that same budget to every EQL client and to the agent, so
 the interface figure and the gate agree for this entry. What consumer 5 adds is
@@ -116,15 +143,28 @@ catalog-wide normalization in 263 changes a number that external clients and the
 agent's own reasoning already read.
 
 Consumer 3 is a genuine, unresolved cost of this choice, recorded rather than
-hidden: the catalog compares three incommensurable conventions as if they were
-one magnitude (`400000` totals, the `272000` pricing tier, Astra's `922000` max
-input). A query asking `:at-least 1000000` therefore eliminates a model OpenAI
-advertises at 1.05M, and `:at-least 900000` admits Astra alone. No authored
-workflow in this repo currently queries `:context-window` by magnitude (the only
-exercise is a deliberately-unsatisfiable `999999999` no-winner test), so nothing
-regresses today. The fix is catalog-wide normalization, not a different value
-for one entry, and belongs to
-`munera/open/263-catalog-context-window-semantics/`.
+hidden: the catalog compares **four** incommensurable conventions as if they
+were one magnitude — `400000` totals, the `272000` pricing tier, a `1000000`
+round-number window, and Astra's `922000` max input.
+
+The `1000000` group is the largest in the catalog, so Astra is *not* the
+widest-context entry: `:gpt-5.5` and `:gpt-5.6` (`models.clj:370,386`) plus five
+Anthropic entries — `claude-opus-4-7`, `claude-opus-4-8`, `claude-opus-5`,
+`claude-fable-5`, `claude-sonnet-5`
+(`models/anthropic_catalog.clj:161,179,197,215,233`). A query asking
+`:at-least 1000000` therefore admits those seven and eliminates **only** Astra —
+the one model here whose provider advertises 1.05M — and `:at-least 900000`
+admits Astra *plus* those seven, not Astra alone. (An earlier revision of this
+section asserted the opposite on both halves; it was wrong.)
+
+Sharper still, the drift is *intra-family*: `gpt-5.5` (`1000000`) and
+`gpt-5.6-sol`/`terra`/`luna` (`272000`) are all OpenAI codex-routed ids in the
+same `openai-oauth-codex-model-ids` set (`model_registry.clj:180`), yet differ by
+3.7x under one label. No authored workflow in this repo currently queries
+`:context-window` by magnitude (the only exercise is a deliberately-unsatisfiable
+`999999999` no-winner test), so nothing regresses today. The fix is catalog-wide
+normalization of all four conventions, not a different value for one entry, and
+belongs to task 263 (catalog-context-window-semantics).
 
 One assumption inside the `922000` choice is *not* evidenced and is recorded as
 such: the figure comes from the Chat Completions docs page, while under OAuth

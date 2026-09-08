@@ -16,15 +16,28 @@ Five consumption shapes, which do **not** agree on the key's meaning. (Earlier
 revisions of this section claimed first a single shape, then four; both were
 wrong, and the normalization chosen by this task must account for all five.)
 
-1. **Compaction gate — input budget. Operational.**
+1. **Auto-compaction gate — total minus a fixed reserve. Operational.**
    `psi.agent-session.turn.handlers` (~246-247) records `{tokens, window}` from
-   the resolved model's `:context-window`;
-   `psi.session-state.model/context-fraction-used`
-   (`components/session-state/src/psi/session_state/model.clj:329-336`) divides
-   the conversation/history token estimate
-   (`psi.agent-session.compaction/estimate-context-tokens`) by it; and
-   `above-compaction-threshold?` (same file, 337-340) gates auto-compaction on
-   that fraction.
+   the resolved model's `:context-window`. The gate is a *fixed-reserve* rule,
+   duplicated in `psi.agent-session.statechart/threshold-reached?`
+   (`components/agent-session/src/psi/agent_session/statechart.clj:60-68`, used
+   at `:88`) and
+   `psi.agent-session.dispatch-handlers.statechart-actions/threshold-auto-compact?`
+   (`.../dispatch_handlers/statechart_actions.clj:37-45`, used at `:61`): both
+   compute `cutoff = context-window - auto-compaction-reserve-tokens` (default
+   `16384`, `components/session-state/src/psi/session_state/model.clj:243`) and
+   fire when `context-tokens > cutoff`.
+
+   ⚠ An earlier revision of this section named
+   `psi.session-state.model/context-fraction-used` →
+   `above-compaction-threshold?` (`model.clj:329-340`) as the gate. That is
+   false: `above-compaction-threshold?` has **no production callers**
+   (`rg above-compaction` finds only its definition and four test assertions),
+   and `context-fraction-used` feeds the *displayed* fraction
+   (`resolvers/session.clj:330` → `:psi.agent-session/context-fraction`,
+   `introspection.clj:49`), i.e. it belongs with consumers 2/5. The distinction
+   matters to this task's chosen convention: a fixed reserve is a **total-shaped**
+   reading, and it is unforgiving — see Consequences.
 2. **Footer gauge — input budget. User-visible.**
    `psi.app-runtime.footer/footer-context-text`
    (`components/app-runtime/src/psi/app_runtime/footer.clj:81-87`) renders the
@@ -59,32 +72,53 @@ wrong, and the normalization chosen by this task must account for all five.)
    agent's own self-introspection read it directly, so normalization is a
    change to a published interface, not to an internal number.
 
-So the operational and user-visible consumers read an **input budget**, one
-diagnostic consumer reads a **total**, one treats the value as a cross-model
-comparable, and one publishes it as an interface attribute that the agent itself
-is told to reason with. A pricing boundary is not a consumption shape at all —
-yet `272000` was chosen as one (see below), which is why the drift exists.
+So the operational consumer reads a **total minus a fixed reserve**, one
+diagnostic consumer reads a **total**, the user-visible consumer reads an
+**input budget**, one treats the value as a cross-model comparable, and one
+publishes it as an interface attribute that the agent itself is told to reason
+with. A pricing boundary is not a consumption shape at all — yet `272000` was
+chosen as one (see below), which is why the drift exists.
 
-Conventions actually present in `components/ai/src/psi/ai/models.clj`:
+Conventions actually present in the catalog — **four**, not three (an earlier
+revision of this section counted three, omitting `1000000`):
 
 | Entries | Value | Convention |
 | --- | --- | --- |
 | `:gpt-5`, `:gpt-5.1`, `:gpt-5.2` (and others at `400000`) | `400000` | total advertised window (272000 input + 128000 output) |
 | `:gpt-5.6-sol`/`terra`/`luna` and the codex group | `272000` | flat-pricing tier boundary, chosen by `munera/closed/246-add-codex-gpt-5-6-variants-sol-terra-luna/design.md`; their real window is 1.05M |
+| `:gpt-5.5`, `:gpt-5.6` (`models.clj:370,386`); `claude-opus-4-7`, `claude-opus-4-8`, `claude-opus-5`, `claude-fable-5`, `claude-sonnet-5` (`models/anthropic_catalog.clj:161,179,197,215,233`) | `1000000` | round-number advertised window; the largest value in the catalog |
 | `:gpt-6-astra` | `922000` | max input tokens (set by task 259 to match the consumer semantics) |
 
-Consequences of the drift: entries storing a total gate compaction *later* than
-the model's real input limit (risking an API-side context error before psi
-compacts); entries storing a pricing tier gate compaction far earlier than
-necessary (wasting usable context); the footer shows users three different kinds
-of number under one label; and declarative model queries
-(`{:criterion :context-window :at-least N}`) rank models against incommensurable
-figures — e.g. `:at-least 1000000` eliminates `gpt-6-astra` and the
-`sol`/`terra`/`luna` group, all of which OpenAI advertises at 1.05M. And because
-the value is published as `:psi.agent-session/context-window` and advertised to
-the agent in the system prompt, the agent reasons about its own remaining
-context using a figure that means max-input for one model and a pricing tier for
-the next; any normalization changes that attribute for RPC/emacs clients too.
+The `1000000` row exposes an **intra-family** contradiction the three-convention
+count hid: `gpt-5.5` (`1000000`) and `gpt-5.6-sol`/`terra`/`luna` (`272000`) are
+all OpenAI codex-routed ids in the same `openai-oauth-codex-model-ids` set
+(`model_registry.clj:180`), yet differ by 3.7x under one label.
+
+Consequences of the drift, computed against the *real* fixed-reserve gate
+(`cutoff = window - 16384`), which is far less forgiving than the fraction rule
+this section previously assumed:
+
+- Entries storing a **total** gate compaction past the model's real input limit,
+  and with a fixed reserve they may never gate at all. This is a live defect, not
+  a theoretical one: every `400000` entry cuts over at `383616`, i.e. 111,616
+  tokens *beyond* those models' 272,000 max input — the API refuses the request
+  before psi ever compacts. A 0.8-fraction rule would have gated them at
+  `320000` and masked the problem. This task must therefore treat the gate
+  correction as in-scope alongside the value normalization.
+- Entries storing a **pricing tier** gate compaction far earlier than necessary,
+  wasting usable context.
+- The footer shows users four different kinds of number under one label.
+- Declarative model queries (`{:criterion :context-window :at-least N}`) rank
+  models against incommensurable figures — e.g. `:at-least 1000000` admits the
+  seven `1000000` entries and eliminates `gpt-6-astra` (advertised at 1.05M) and
+  the `sol`/`terra`/`luna` group (also 1.05M), so provider-equivalent models fall
+  on opposite sides of the same threshold.
+
+- And because the value is published as `:psi.agent-session/context-window` and
+  advertised to the agent in the system prompt, the agent reasons about its own
+  remaining context using a figure that means max-input for one model and a
+  pricing tier for the next; any normalization changes that attribute for
+  RPC/emacs clients too.
 
 ## Scope (proposed)
 
@@ -98,6 +132,13 @@ the next; any normalization changes that attribute for RPC/emacs clients too.
   encoded in `:context-window`. If yes, that is a separate task, not this one.
 - Update the affected pinning tests in
   `components/ai/test/psi/ai/model_registry_test.clj` together with each entry.
+- Correct the auto-compaction gate against the chosen definition. The rule is
+  duplicated verbatim in `statechart.clj:60-68` and
+  `statechart_actions.clj:37-45`, and its fixed `16384` reserve is only safe if
+  the window is a max-input figure; under a max-input convention the two copies
+  should be reconciled (one predicate) and re-checked against every corrected
+  entry — today the `400000` entries gate at `383616`, past their 272,000 input
+  limit.
 - Correct the consumers that contradict the chosen definition. If the definition
   is max input, `compute-request-shape`'s
   `headroom = context-window - est-tokens - max-output-tokens`
@@ -132,7 +173,10 @@ writes must state whether the key belongs to the model or to the
 - Establishing the codex backend's accepted input window — that is
   `munera/open/265-transport-aware-context-window/`.
 - Modelling tiered pricing itself.
-- Changing compaction thresholds or the compaction algorithm.
+- Changing the compaction algorithm itself, or re-tuning the
+  `:auto-compaction-reserve-tokens` default. (Reconciling the two duplicated
+  gate predicates and re-checking the cutoff against normalized windows *is* in
+  scope — see above; choosing a different reserve policy is not.)
 
 ## Acceptance criteria
 
