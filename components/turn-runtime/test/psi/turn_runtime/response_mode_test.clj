@@ -1,7 +1,7 @@
 (ns psi.turn-runtime.response-mode-test
   (:require
    [clojure.test :refer [deftest is testing]]
-   [psi.ai.core]
+   [psi.ai.core :as ai]
    [psi.agent-session.extensions :as ext]
    [psi.ai.models :as models]
    [psi.ai.structured-output :as structured-output]
@@ -272,14 +272,23 @@
   ;; :runtime/unsupported? marker, is not error-shaped at preflight, and reaches
   ;; provider dispatch on the codex transport.
   ;;
-  ;; Dispatch is asserted on :execution-result/model, not on a capture atom:
-  ;; execute-prepared-request! carries the same :ai-model it hands to
-  ;; execute-live-turn! into the returned result (core.clj attempt-data ->
-  ;; execution-result), so this is a state assertion on the value dispatch
-  ;; received. :id alone would not discriminate — with-openai-codex-transport
-  ;; rewrites :api/:base-url and leaves :id byte-identical to the plain
-  ;; :openai-completions catalog entry — so the transport keys are what prove
-  ;; the codex-resolved model reached dispatch.
+  ;; Dispatch is observed *downstream* of dispatch, through the provider-registry
+  ;; seam, not on :execution-result/model and not on a capture atom. Both of
+  ;; those are unfalsifiable here: execute-prepared-request! binds ai-model from
+  ;; (:prepared-request/model prepared-request) (core.clj:499-501) and
+  ;; execution-result copies that same binding to :execution-result/model
+  ;; (core.clj:383) — never anything execute-provider-attempt! did on the way to
+  ;; the provider — so asserting on it only restates the :prepared-request/model
+  ;; assertions above. The echo provider is registered under the *transport* keys
+  ;; (:api), which is how psi.ai.core/resolve-provider keys a model whose
+  ;; :provider is absent from the registry, and it echoes the model it is handed
+  ;; into the stream, so the assistant message is a state assertion on what the
+  ;; provider boundary actually received. Both transports are registered so a
+  ;; regression to the unresolved :openai-completions catalog entry fails with a
+  ;; content diff rather than an "Unknown provider" throw. :id alone would not
+  ;; discriminate — with-openai-codex-transport rewrites :api/:base-url and
+  ;; leaves :id byte-identical — so the transport keys are what prove the
+  ;; codex-resolved model reached the provider.
   (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
     (let [[ctx session-id] (create-session-context {:persist? false
                                                     :oauth-ctx (test-support/oauth-openai-ctx)})
@@ -288,20 +297,19 @@
                           {:model {:provider "openai" :id id}}))
           prepared (prepared-request ctx session-id "turn-variant-preflight"
                                      {:resolve-runtime-model? true})
-          result (with-redefs [psi.turn-runtime.core/execute-live-turn!
-                               (fn [_ai-ctx _ctx _session-id {:keys [turn-id ai-model]}]
-                                 {:turn-id turn-id
-                                  :model ai-model
-                                  :ai-options {}
-                                  :turn-ctx nil
-                                  :assistant-message {:role "assistant"
-                                                      :content [{:type :text :text "streamed"}]
-                                                      :stop-reason :stop
-                                                      :timestamp (java.time.Instant/now)}
-                                  :logprobs nil})]
-                   (turn-runtime/execute-prepared-request!
-                    {:provider-registry (atom {})}
-                    ctx session-id prepared nil))]
+          echo-provider {:name :echo-transport-provider
+                         :stream (fn [_conversation model _options consume-fn]
+                                   (consume-fn {:type :start})
+                                   (consume-fn {:type :text-delta
+                                                :content-index 0
+                                                :delta (str (:id model) "|"
+                                                            (name (:api model)) "|"
+                                                            (:base-url model))})
+                                   (consume-fn {:type :done :reason :stop}))}
+          result (turn-runtime/execute-prepared-request!
+                  (ai/create-context {:providers {:openai-codex-responses echo-provider
+                                                  :openai-completions echo-provider}})
+                  ctx session-id prepared nil)]
       ;; Preflight resolved the variant to the codex transport, verbatim id, and
       ;; did NOT mark it runtime-unsupported (contrast bare gpt-5.6).
       (is (= :openai (:provider (:prepared-request/model prepared))) (str id " provider"))
@@ -318,13 +326,13 @@
       (is (nil? (:execution-result/runtime-unsupported-reason result))
           (str id " no unsupported reason"))
       (is (= :stop (:execution-result/stop-reason result)) (str id " reached provider"))
-      ;; Provider dispatch received the codex-resolved model, transport included.
-      (is (= id (:id (:execution-result/model result)))
-          (str id " provider dispatch received verbatim id"))
-      (is (= :openai-codex-responses (:api (:execution-result/model result)))
-          (str id " provider dispatch received codex api"))
-      (is (= "https://chatgpt.com/backend-api" (:base-url (:execution-result/model result)))
-          (str id " provider dispatch received codex base-url")))))
+      ;; Observed downstream of dispatch: the provider that ran is the one
+      ;; registered under the codex transport, and the model it was handed
+      ;; carries the verbatim id and codex :api/:base-url.
+      (is (= [{:type :text
+               :text (str id "|openai-codex-responses|https://chatgpt.com/backend-api")}]
+             (get-in result [:execution-result/assistant-message :content]))
+          (str id " provider received codex-resolved model")))))
 
 (deftest execute-prepared-request-unsupported-structured-output-preflights-before-provider-test
   (testing "fallback-forbidden unsupported strategy fails before streaming provider request"

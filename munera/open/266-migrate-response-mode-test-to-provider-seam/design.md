@@ -31,14 +31,17 @@ task 244 tracks for `session/query-in`.
 
 ### Sites
 
-`rg with-redefs` reports **16** redefinition sites in the namespace. Counted
-from source (the 259 pass-16 item's breakdown of 12/2/2 was wrong; the total
-of 16 was right):
+`rg with-redefs` reports **15** redefinition sites in the namespace:
 
-- **11** × `psi.turn-runtime.core/execute-live-turn!` — lines 200, 283, 333,
-  387, 412, 450, 487, 521, 565, 613, 733
-- **3** × `psi.ai.core/execute-response-in` — lines 71, 162, 366
-- **2** × `psi.turn-runtime.core/do-stream!` — lines 653, 695
+- **10** × `psi.turn-runtime.core/execute-live-turn!`
+- **3** × `psi.ai.core/execute-response-in`
+- **2** × `psi.turn-runtime.core/do-stream!`
+
+Was 16 when this task was filed (11/3/2 — the 259 pass-16 item's breakdown of
+12/2/2 was wrong, though its total of 16 was right). One `execute-live-turn!`
+site is already gone: task 259's pass-20 follow-up migrated the astra/variant
+test onto this seam. Line numbers are deliberately not recorded — they moved
+once already and will move again as sites migrate.
 
 ### The seam is available, not hypothetical
 
@@ -47,13 +50,16 @@ of 16 was right):
   whose comment states the intent verbatim: "via a nullable provider seam
   rather than redefining the AI execution function". It injects
   `{:provider-registry (atom {:local {:execute (fn [_conv _model _opts] …)}})}`.
-- The astra test **already threads the seam** — it passes
-  `{:provider-registry (atom {})}` as `ai-ctx` — and then redefines around it.
-  Populating that atom is the whole migration for the streaming sites.
+- The astra test is **already migrated** (259 pass-20): it threaded the seam as
+  `{:provider-registry (atom {})}` and redefined around it; populating that atom
+  with a stub keyed by transport was the whole migration. The same move applies
+  to the remaining streaming sites.
 - Resolution reaches the stub for the codex-routed models: `resolve-provider`
   (`components/ai/src/psi/ai/core.clj:166-181`) keys on `(:provider model)`
-  first, then `(:api model)` — so a stub registered under `:openai` (or
-  `:openai-codex-responses`) is selected for the codex-resolved model.
+  first, then `(:api model)`. Register under the **`:api`** keys, not
+  `:provider`: a stub registered under `:openai` is selected whatever the
+  resolved transport is, which discards the discrimination the astra assertion
+  depends on.
 - The call chain is unbroken and needs no new seam:
   `execute-live-turn!` (`core.clj:195`) → `do-stream!` (`core.clj:29`) →
   `stream/do-stream!` (`stream.clj:15-20`) → `ai/stream-response-in`
@@ -68,31 +74,62 @@ of 16 was right):
 
 ### Interaction assertion (resolved upstream — do not regress it)
 
-The `seen-model*` capture atom is **gone**. Task 259's pass-19 test review
-found the interaction assertion `(is (= id (:id @seen-model*)))` also proved
-nothing: `with-openai-codex-transport` rewrites `:api`/`:base-url` and leaves
-`:id` byte-identical to the plain `:openai-completions` catalog entry, so a
-regression to dispatching the *unresolved* model would still have passed. It
-was replaced in place with three **state** assertions on the returned
-execution result — `:id`, `:api` and `:base-url` of
-`(:execution-result/model result)` — which carries the same `:ai-model`
-`execute-live-turn!` receives (`core.clj` `attempt-data` → `execution-result`,
-`:383`). No capture atom, no new seam.
+The astra/variant test
+(`execute-prepared-request-enumerated-openai-codex-models-pass-preflight-and-reach-provider-test`)
+is **already migrated**, by task 259's pass-20 follow-up: it has no
+`with-redefs` and no capture atom, and its `ai-ctx` is
+`(ai/create-context {:providers {:openai-codex-responses echo :openai-completions echo}})`.
+It is the worked example for the remaining 15 sites.
 
-Consequence for this migration: a stub that echoes only the **id** into a
-`:text-delta` would reproduce the weakness that fix removed. The migrated stub
-must expose the resolved model's **transport** (`:api`, `:base-url`) — e.g.
-echo them alongside the id, or assert on `:execution-result/model`, which
-survives the migration unchanged because it is populated by
-`execute-prepared-request!` rather than by the redefined function.
+Two superseded framings, both recorded because this design previously carried
+them:
+
+1. `(is (= id (:id @seen-model*)))` — the original interaction assertion —
+   proved nothing: `with-openai-codex-transport` rewrites `:api`/`:base-url`
+   and leaves `:id` byte-identical to the plain `:openai-completions` catalog
+   entry, so a regression to dispatching the *unresolved* model passed.
+2. **`:execution-result/model` is not a dispatch observation, and this design's
+   earlier claim that it is — "carries the same `:ai-model`
+   `execute-live-turn!` receives" — was false.**
+   `execute-prepared-request!` binds `ai-model` from
+   `(:prepared-request/model prepared-request)` (`core.clj:499-501`) into
+   `attempt-data`, and `execution-result` sets `:execution-result/model` from
+   that same outer binding (`core.clj:383`) — never from anything
+   `execute-provider-attempt!` (`:333-372`) did with the model on the way to
+   the provider. Asserting on it only restates the `:prepared-request/model`
+   assertions made earlier in the same deftest. Disproved by probe, not by
+   argument: rebinding `ai-model` to the unresolved
+   `:openai-completions`/`https://api.openai.com/v1` transport immediately
+   before dispatch left the suite green at 152/18.
+
+Consequence for this migration, revised:
+
+- A stub that echoes only the **id** into a `:text-delta` reproduces weakness
+  (1). The stub must expose the resolved model's **transport** (`:api`,
+  `:base-url`).
+- Asserting on `:execution-result/model` is **not** an acceptable substitute —
+  it is weakness (2), and offering it as one would let this migration land with
+  a zero-strength dispatch assertion while satisfying its own acceptance
+  criteria.
+- The observation must be taken **downstream of dispatch**. The shipped pattern:
+  register the stub under the transport keys (`:api`), which is how
+  `resolve-provider` keys a model whose `:provider` is absent from the registry,
+  and echo `(:id model)`/`(:api model)`/`(:base-url model)` into a
+  `:text-delta`, then assert on the resulting assistant-message content.
+  Register **both** the codex and the plain transport so a regression fails with
+  a content diff rather than an "Unknown provider" throw.
+- Verification bar for each migrated dispatch assertion: inject the transport
+  regression and confirm the test fails. For the astra test it fails 4
+  assertions where the pre-migration version failed 0.
 
 ## Constraints
 
 - Behaviour-preserving: every migrated test keeps its current assertions
   (preflight resolution, no `:runtime/unsupported?` marker, non-error shape,
-  `:stop` stop-reason, and — for the astra/variant test — that provider
-  dispatch received the codex-resolved model: verbatim id **and** codex
-  `:api`/`:base-url`).
+  `:stop` stop-reason). The astra/variant test is the reference: it already
+  proves the provider received the codex-resolved model — verbatim id **and**
+  codex `:api`/`:base-url` — by echoing them downstream of dispatch, and that
+  strength must not be traded back for an upstream restatement.
 - No shims/adapters: use the existing per-ctx `:provider-registry` injection
   point; do not introduce a compatibility layer.
 - No catalog value, production code, or documentation change. This is a test
@@ -128,6 +165,10 @@ survives the migration unchanged because it is populated by
   `gpt-6-astra`) is codex-resolved verbatim, passes preflight, and reaches
   provider dispatch **on the codex transport** (`:api
   :openai-codex-responses`, `:base-url https://chatgpt.com/backend-api`); an
-  id-only dispatch assertion is a regression, not parity.
+  id-only dispatch assertion, or one taken upstream of dispatch
+  (`:execution-result/model`), is a regression, not parity.
+- Every dispatch assertion introduced by this task is verified by probe:
+  injecting a transport regression before dispatch makes it fail. An assertion
+  that survives the probe is not coverage.
 - `bb test --focus psi.turn-runtime.response-mode-test` green; `clj-kondo` and
   `bb fmt:check` clean.
