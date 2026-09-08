@@ -438,7 +438,7 @@
       (is (= true (:supports-reasoning model)))
       (is (= true (:supports-images model)))
       (is (= true (:supports-text model)))
-      ;; Input budget, not the 1,050,000 total advertised window. psi has five
+      ;; Input budget, not the 1,050,000 total advertised window. psi has six
       ;; :context-window consumers and they disagree: the auto-compaction gate
       ;; (psi.agent-session.statechart/threshold-reached? and
       ;; ...statechart-actions/threshold-auto-compact?) fires when
@@ -449,7 +449,12 @@
       ;; i.e. reads a total; psi.ai.model-selection publishes it as a
       ;; selectable :criterion magnitude; and the raw value is published as the
       ;; EQL attribute :psi.agent-session/context-window, which the system
-      ;; prompt advertises to the agent itself. The value is pinned against the
+      ;; prompt advertises to the agent itself; and the raw value is also put
+      ;; in the :turn-augmentation/session projection handed to untrusted
+      ;; extension turn augmenters
+      ;; (psi.agent-session.dispatch-effects, dispatch_effects.clj:414-421),
+      ;; a third-party input contract distinct from the EQL attribute. The
+      ;; value is pinned against the
       ;; auto-compaction gate because it is the only consumer that changes
       ;; runtime behaviour: 922000 gates at 905616, inside the model's 922,000
       ;; max input, whereas the 1,050,000 total gates at 1033616 and would

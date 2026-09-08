@@ -51,7 +51,7 @@ The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
 | `:supports-reasoning` | `true`                       | docs: reasoning token support |
 | `:supports-images`    | `true`                       | docs: image input modality |
 | `:supports-text`      | `true`                       | docs: text in/out |
-| `:context-window`     | `922000`                     | docs: max input tokens. The key has five consumers that disagree on its meaning (auto-compaction gate, footer gauge, model-query criterion, telemetry headroom, and the published `:psi.agent-session/context-window` EQL attribute the system prompt advertises to the agent); the value is chosen against the only *operational* one — the statechart auto-compaction gate fires when `context-tokens > context-window - auto-compaction-reserve-tokens` (default `16384`) — so it must be the largest input the model accepts, not the 1,050,000 total (= 922000 input + 128000 output), which would put the cutoff at `1033616` and stop the gate ever firing. See the context-window note below. |
+| `:context-window`     | `922000`                     | docs: max input tokens. The key has six consumers that disagree on its meaning (auto-compaction gate, footer gauge, model-query criterion, telemetry headroom, the published `:psi.agent-session/context-window` EQL attribute the system prompt advertises to the agent, and the `:turn-augmentation/session` projection handed to untrusted extension turn augmenters); the value is chosen against the only *operational* one — the statechart auto-compaction gate fires when `context-tokens > context-window - auto-compaction-reserve-tokens` (default `16384`) — so it must be the largest input the model accepts, not the 1,050,000 total (= 922000 input + 128000 output), which would put the cutoff at `1033616` and stop the gate ever firing. See the context-window note below. |
 | `:max-tokens`         | `128000`                     | docs: max output tokens |
 | `:input-cost`         | `10.0`                       | $10 / 1M input |
 | `:output-cost`        | `50.0`                       | $50 / 1M output |
@@ -60,7 +60,7 @@ The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
 
 ### `:context-window` semantics (resolved)
 
-`:context-window` has **five** consumers in psi, and they do not agree on what
+`:context-window` has **six** consumers in psi, and they do not agree on what
 the key means. The value is chosen against the operational one.
 
 1. **Auto-compaction gate (operational).** `psi.agent-session.turn.handlers`
@@ -117,6 +117,22 @@ the key means. The value is chosen against the operational one.
    agent's own self-introspection read the same attribute — and the agent may
    reason about remaining context using a value that means max-input for Astra
    and a pricing tier for `luna`.
+6. **Extension turn-augmentation projection (third-party contract).**
+   `psi.agent-session.dispatch-effects` puts the raw value into the projection
+   handed to pre-turn extension turn augmenters:
+   `:turn-augmentation/session {… :context-tokens … :context-window
+   (:context-window session-data)}`
+   (`components/agent-session/src/psi/agent_session/dispatch_effects.clj:414-421`).
+   That projection is the input contract for augmenters registered under
+   `:psi.capability/turn-augmentation` (`doc/extensions.md:255-290`; consumed by
+   `extensions/context-manager/src/extensions/context_manager.clj:42,675`, which
+   reads other keys of the same map). This is **distinct from consumer 5**: a
+   different key on a different contract, read by an audience that is untrusted
+   by design, so "the footer is only one client of the EQL attribute" does not
+   cover it. No extension reads the key today (`rg context-window extensions/`
+   is empty), which is precisely why it is easy to miss — an extension contract
+   would silently change meaning under 263's normalization, with no in-repo
+   caller to fail.
 
 Re-affirmed against this corrected premise: **`922000`** (maximum input) — and
 the case is *stronger* under the real fixed-reserve rule than under the fraction
@@ -140,7 +156,10 @@ consumer 5 publishes that same budget to every EQL client and to the agent, so
 the interface figure and the gate agree for this entry. What consumer 5 adds is
 scope, not a different value: because the attribute is published, the
 catalog-wide normalization in 263 changes a number that external clients and the
-agent's own reasoning already read.
+agent's own reasoning already read. Consumer 6 adds scope in the same direction
+and one step further out — the projection republishes that budget across an
+extension boundary, so 263 normalizes a figure third-party code may already be
+interpreting under whichever convention it happened to observe.
 
 Consumer 3 is a genuine, unresolved cost of this choice, recorded rather than
 hidden: the catalog compares **four** incommensurable conventions as if they

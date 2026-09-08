@@ -67,12 +67,15 @@ test, and documentation patterns.
   refused. (`psi.session-state.model/above-compaction-threshold?` is *not* the
   gate: it has no production callers; `context-fraction-used` feeds the displayed
   fraction only.) The exact-map test must pin `:context-window 922000` and
-  `:max-tokens 128000` separately. Note the key has five consumers that read it
+  `:max-tokens 128000` separately. Note the key has six consumers that read it
   differently (auto-compaction gate: total minus a fixed reserve; footer: input
   budget; telemetry request-shape headroom: total; model-selection: a selectable
   comparable; the published `:psi.agent-session/context-window` EQL attribute,
   which the system prompt advertises to the agent: an interface figure read by
-  RPC/emacs clients and by the agent's own self-introspection) — the value is
+  RPC/emacs clients and by the agent's own self-introspection; and the
+  `:turn-augmentation/session` projection passed to untrusted extension turn
+  augmenters (`dispatch_effects.clj:414-421`): a third-party input contract) —
+  the value is
   chosen against the auto-compaction gate because it is the only consumer that
   changes runtime behaviour; see design.md's
   "`:context-window` semantics (resolved)". Nearby entries are not precedent:

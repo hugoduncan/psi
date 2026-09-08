@@ -12,9 +12,10 @@ Raised by the pass-2 implementation review of
 task 259 (add-gpt-6-astra-model), which found the catalog holds at least
 two incompatible conventions for `:context-window`.
 
-Five consumption shapes, which do **not** agree on the key's meaning. (Earlier
-revisions of this section claimed first a single shape, then four; both were
-wrong, and the normalization chosen by this task must account for all five.)
+Six consumption shapes, which do **not** agree on the key's meaning. (Earlier
+revisions of this section claimed first a single shape, then four, then five;
+all were wrong, and the normalization chosen by this task must account for all
+six.)
 
 1. **Auto-compaction gate — total minus a fixed reserve. Operational.**
    `psi.agent-session.turn.handlers` (~246-247) records `{tokens, window}` from
@@ -71,6 +72,19 @@ wrong, and the normalization chosen by this task must account for all five.)
    Consumer 2 is only one client of this attribute: RPC/emacs clients and the
    agent's own self-introspection read it directly, so normalization is a
    change to a published interface, not to an internal number.
+6. **Extension turn-augmentation projection — third-party contract.**
+   `psi.agent-session.dispatch-effects` places the raw value in the projection
+   passed to pre-turn extension turn augmenters:
+   `:turn-augmentation/session {… :context-tokens … :context-window …}`
+   (`components/agent-session/src/psi/agent_session/dispatch_effects.clj:414-421`),
+   the documented input for augmenters registered under
+   `:psi.capability/turn-augmentation` (`doc/extensions.md:255-290`;
+   `extensions/context-manager/src/extensions/context_manager.clj:42,675`
+   consumes other keys of the same map). Distinct from consumer 5 — a different
+   key on a different contract, read by an audience that is untrusted by design.
+   No extension reads it today (`rg context-window extensions/` is empty), so
+   normalization would change an extension-facing contract's meaning with no
+   in-repo caller to fail.
 
 So the operational consumer reads a **total minus a fixed reserve**, one
 diagnostic consumer reads a **total**, the user-visible consumer reads an
@@ -119,6 +133,30 @@ this section previously assumed:
   remaining context using a figure that means max-input for one model and a
   pricing tier for the next; any normalization changes that attribute for
   RPC/emacs clients too.
+- The same figure crosses the extension boundary in
+  `:turn-augmentation/session`, so normalization silently redefines a
+  third-party contract. Nothing in this repo reads it, so no test can fail —
+  the change must be announced rather than detected.
+
+### User-authored writer surface (the definition cannot be catalog-only)
+
+`:context-window` is not written solely by this repo's catalogs: users author it
+for custom providers, and those models reach every consumer above.
+`psi.ai.user-models` carries its own closed `ModelDef` schema with
+`[:context-window {:optional true} [:maybe pos-int?]]`
+(`components/ai/src/psi/ai/user_models.clj:48`) and its own `model-defaults`
+`:context-window 128000` (`:79`), and `merge-custom-models`
+(`components/ai/src/psi/ai/model_registry.clj:32-40`) merges those entries into
+the same catalog that feeds the auto-compaction gate. The authoring
+documentation states no definition at all, and its worked examples model the
+**total** convention — `doc/custom-providers.md:327` pairs
+`:context-window 1000000` with a 384000 `:max-tokens`, and the only accuracy
+caveat present (`:379`) concerns pricing figures.
+
+Consequence for this task: a normalization scoped to the built-in catalog
+regenerates the drift through the next `models.edn`, so the acceptance criterion
+"every catalog entry matches the definition" is satisfiable while the defect
+persists.
 
 ## Scope (proposed)
 
@@ -152,6 +190,19 @@ this section previously assumed:
   so the chosen definition must be stated where the attribute is documented
   (system prompt token-usage attrs, `system_prompt.clj:51,312`) and not only in
   the catalog.
+- Extend the definition to the **user-authored writer surface**, or the drift
+  returns through custom providers: state it on `psi.ai.user-models`'s
+  `ModelDef` `:context-window` (`user_models.clj:48`), re-check its
+  `model-defaults` `128000` (`:79`) against the chosen convention, and document
+  it in `doc/custom-providers.md` — whose worked examples currently model the
+  total convention (`:178,233,327`) with no definition given. Decide there
+  whether custom models carrying an out-of-convention value are corrected,
+  validated at load, or merely documented.
+- Announce the extension-contract change: the value crosses to untrusted turn
+  augmenters via `:turn-augmentation/session`
+  (`dispatch_effects.clj:414-421`, documented at `doc/extensions.md:255-290`).
+  No in-repo consumer reads it, so this fallout cannot be caught by tests and
+  must be handled in `doc/extensions.md` and the changelog.
 
 ## Transport dimension (must be reconciled)
 
@@ -180,7 +231,16 @@ writes must state whether the key belongs to the model or to the
 
 ## Acceptance criteria
 
-- One written definition of `:context-window` exists in the source tree.
+- One written definition of `:context-window` exists in the source tree, and it
+  is reachable from every place the key is *written*: the built-in catalogs,
+  `psi.ai.user-models`'s `ModelDef`, and `doc/custom-providers.md`.
 - Every catalog entry's `:context-window` matches that definition, with the
   provider-doc figure cited per corrected entry.
+- The custom-model path is decided and recorded: `user-models`' `128000`
+  default is confirmed or corrected against the definition, and out-of-convention
+  user values are either corrected, validated at load, or explicitly documented
+  as the author's responsibility.
+- The extension-facing `:turn-augmentation/session` contract change is
+  documented in `doc/extensions.md` and the changelog, since no test can detect
+  it.
 - Pinning tests updated; `bb test` and `clj-kondo` clean.
