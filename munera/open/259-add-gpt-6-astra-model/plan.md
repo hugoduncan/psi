@@ -55,14 +55,18 @@ test, and documentation patterns.
 
 ## Risks
 
-- `:context-window` is psi's *input* budget (it is only ever the denominator of
-  context usage, gating auto-compaction and the footer gauge), so the entry
-  carries the 922,000 max-input figure — not the 1,050,000 advertised total. The
-  risk is substituting that total, which would gate compaction ~12% past the
-  point the API stops accepting input. The exact-map test must pin
-  `:context-window 922000` and `:max-tokens 128000` separately. Nearby entries
-  are not precedent: the catalog holds two conventions (totals at `400000`, a
-  flat-pricing tier at `272000`), tracked by
+- `:context-window` is set to psi's *input* budget: the entry carries the
+  922,000 max-input figure, not the 1,050,000 advertised total. The risk is
+  substituting that total, which would gate compaction ~12% past the point the
+  API stops accepting input. The exact-map test must pin
+  `:context-window 922000` and `:max-tokens 128000` separately. Note the key has
+  four consumers that read it differently (compaction gate and footer: input
+  budget; telemetry request-shape headroom: total; model-selection: a selectable
+  comparable) — the value is chosen against the compaction gate because it is
+  the only consumer that changes runtime behaviour; see design.md's
+  "`:context-window` semantics (resolved)". Nearby entries are not precedent:
+  the catalog holds two other conventions (totals at `400000`, a flat-pricing
+  tier at `272000`), tracked by
   `munera/open/263-catalog-context-window-semantics/`.
 - OAuth routing and structured-output capability are independent mechanisms;
   testing only the resolved transport could miss capability drift. Assert both

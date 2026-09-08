@@ -51,7 +51,7 @@ The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
 | `:supports-reasoning` | `true`                       | docs: reasoning token support |
 | `:supports-images`    | `true`                       | docs: image input modality |
 | `:supports-text`      | `true`                       | docs: text in/out |
-| `:context-window`     | `922000`                     | docs: max input tokens. psi consumes this key *only* as the input budget — `psi.session-state.model/context-fraction-used` divides history/usage tokens by it, gating auto-compaction (`above-compaction-threshold?`) and the footer gauge — so it must be the largest input the model accepts, not the 1,050,000 total (= 922000 input + 128000 output). See the context-window note below. |
+| `:context-window`     | `922000`                     | docs: max input tokens. The key has four consumers that disagree on its meaning; the value is chosen against the only *operational* one — `psi.session-state.model/context-fraction-used` divides history/usage tokens by it, gating auto-compaction (`above-compaction-threshold?`) — so it must be the largest input the model accepts, not the 1,050,000 total (= 922000 input + 128000 output). See the context-window note below. |
 | `:max-tokens`         | `128000`                     | docs: max output tokens |
 | `:input-cost`         | `10.0`                       | $10 / 1M input |
 | `:output-cost`        | `50.0`                       | $50 / 1M output |
@@ -60,16 +60,52 @@ The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
 
 ### `:context-window` semantics (resolved)
 
-`:context-window` has exactly one consumer shape in psi: it is the denominator
-of context usage. `psi.agent-session.turn.handlers` records
-`{tokens, window}` from the resolved model, `context-fraction-used`
-(`components/session-state/src/psi/session_state/model.clj:329-336`) divides the
-conversation/history token estimate (`psi.agent-session.compaction/estimate-context-tokens`)
-by it, and `above-compaction-threshold?` plus the TUI/footer gauge read that
-fraction. Nothing consumes it as an output or total-window figure. The correct
-value is therefore the model's **maximum input**: `922000`. Shipping the
-advertised total (`1050000`) would gate auto-compaction ~12% past the point the
-API stops accepting input.
+`:context-window` has **four** consumers in psi, and they do not agree on what
+the key means. The value is chosen against the operational one.
+
+1. **Compaction denominator (operational).** `psi.agent-session.turn.handlers`
+   records `{tokens, window}` from the resolved model, `context-fraction-used`
+   (`components/session-state/src/psi/session_state/model.clj:329-336`) divides
+   the conversation/history token estimate
+   (`psi.agent-session.compaction/estimate-context-tokens`) by it, and
+   `above-compaction-threshold?` gates auto-compaction on that fraction. Reads
+   it as an **input budget**.
+2. **Footer gauge (user-visible).** `psi.app-runtime.footer/footer-context-text`
+   (`components/app-runtime/src/psi/app_runtime/footer.clj:81-87`) renders the
+   raw value as the displayed window (`N%/922K`) — not only as a denominator.
+3. **Model-query criterion (authored specs).** `psi.ai.model-selection`
+   publishes it as a candidate *fact*
+   (`components/ai/src/psi/ai/model_selection.clj:107`) and
+   `candidate-attribute` (same file, 284-289) makes it directly selectable, so
+   `{:criterion :context-window :at-least N}` is a valid authored workflow spec
+   shape (exercised at
+   `components/workflow-step-session-config/test/psi/workflow_step_session_config/core_test.clj:410-416`).
+   Reads it as a comparable magnitude.
+4. **Request-shape headroom (diagnostic).**
+   `psi.agent-session.resolvers.telemetry/compute-request-shape`
+   (`components/agent-session/src/psi/agent_session/resolvers/telemetry.clj:598`)
+   computes `headroom = context-window - est-tokens - max-output-tokens`,
+   reserving the output allowance *inside* the window. Reads it as a **total**.
+
+Re-affirmed against this corrected premise: **`922000`** (maximum input).
+Consumer 1 is the only one that changes runtime behaviour, and it is a safety
+gate — the advertised total (`1050000`) would gate auto-compaction ~12% past the
+point the API stops accepting input. Consumer 4's total reading disagrees, but
+`headroom-tokens` is introspection-only (nothing gates on it; grep confirms only
+EQL/telemetry tests read it), and the disagreement makes it *under*-report
+headroom by 128000 — conservative in the safe direction. Consumer 2 then
+displays the same budget the gate uses, which is the coherent pairing.
+
+Consumer 3 is a genuine, unresolved cost of this choice, recorded rather than
+hidden: the catalog compares three incommensurable conventions as if they were
+one magnitude (`400000` totals, the `272000` pricing tier, Astra's `922000` max
+input). A query asking `:at-least 1000000` therefore eliminates a model OpenAI
+advertises at 1.05M, and `:at-least 900000` admits Astra alone. No authored
+workflow in this repo currently queries `:context-window` by magnitude (the only
+exercise is a deliberately-unsatisfiable `999999999` no-winner test), so nothing
+regresses today. The fix is catalog-wide normalization, not a different value
+for one entry, and belongs to
+`munera/open/263-catalog-context-window-semantics/`.
 
 The catalog is not self-consistent on this today — `:gpt-5`/`:gpt-5.1`/`:gpt-5.2`
 store `400000` (a total = 272000 input + 128000 output), while the

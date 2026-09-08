@@ -438,12 +438,19 @@
       (is (= true (:supports-reasoning model)))
       (is (= true (:supports-images model)))
       (is (= true (:supports-text model)))
-      ;; Input budget, not the 1,050,000 total advertised window: psi consumes
-      ;; :context-window solely as the denominator of context usage
+      ;; Input budget, not the 1,050,000 total advertised window. psi has four
+      ;; :context-window consumers and they disagree: the compaction gate
       ;; (psi.session-state.model/context-fraction-used over history/usage
-      ;; tokens), which gates auto-compaction and the footer gauge. The model
-      ;; accepts at most 922,000 input tokens, so the total would gate
-      ;; compaction ~12% past the real input limit.
+      ;; tokens) and the footer gauge read an input budget; request-shape
+      ;; headroom (psi.agent-session.resolvers.telemetry) subtracts
+      ;; :max-tokens from it, i.e. reads a total; and psi.ai.model-selection
+      ;; publishes it as a selectable :criterion magnitude. The value is
+      ;; pinned against the compaction gate because it is the only consumer
+      ;; that changes runtime behaviour: the model accepts at most 922,000
+      ;; input tokens, so the total would gate compaction ~12% past the real
+      ;; input limit. See munera/open/259-add-gpt-6-astra-model/design.md
+      ;; ":context-window semantics (resolved)" and the catalog-wide
+      ;; normalization task munera/open/263-catalog-context-window-semantics/.
       (is (= 922000 (:context-window model)))
       (is (= 128000 (:max-tokens model)))
       (is (= 10.0 (:input-cost model)))
