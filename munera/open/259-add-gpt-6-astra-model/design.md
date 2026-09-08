@@ -51,7 +51,7 @@ The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
 | `:supports-reasoning` | `true`                       | docs: reasoning token support |
 | `:supports-images`    | `true`                       | docs: image input modality |
 | `:supports-text`      | `true`                       | docs: text in/out |
-| `:context-window`     | `922000`                     | docs: max input tokens. The key has four consumers that disagree on its meaning; the value is chosen against the only *operational* one — `psi.session-state.model/context-fraction-used` divides history/usage tokens by it, gating auto-compaction (`above-compaction-threshold?`) — so it must be the largest input the model accepts, not the 1,050,000 total (= 922000 input + 128000 output). See the context-window note below. |
+| `:context-window`     | `922000`                     | docs: max input tokens. The key has five consumers that disagree on its meaning (compaction gate, footer gauge, model-query criterion, telemetry headroom, and the published `:psi.agent-session/context-window` EQL attribute the system prompt advertises to the agent); the value is chosen against the only *operational* one — `psi.session-state.model/context-fraction-used` divides history/usage tokens by it, gating auto-compaction (`above-compaction-threshold?`) — so it must be the largest input the model accepts, not the 1,050,000 total (= 922000 input + 128000 output). See the context-window note below. |
 | `:max-tokens`         | `128000`                     | docs: max output tokens |
 | `:input-cost`         | `10.0`                       | $10 / 1M input |
 | `:output-cost`        | `50.0`                       | $50 / 1M output |

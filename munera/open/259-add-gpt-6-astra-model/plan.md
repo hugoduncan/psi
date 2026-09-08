@@ -60,10 +60,13 @@ test, and documentation patterns.
   substituting that total, which would gate compaction ~12% past the point the
   API stops accepting input. The exact-map test must pin
   `:context-window 922000` and `:max-tokens 128000` separately. Note the key has
-  four consumers that read it differently (compaction gate and footer: input
+  five consumers that read it differently (compaction gate and footer: input
   budget; telemetry request-shape headroom: total; model-selection: a selectable
-  comparable) — the value is chosen against the compaction gate because it is
-  the only consumer that changes runtime behaviour; see design.md's
+  comparable; the published `:psi.agent-session/context-window` EQL attribute,
+  which the system prompt advertises to the agent: an interface figure read by
+  RPC/emacs clients and by the agent's own self-introspection) — the value is
+  chosen against the compaction gate because it is the only consumer that
+  changes runtime behaviour; see design.md's
   "`:context-window` semantics (resolved)". Nearby entries are not precedent:
   the catalog holds two other conventions (totals at `400000`, a flat-pricing
   tier at `272000`), tracked by
