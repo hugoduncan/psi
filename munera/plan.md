@@ -16,6 +16,7 @@ Not yet started:
 - `munera/open/203-task-lifecycle-chained-workflow/` — renumbered from 198 (NNN collision with closed `198-fix-tool-metrics-empty-tools-map`); new orchestration workflow chaining review-task-design → create-task-plan → review-task-plan → implement-task → review-task-implementation. Design-only; open questions on stage gating and context threading.
 - `munera/open/197-ui-action-invocation/` — renumbered from 191 (NNN collision); side-effecting UI action invocation deferred from closed 190/194 UI work.
 - `munera/open/244-migrate-footer-query-in-with-redefs-to-resolver-seam/` — migrate the `session/query-in` `with-redefs` (logic-boundary) in `rpc-prompt-footer-updated-tolerates-keyword-sentinel-values-test` onto the Pathom resolver/query seam; tracks the standing `¬mock/¬stub` violation task 243 excluded from its frozen scope. Design-only.
+- `munera/open/266-migrate-response-mode-test-to-provider-seam/` — migrate the 16 logic-boundary `with-redefs` sites in `response_mode_test.clj` (`execute-live-turn!` / `do-stream!` / `execute-response-in`) onto the per-ctx `:provider-registry` seam, and replace the capture-atom interaction assertion on provider dispatch with a state assertion. Same class as 243/244; the seam is already threaded into the affected test. Design-only; deferred from 259.
 - `munera/open/021-emacs-session-tree-buffer-with-magit-sections/`
 
 
