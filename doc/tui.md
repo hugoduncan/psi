@@ -73,11 +73,11 @@ repo-local startup.
   the OpenAI provider is backed by stored OAuth credentials. `/model openai
   gpt-5.6-sol`, `/model openai gpt-5.6-terra`, `/model openai gpt-5.6-luna`,
   and `/model openai gpt-6-astra` are also OAuth/Codex-supported and use the
-  same runtime path. `/model openai
-  gpt-5.6` (the bare id) remains a catalog-selectable OpenAI model for
-  non-OAuth/API-key use, but OpenAI OAuth-backed `gpt-5.6` is explicitly
-  unsupported until a supported ChatGPT/Codex alias or alternate
-  OAuth-compatible transport is evidenced and encoded as runtime policy.
+  same runtime path. `/model openai gpt-5.6` (the bare id) remains a
+  catalog-selectable OpenAI model for non-OAuth/API-key use, but OpenAI
+  OAuth-backed `gpt-5.6` is explicitly unsupported until a supported
+  ChatGPT/Codex alias or alternate OAuth-compatible transport is evidenced and
+  encoded as runtime policy.
 - Bare `/model` opens the interactive model picker. Selecting an unsupported
   runtime model from the picker — such as OpenAI OAuth-backed `gpt-5.6` when the
   OpenAI provider is backed by stored OAuth credentials — is rejected the same

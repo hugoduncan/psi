@@ -58,13 +58,18 @@ test, and documentation patterns.
 - `:context-window` is set to psi's *input* budget: the entry carries the
   922,000 max-input figure, not the 1,050,000 advertised total. The risk is
   substituting that total. The live auto-compaction gate is a **fixed-reserve**
-  rule — `psi.agent-session.statechart/threshold-reached?` (`statechart.clj:60-68`)
-  and `…dispatch-handlers.statechart-actions/threshold-auto-compact?`
-  (`statechart_actions.clj:37-45`) both fire when
-  `context-tokens > context-window - auto-compaction-reserve-tokens` (default
-  `16384`) — so `922000` gates at `905616`, just inside the API's input limit,
-  while `1050000` gates at `1033616` and never fires before the request is
-  refused. The exact-map test must pin `:context-window 922000` and
+  rule — `context-tokens > context-window - auto-compaction-reserve-tokens`
+  (default `16384`) — so `922000` gates at `905616`, just inside the API's input
+  limit, while `1050000` gates at `1033616` and never fires before the request is
+  refused. Only one site is the gate:
+  `psi.agent-session.statechart/threshold-reached?` (`statechart.clj:60-68`), read
+  by the transition `:cond`. `…dispatch-handlers.statechart-actions/threshold-auto-compact?`
+  (`statechart_actions.clj:37-45`) shares the arithmetic but runs after the
+  transition has fired, only to classify `:overflow` vs `:threshold`. That gate is
+  evaluated at agent-end only (`should-auto-compact?` requires `agent-end-event?`),
+  so the reserve bounds the overshoot at turn boundaries only: `:context-tokens`
+  grows intra-turn, and crossing 922,000 mid-turn is caught reactively by the
+  `:overflow` path, not prevented. The exact-map test must pin `:context-window 922000` and
   `:max-tokens 128000` separately. Nearby entries are not precedent — the
   catalog stores several incompatible conventions for this key, and its other
   consumers disagree about the key's meaning. That inventory is not restated

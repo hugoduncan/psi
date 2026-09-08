@@ -66,12 +66,37 @@ advertised total (922000 input + 128000 output).
 Chosen against the only consumer that changes runtime behaviour: the
 fixed-reserve auto-compaction gate, which fires when
 `context-tokens > context-window - :auto-compaction-reserve-tokens` (default
-`16384`, duplicated in `statechart.clj:60-68` and
-`statechart_actions.clj:37-45`). `922000` gates at `905616` — inside the
-model's 922,000-token input limit, with only a 16,384-token margin, since a
-fixed reserve absorbs no overstatement at all. The rejected `1050000` gates at
-`1033616`, above the largest input the API accepts, so auto-compaction would
-never fire before the request is refused.
+`16384`). That arithmetic rule appears at two sites, but only one is a gate:
+`psi.agent-session.statechart/threshold-reached?` (`statechart.clj:60-68`) is
+read by the transition `:cond` and decides whether compaction happens, whereas
+`…dispatch-handlers.statechart-actions/threshold-auto-compact?`
+(`statechart_actions.clj:37-45`) is a **reason classifier** — it runs inside the
+`:on-auto-compact-triggered` handler (`statechart_actions.clj:207-215`), after
+the transition has already fired, solely to label the run `:overflow` or
+`:threshold`, and its caller falls back to `:threshold` when it returns nil.
+Unlike the real gate it carries no agent-end guard. Gate and classifier share
+one arithmetic rule; they are not two gates.
+
+`922000` gates at `905616` — inside the model's 922,000-token input limit — while
+the rejected `1050000` gates at `1033616`, above the largest input the API
+accepts, so auto-compaction would never fire before the request is refused. That
+comparison settles the decision and is unaffected by the qualification below.
+
+**The 16,384-token reserve is a margin at turn boundaries, not a sufficiency
+guarantee.** The gate is a statechart transition guard (`{:event
+:session/agent-event :target :compacting :cond should-auto-compact?}`,
+`statechart.clj:126-131`), and `should-auto-compact?` → `auto-compaction-reason`
+requires `agent-end-event?` for *both* its `:overflow` and `:threshold` reasons
+(`statechart.clj:47-48,80,86`). The threshold is therefore tested only at the end
+of the whole agent loop, never between the provider calls inside a turn — yet
+`:context-tokens` is re-recorded per response (`turn/handlers.clj:242-254`) and
+does grow intra-turn. Because `922000` is the exact API input ceiling, once the
+gate arms at `905616` the next tool-loop iteration can cross 922,000 before any
+agent-end occurs; that overrun is then handled reactively by the `:overflow`
+reason (`context-overflow-error?`, `session_state/model.clj:489-496`) rather
+than prevented. This does not reopen the decision — entries storing a *total*
+fail in the opposite and worse direction, never gating at all — but the reserve
+bounds the overshoot only at turn boundaries.
 
 The key's other consumers read it under incompatible conventions, and the
 catalog stores several such conventions. **That inventory and the convention

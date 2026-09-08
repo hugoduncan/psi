@@ -19,15 +19,39 @@ six.)
 
 1. **Auto-compaction gate — total minus a fixed reserve. Operational.**
    `psi.agent-session.turn.handlers` (~246-247) records `{tokens, window}` from
-   the resolved model's `:context-window`. The gate is a *fixed-reserve* rule,
-   duplicated in `psi.agent-session.statechart/threshold-reached?`
+   the resolved model's `:context-window`. The gate is a *fixed-reserve* rule:
+   `cutoff = context-window - auto-compaction-reserve-tokens` (default `16384`,
+   `components/session-state/src/psi/session_state/model.clj:243`), firing when
+   `context-tokens > cutoff`.
+
+   The rule is written at two sites, but only one is a gate.
+   `psi.agent-session.statechart/threshold-reached?`
    (`components/agent-session/src/psi/agent_session/statechart.clj:60-68`, used
-   at `:88`) and
+   at `:88`) is reached from the transition `:cond` and decides whether
+   compaction happens.
    `psi.agent-session.dispatch-handlers.statechart-actions/threshold-auto-compact?`
-   (`.../dispatch_handlers/statechart_actions.clj:37-45`, used at `:61`): both
-   compute `cutoff = context-window - auto-compaction-reserve-tokens` (default
-   `16384`, `components/session-state/src/psi/session_state/model.clj:243`) and
-   fire when `context-tokens > cutoff`.
+   (`.../dispatch_handlers/statechart_actions.clj:37-45`, used at `:61`) is a
+   **reason classifier**: its only caller is that namespace's
+   `auto-compaction-reason`, run inside the `:on-auto-compact-triggered` handler
+   (`statechart_actions.clj:207-215`) *after* the transition has fired, to label
+   the run `:overflow` vs `:threshold` — and it falls back to `:threshold` when
+   the predicate returns nil. Unlike the real gate it carries no agent-end
+   guard. So this is a gate plus a classifier sharing one arithmetic rule, not
+   two gates.
+
+   **Evaluation point.** The gate is a transition guard (`{:event
+   :session/agent-event :target :compacting :cond should-auto-compact?}`,
+   `statechart.clj:126-131`), and `should-auto-compact?` →
+   `auto-compaction-reason` requires `agent-end-event?` for both the `:overflow`
+   and `:threshold` reasons (`statechart.clj:47-48,80,86`). The threshold is
+   therefore tested only at agent-loop end, never between the provider calls
+   inside a turn, while `:context-tokens` is re-recorded per response
+   (`turn/handlers.clj:242-254`) and grows intra-turn. The fixed reserve
+   therefore bounds overshoot at turn boundaries only; an intra-turn crossing is
+   handled reactively by the `:overflow` reason (`context-overflow-error?`,
+   `components/session-state/src/psi/session_state/model.clj:489-496`). This
+   matters for the normalization: a max-input convention makes the reserve the
+   *only* proactive margin, and it is not evaluated where the growth happens.
 
    ⚠ An earlier revision of this section named
    `psi.session-state.model/context-fraction-used` →
@@ -171,13 +195,20 @@ persists.
   encoded in `:context-window`. If yes, that is a separate task, not this one.
 - Update the affected pinning tests in
   `components/ai/test/psi/ai/model_registry_test.clj` together with each entry.
-- Correct the auto-compaction gate against the chosen definition. The rule is
-  duplicated verbatim in `statechart.clj:60-68` and
-  `statechart_actions.clj:37-45`, and its fixed `16384` reserve is only safe if
-  the window is a max-input figure; under a max-input convention the two copies
-  should be reconciled (one predicate) and re-checked against every corrected
-  entry — today the `400000` entries gate at `383616`, past their 272,000 input
-  limit.
+- Correct the auto-compaction gate against the chosen definition. The arithmetic
+  is written verbatim at two sites — the gate `statechart.clj:60-68` and the
+  reason classifier `statechart_actions.clj:37-45` (see Context consumer 1: one
+  gate, one classifier, not two gates) — which should be reconciled to a single
+  shared predicate, keeping the classifier's distinct role. Its fixed `16384`
+  reserve is only safe if the window is a max-input figure, so the cutoff must be
+  re-checked against every corrected entry — today the `400000` entries gate at
+  `383616`, past their 272,000 input limit.
+- Decide whether the reserve remains adequate given *when* the gate runs. It is
+  evaluated only at agent-end (Context consumer 1), so under a max-input
+  convention a session can cross the true input ceiling mid-turn and reach the
+  reactive `:overflow` path instead of compacting. Either accept that (and record
+  it), or the definition work must be paired with an intra-turn evaluation point
+  or a proportional reserve — decide explicitly rather than inheriting it.
 - Correct the consumers that contradict the chosen definition. If the definition
   is max input, `compute-request-shape`'s
   `headroom = context-window - est-tokens - max-output-tokens`
@@ -226,9 +257,11 @@ writes must state whether the key belongs to the model or to the
   `munera/open/265-transport-aware-context-window/`.
 - Modelling tiered pricing itself.
 - Changing the compaction algorithm itself, or re-tuning the
-  `:auto-compaction-reserve-tokens` default. (Reconciling the two duplicated
-  gate predicates and re-checking the cutoff against normalized windows *is* in
-  scope — see above; choosing a different reserve policy is not.)
+  `:auto-compaction-reserve-tokens` default. (Reconciling the gate predicate with
+  the classifier that duplicates its arithmetic, re-checking the cutoff against
+  normalized windows, and *deciding* whether the agent-end evaluation point
+  leaves the reserve adequate all *are* in scope — see above; choosing a
+  different reserve value or compaction algorithm is not.)
 
 ## Acceptance criteria
 
