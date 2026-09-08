@@ -60,7 +60,7 @@ The `:gpt-6-astra` value in the `models.clj` OpenAI group is exactly:
 
 ### `:context-window` semantics (resolved)
 
-`:context-window` has **four** consumers in psi, and they do not agree on what
+`:context-window` has **five** consumers in psi, and they do not agree on what
 the key means. The value is chosen against the operational one.
 
 1. **Compaction denominator (operational).** `psi.agent-session.turn.handlers`
@@ -86,6 +86,20 @@ the key means. The value is chosen against the operational one.
    (`components/agent-session/src/psi/agent_session/resolvers/telemetry.clj:598`)
    computes `headroom = context-window - est-tokens - max-output-tokens`,
    reserving the output allowance *inside* the window. Reads it as a **total**.
+5. **Published EQL/agent-visible attribute (interface).** The raw value is
+   exposed as `:psi.agent-session/context-window` by
+   `agent-session-context-usage`
+   (`components/agent-session/src/psi/agent_session/resolvers/session.clj:325,329`)
+   and by the canonical telemetry resolver
+   (`resolvers/telemetry.clj:30`), and is queried by the session-status command
+   (`components/agent-session/src/psi/agent_session/commands.clj:57`). The
+   system prompt advertises the attribute to the agent itself
+   (`components/prompt-assets/src/psi/prompt_assets/system_prompt.clj:51,312`).
+   This makes the number a **published interface**, not an internal figure:
+   consumer 2 (the footer) is only one client of it — RPC/emacs clients and the
+   agent's own self-introspection read the same attribute — and the agent may
+   reason about remaining context using a value that means max-input for Astra
+   and a pricing tier for `luna`.
 
 Re-affirmed against this corrected premise: **`922000`** (maximum input).
 Consumer 1 is the only one that changes runtime behaviour, and it is a safety
@@ -94,7 +108,12 @@ point the API stops accepting input. Consumer 4's total reading disagrees, but
 `headroom-tokens` is introspection-only (nothing gates on it; grep confirms only
 EQL/telemetry tests read it), and the disagreement makes it *under*-report
 headroom by 128000 — conservative in the safe direction. Consumer 2 then
-displays the same budget the gate uses, which is the coherent pairing.
+displays the same budget the gate uses, which is the coherent pairing, and
+consumer 5 publishes that same budget to every EQL client and to the agent, so
+the interface figure and the gate agree for this entry. What consumer 5 adds is
+scope, not a different value: because the attribute is published, the
+catalog-wide normalization in 263 changes a number that external clients and the
+agent's own reasoning already read.
 
 Consumer 3 is a genuine, unresolved cost of this choice, recorded rather than
 hidden: the catalog compares three incommensurable conventions as if they were
@@ -106,6 +125,15 @@ exercise is a deliberately-unsatisfiable `999999999` no-winner test), so nothing
 regresses today. The fix is catalog-wide normalization, not a different value
 for one entry, and belongs to
 `munera/open/263-catalog-context-window-semantics/`.
+
+One assumption inside the `922000` choice is *not* evidenced and is recorded as
+such: the figure comes from the Chat Completions docs page, while under OAuth
+this entry executes on the ChatGPT/Codex backend, whose accepted input window is
+unknown (`with-openai-codex-transport` overrides `:api`, `:base-url` and the
+structured-output capability only — never `:context-window`). The 259 live
+evidence proved the id is accepted there, not its window. It is catalog-wide —
+every codex-routed id inherits it — and is tracked by
+`munera/open/265-transport-aware-context-window/`.
 
 The catalog is not self-consistent on this today — `:gpt-5`/`:gpt-5.1`/`:gpt-5.2`
 store `400000` (a total = 272000 input + 128000 output), while the

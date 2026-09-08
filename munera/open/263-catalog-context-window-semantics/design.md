@@ -12,9 +12,9 @@ Raised by the pass-2 implementation review of
 `munera/open/259-add-gpt-6-astra-model/`, which found the catalog holds at least
 two incompatible conventions for `:context-window`.
 
-Four consumption shapes, which do **not** agree on the key's meaning. (An
-earlier revision of this section claimed a single shape; that was wrong, and the
-normalization chosen by this task must account for all four.)
+Five consumption shapes, which do **not** agree on the key's meaning. (Earlier
+revisions of this section claimed first a single shape, then four; both were
+wrong, and the normalization chosen by this task must account for all five.)
 
 1. **Compaction gate — input budget. Operational.**
    `psi.agent-session.turn.handlers` (~246-247) records `{tokens, window}` from
@@ -47,10 +47,22 @@ normalization chosen by this task must account for all four.)
    (only EQL/telemetry tests read it), but if the catalog standardizes on max
    input, this computation double-subtracts the output allowance and should be
    corrected as part of the normalization.
+5. **Published EQL attribute — interface. Agent- and client-visible.**
+   The raw value is exposed as `:psi.agent-session/context-window` by
+   `agent-session-context-usage`
+   (`components/agent-session/src/psi/agent_session/resolvers/session.clj:325,329`)
+   and the canonical telemetry resolver (`resolvers/telemetry.clj:30`), queried
+   by the session-status command (`commands.clj:57`), and advertised to the
+   agent by the system prompt
+   (`components/prompt-assets/src/psi/prompt_assets/system_prompt.clj:51,312`).
+   Consumer 2 is only one client of this attribute: RPC/emacs clients and the
+   agent's own self-introspection read it directly, so normalization is a
+   change to a published interface, not to an internal number.
 
 So the operational and user-visible consumers read an **input budget**, one
-diagnostic consumer reads a **total**, and one treats the value as a
-cross-model comparable. A pricing boundary is not a consumption shape at all —
+diagnostic consumer reads a **total**, one treats the value as a cross-model
+comparable, and one publishes it as an interface attribute that the agent itself
+is told to reason with. A pricing boundary is not a consumption shape at all —
 yet `272000` was chosen as one (see below), which is why the drift exists.
 
 Conventions actually present in `components/ai/src/psi/ai/models.clj`:
@@ -68,7 +80,11 @@ necessary (wasting usable context); the footer shows users three different kinds
 of number under one label; and declarative model queries
 (`{:criterion :context-window :at-least N}`) rank models against incommensurable
 figures — e.g. `:at-least 1000000` eliminates `gpt-6-astra` and the
-`sol`/`terra`/`luna` group, all of which OpenAI advertises at 1.05M.
+`sol`/`terra`/`luna` group, all of which OpenAI advertises at 1.05M. And because
+the value is published as `:psi.agent-session/context-window` and advertised to
+the agent in the system prompt, the agent reasons about its own remaining
+context using a figure that means max-input for one model and a pricing tier for
+the next; any normalization changes that attribute for RPC/emacs clients too.
 
 ## Scope (proposed)
 
@@ -87,13 +103,34 @@ figures — e.g. `:at-least 1000000` eliminates `gpt-6-astra` and the
   `headroom = context-window - est-tokens - max-output-tokens`
   (`resolvers/telemetry.clj:598`) double-subtracts the output allowance and must
   drop the `max-output-tokens` term.
-- Check the user-visible and query consumers for fallout: the footer figure
-  (`footer.clj:81-87`) changes for every corrected entry, and any authored
+- Check the user-visible, query and interface consumers for fallout: the footer
+  figure (`footer.clj:81-87`) changes for every corrected entry, any authored
   workflow spec using `{:criterion :context-window :at-least N}` must be
-  re-checked against the normalized values.
+  re-checked against the normalized values, and the published
+  `:psi.agent-session/context-window` attribute changes for every EQL client —
+  so the chosen definition must be stated where the attribute is documented
+  (system prompt token-usage attrs, `system_prompt.clj:51,312`) and not only in
+  the catalog.
+
+## Transport dimension (must be reconciled)
+
+This task frames `:context-window` as **one value per catalog entry**. That
+framing is itself in question: `with-openai-codex-transport`
+(`components/ai/src/psi/ai/structured_output.clj:83-95`) re-shapes a model onto
+the ChatGPT/Codex backend without touching `:context-window`, so every id in
+`openai-oauth-codex-model-ids` executes against
+`https://chatgpt.com/backend-api/codex/responses` while carrying a window taken
+from the Chat Completions API docs. Standardizing on "max input per provider API
+docs" here would make those entries *more* confidently wrong on the transport
+they actually run on. Tracked by
+`munera/open/265-transport-aware-context-window/`; the definition this task
+writes must state whether the key belongs to the model or to the
+(model, transport) pair.
 
 ## Out of scope
 
+- Establishing the codex backend's accepted input window — that is
+  `munera/open/265-transport-aware-context-window/`.
 - Modelling tiered pricing itself.
 - Changing compaction thresholds or the compaction algorithm.
 

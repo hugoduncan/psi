@@ -438,13 +438,15 @@
       (is (= true (:supports-reasoning model)))
       (is (= true (:supports-images model)))
       (is (= true (:supports-text model)))
-      ;; Input budget, not the 1,050,000 total advertised window. psi has four
+      ;; Input budget, not the 1,050,000 total advertised window. psi has five
       ;; :context-window consumers and they disagree: the compaction gate
       ;; (psi.session-state.model/context-fraction-used over history/usage
       ;; tokens) and the footer gauge read an input budget; request-shape
       ;; headroom (psi.agent-session.resolvers.telemetry) subtracts
-      ;; :max-tokens from it, i.e. reads a total; and psi.ai.model-selection
-      ;; publishes it as a selectable :criterion magnitude. The value is
+      ;; :max-tokens from it, i.e. reads a total; psi.ai.model-selection
+      ;; publishes it as a selectable :criterion magnitude; and the raw value
+      ;; is published as the EQL attribute :psi.agent-session/context-window,
+      ;; which the system prompt advertises to the agent itself. The value is
       ;; pinned against the compaction gate because it is the only consumer
       ;; that changes runtime behaviour: the model accepts at most 922,000
       ;; input tokens, so the total would gate compaction ~12% past the real
