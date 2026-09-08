@@ -185,4 +185,4 @@
 
 ## Follow-ups from documentation review (pass 2)
 
-- [ ] Update `ramora/META.md`'s OpenAI catalog/OAuth policy statement to reflect that `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, and `gpt-6-astra` join `gpt-5.5` on the OAuth/ChatGPT Codex runtime path. It currently names only `gpt-5.5`, so the AI-facing model of the implemented policy is incomplete even though `README.md`, the five user guides, and `CHANGELOG.md` are consistent.
+- [x] Done — updated `ramora/META.md`'s OpenAI catalog/OAuth policy statement to name `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, and `gpt-6-astra` alongside `gpt-5.5` on the OAuth/ChatGPT Codex runtime path. Verified the statement matches `openai-oauth-codex-model-ids` and the user documentation.
