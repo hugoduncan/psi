@@ -35,15 +35,29 @@
 
 (deftest model-selection-accepts-enumerated-openai-codex-models-under-oauth-test
   ;; Surface-level *accept*-path coverage: driving each of the enumerated
-  ;; OAuth/Codex ids below (a hardcoded literal, not the production
-  ;; `openai-oauth-codex-model-ids` set — see Munera task 261,
-  ;; derive-codex-model-id-test-coverage) through
-  ;; the picker-backed selection accept boundary (`handle-model-selection!` +
-  ;; `resolve-model`) under an OpenAI OAuth context
-  ;; must resolve as *supported* (codex) and persist the selection with a
-  ;; success `command-result` — not the `unsupported_model` reject path that
-  ;; bare `gpt-5.6` takes. Complements the offer-path picker-enumeration test
-  ;; and the `resolve-runtime-model` verbatim-codex resolution test.
+  ;; OAuth/Codex ids below through the picker-backed selection accept boundary
+  ;; (`handle-model-selection!` + `resolve-model`) under an OpenAI OAuth
+  ;; context must be accepted and persisted with a success `command-result`,
+  ;; and must not take the `unsupported_model` reject branch that bare
+  ;; `gpt-5.6` takes. That second half is falsifiable: the reject branch keys
+  ;; off `openai-oauth-unsupported-model-ids`, so adding any of these ids to
+  ;; that set fails this test.
+  ;;
+  ;; Scope, stated so it is not over-read: this does NOT prove OAuth/Codex
+  ;; routing. `rpc.session/resolve-model` (session.clj:210-220) falls back to a
+  ;; linear `ai-models/all-models` scan, and `persistable-model` keeps only
+  ;; `{:provider :id :reasoning}` — so if codex resolution regressed to nil,
+  ;; the plain catalog entry would be found and both the message and the
+  ;; persisted map would be byte-identical. Verified by probe, not argued:
+  ;; removing an id from `openai-oauth-codex-model-ids` leaves this namespace
+  ;; green while failing `psi.ai.model-registry-test`. No selection surface can
+  ;; prove routing; that lives in `psi.ai.model-registry-test`
+  ;; (`resolve-runtime-model`) and `psi.turn-runtime.response-mode-test`
+  ;; (preflight + provider-seam dispatch).
+  ;;
+  ;; The list is a hardcoded literal, not the production
+  ;; `openai-oauth-codex-model-ids` set — deriving it is tracked by Munera task
+  ;; 261 (derive-codex-model-id-test-coverage).
   (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
     (let [[ctx sid] (support/create-session-context
                      {:oauth-ctx (agent-test-support/oauth-openai-ctx)})
