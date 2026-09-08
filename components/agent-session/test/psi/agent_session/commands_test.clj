@@ -428,6 +428,41 @@
     (is (= {:provider "anthropic" :id "test-model" :reasoning false}
            (:model (ss/get-session-data-in ctx session-id))))))
 
+(deftest dispatch-model-openai-oauth-enumerated-codex-models-test
+  ;; Direct-args command-surface coverage: `/model <provider> <id>` is
+  ;; dispatched by `dispatch-model-command`, a different site from the
+  ;; interactive picker (`command-pickers/handle-model-selection!`), so the
+  ;; picker tests do not cover it. Each id must take the `model-set-message`
+  ;; branch, not the `unsupported-runtime-model-message` branch that bare
+  ;; `gpt-5.6` takes in `dispatch-model-openai-oauth-unsupported-test`.
+  ;;
+  ;; Scope, stated so it is not over-read: this does NOT prove OAuth/Codex
+  ;; routing. `commands/resolve-runtime-model` (commands.clj:328-336) falls back
+  ;; to a linear `ai-models/all-models` scan exactly as `rpc.session/resolve-model`
+  ;; does, and `persistable-model` keeps only `{:provider :id :reasoning}` — so
+  ;; if codex resolution regressed to nil, the plain catalog entry would be
+  ;; found and the message and persisted map would be unchanged. No selection
+  ;; surface can prove routing; that lives in `psi.ai.model-registry-test`
+  ;; (`resolve-runtime-model`) and `psi.turn-runtime.response-mode-test`
+  ;; (preflight + provider dispatch).
+  ;;
+  ;; The list is a hardcoded literal, not the production
+  ;; `openai-oauth-codex-model-ids` set — deriving it is tracked by Munera task
+  ;; 261 (derive-codex-model-id-test-coverage).
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
+    (let [[ctx session-id] (make-test-ctx)
+          result  (commands/dispatch-in ctx session-id (str "/model openai " id)
+                                        (assoc cmd-opts
+                                               :oauth-ctx
+                                               (test-support/oauth-openai-ctx)))
+          session (ss/get-session-data-in ctx session-id)]
+      (is (= :text (:type result)))
+      (is (= (model-registry/model-set-message {:provider "openai" :id id})
+             (:message result))
+          (str "/model openai " id " should report a successful selection"))
+      (is (= {:provider "openai" :id id :reasoning true} (:model session))
+          (str "/model openai " id " should persist the selection")))))
+
 (deftest dispatch-model-invalid-arity-test
   (let [[ctx session-id] (make-test-ctx)
         result     (commands/dispatch-in ctx session-id "/model openai" cmd-opts)]
