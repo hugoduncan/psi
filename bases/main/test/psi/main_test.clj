@@ -57,11 +57,15 @@
                   app-runtime/stop-nrepl! (fn [server] (swap! captured assoc :stopped server))
                   requiring-resolve (fn [sym]
                                       (is (= 'psi.rpc/start-runtime! sym))
-                                      (atom (fn [{:keys [model-key memory-runtime-opts session-config rpc-trace-file]}]
+                                      (atom (fn [{:keys [model-key memory-runtime-opts session-config rpc-trace-file session-ctx-factory]}]
                                               (reset! captured {:model-key model-key
                                                                 :memory-runtime-opts memory-runtime-opts
                                                                 :session-config session-config
-                                                                :rpc-trace-file rpc-trace-file}))))]
+                                                                :rpc-trace-file rpc-trace-file
+                                                                :session-ctx-factory session-ctx-factory}))))
+                  main/get-env (fn [k]
+                                 (when (= "PSI_CWD" k)
+                                   "/tmp/fixture-worktree"))]
       (main/run-rpc-session! ["--rpc-edn"
                               "--model" "sonnet-4.6"
                               "--memory-store" "in-memory"
@@ -72,6 +76,9 @@
       (is (= {:store-provider "in-memory"} (:memory-runtime-opts @captured)))
       (is (= {:llm-stream-idle-timeout-ms 90000} (:session-config @captured)))
       (is (= "/tmp/rpc.ndedn" (:rpc-trace-file @captured)))
+      (with-redefs [app-runtime/create-runtime-session-context (fn [_model opts] opts)]
+        (is (= "/tmp/fixture-worktree"
+               (:cwd ((:session-ctx-factory @captured) :model {})))))
       (is (= {:server 7888} (:stopped @captured))))))
 
 (deftest run-tui-session-delegates-to-app-runtime-component-test

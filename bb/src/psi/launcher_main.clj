@@ -1,4 +1,5 @@
-(ns psi.launcher-main
+(ns ^{:clj-kondo/config '{:linters {:redefined-var {:level :off}}}}
+ psi.launcher-main
   (:require
    [babashka.process :as process]
    [clojure.string :as str]
@@ -48,4 +49,5 @@
       (print-debug-summary! plan))
     @(process/process (:command plan)
                       {:inherit true
-                       :dir (:cwd plan)})))
+                       :dir (:cwd plan)
+                       :extra-env {"PSI_CWD" (:cwd plan)}})))

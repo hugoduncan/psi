@@ -77,7 +77,8 @@ longer the primary documented startup contract.
 These are consumed by the launcher and are **not** forwarded to `psi.main`.
 
 - `--cwd <path>`
-  - Override the working directory used for project manifest lookup and the launched psi process.
+  - Override the working directory used for project manifest lookup and as the session worktree in console, TUI, and RPC modes.
+  - The launcher passes the resolved path explicitly to the runtime, so it remains authoritative when a sandbox or process wrapper assigns the child JVM a temporary working directory.
   - Use this to run psi against a project directory other than the shell's current directory.
 - `--launcher-debug`
   - Print a pre-launch summary of cwd, manifest presence, merged manifest libs,
