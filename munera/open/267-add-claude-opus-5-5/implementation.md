@@ -453,3 +453,16 @@ All design-steps are now checked; no `SCOPE_QUESTION:` items exist in this task.
 - Checked and deliberately not filed: no test asserts a catalog *size*
   (`model_registry_test.clj:649` only asserts `pos?`), so the additive entry
   cannot break an existing assertion mechanically.
+
+## Review log (pass 9, ambiguity)
+
+- no ambiguity review feedback
+
+- The pass-8 design delta (Verified-pricing evidence relabel + the "`:opus-5`
+  pricing is out of scope" sentence) introduces no new close condition: it is
+  descriptive prose, and the out-of-scope sentence is determinate (implementation
+  must not edit `:opus-5`'s row).
+- Every acceptance criterion still resolves to a single reading; the four
+  previously-at-risk ones (criterion 2's attribute list, the model-selection
+  literals, the `doc/tui.md` end-state, the CHANGELOG scoping) were each pinned
+  by an explicit choice in passes 5-7 and none was reopened.
