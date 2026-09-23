@@ -102,15 +102,20 @@ serving mode, not this catalog entry; out of scope.
    every Anthropic entry and the options→request mapping, so it becomes
    a separate task.
 10. **Thinking-disabled requests are accepted as-is for this slice.**
-    Opus 5.5 is documented as no longer available with thinking switched
-    off, but psi has no way to express that: `thinking-param` in
+    No provider source consulted here states whether thinking can be
+    switched off on Opus 5.5 — the Verified provider facts table's
+    `thinking` row is about the `enabled` (budget_tokens) shape only, and
+    the launch page is silent. So this decision asserts no provider fact.
+    What is **verified in psi's source** is that psi cannot express a
+    mandatory-thinking constraint even if one exists: `thinking-param` in
     `providers/anthropic/request.clj` returns `nil` for
     `:thinking-level :off`, so `/thinking off` on `:opus-5.5` omits
-    `thinking` entirely and sends a shape the model does not support.
-    No catalog metadata key can say "thinking is mandatory for this
-    model" — expressing the constraint needs a new metadata key plus
-    request-layer enforcement, which is a separate task. Accepted here on
-    the same basis as the preserved-thinking caveat: shipping the
+    `thinking` entirely, and no catalog metadata key can say "thinking is
+    mandatory for this model". Expressing such a constraint needs a new
+    metadata key plus request-layer enforcement, which is a separate
+    task. **Inferred** risk (not evidenced): if Opus 5.5 does require
+    thinking, `/thinking off` sends an unsupported shape. Accepted here
+    on the same basis as the preserved-thinking caveat: shipping the
     selectable entry is worth more than serialising it behind a
     capability-model change. Note this is the one place the "a new model
     is pure keyed data" premise does not hold.
@@ -145,10 +150,30 @@ the pool that `rank-candidates` orders. The `:helper` and
 `:output-cost` (both `:prefer :lower`), and report `:ambiguous?` when
 the top two ranked candidates tie on all effective preferences.
 `:opus-5.5` at `:input-cost 4.0` sits well above the catalog's cheapest
-entries (`claude-3-5-haiku-20241022` and `claude-haiku-4-5`, both
-`:input-cost 1.0`), so it cannot enter the top two for those roles.
+entries (across all built-in providers: `gpt-5-nano` at `0.05`, then
+`gpt-5-mini` and `gpt-5.1-codex-mini` at `0.25`; the cheapest Anthropic
+entries are `claude-3-5-haiku-20241022` and `claude-haiku-4-5` at
+`1.0`), so it cannot enter the top two for those roles.
 **Intended outcome: resolve-mode selections and `:ambiguous?` are
 unchanged by this entry**, asserted by test (see acceptance criteria).
+
+### Meta-model disposition (`ramora/META.md`)
+
+`ramora/META.md` does carry one *per-model* policy statement (the OpenAI
+catalog-exposure-vs-OAuth-runtime-support line naming `gpt-5.6`,
+`gpt-5.5`, `gpt-6-astra` and the Codex path), so the precedent for
+recording a model whose catalog exposure diverges from its runtime
+support exists. **Decision: no META statement is required for
+`:opus-5.5`.** Both divergences this design records are generic to the
+Anthropic adaptive-thinking request path, not model-scoped policy:
+`/thinking off` omitting `thinking` is driven by `:thinking-level :off`
+for every Anthropic entry (decision 10), and preserved-thinking prefix
+invalidation affects `:fable-5` and the other adaptive-thinking models
+equally. The OpenAI precedent is different in kind — there a *specific*
+id is unsupported on a *specific* transport, which is a per-model policy;
+here no id-specific policy exists. If a follow-up ever makes a
+constraint id-specific (e.g. a mandatory-thinking metadata key), that
+task owns the META sentence.
 
 Out of scope: effort levels, context-management betas, PDF input,
 citations, batch; any change to provider, dispatch or model-selection
@@ -174,10 +199,15 @@ pure keyed data, with the single exception recorded in decision 10).
   command path, asserted by test.
 - The gated live provider API test's target-id set includes
   `claude-opus-5-5`; the no-credential skip path stays green.
-- A model-selection test asserts that adding `:opus-5.5` leaves
-  `:resolve`-mode outcomes unchanged: for the `:helper` and
-  `:auto-session-name` roles the selected candidate and the
-  `:ambiguous?` flag are the same as before this change.
+- A model-selection test asserts, with the built-in catalog and no user
+  models, that `:resolve`-mode selection for the `:helper` and
+  `:auto-session-name` roles yields **`:outcome :ok`, candidate
+  `{:provider :openai :id "gpt-5-nano"}`, and `:ambiguous? false`** for
+  each role — the literal-expected-value idiom used by the existing
+  `model_selection_test.clj` assertions, not a comparison against an
+  unobtainable pre-change baseline. These are the pre-change values
+  (measured 2026-09-23 against the current catalog), so the criterion is
+  met exactly when `:opus-5.5` leaves them intact.
 - `doc/tui.md`'s "Model, speed, and effort commands" bullet reaches this
   end-state: `/model anthropic claude-opus-5-5` is the lead id and is
   described as the latest Anthropic adaptive-thinking model with native

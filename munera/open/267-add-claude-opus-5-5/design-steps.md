@@ -149,7 +149,7 @@
 
 ## Architecture review (pass 7)
 
-- [ ] The design records no disposition for psi's meta layer, and the pass-1
+- [x] The design records no disposition for psi's meta layer, and the pass-1
       review note in implementation.md asserts "`ramora/` ... enumerate no model
       ids", which is false: `ramora/META.md:40` states a *per-model* policy
       ("OpenAI catalog exposure and OpenAI OAuth runtime support are distinct
@@ -171,7 +171,7 @@
 
 ## Ambiguity review (pass 7)
 
-- [ ] The model-selection acceptance criterion ("for the `:helper` and
+- [x] The model-selection acceptance criterion ("for the `:helper` and
       `:auto-session-name` roles the selected candidate and the `:ambiguous?`
       flag are the same as before this change") has no observable referent once
       the entry exists: it does not say whether the test asserts *named expected*
@@ -185,7 +185,7 @@
 
 ## Inconsistency review (pass 7)
 
-- [ ] Decision 10 asserts "Opus 5.5 is documented as no longer available with
+- [x] Decision 10 asserts "Opus 5.5 is documented as no longer available with
       thinking switched off" with no citation, and nothing else in the design
       supports it: the Verified provider facts table's `thinking` row says only
       "`adaptive` supported; `enabled` (budget_tokens) **not** supported" — which

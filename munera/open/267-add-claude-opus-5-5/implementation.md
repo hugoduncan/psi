@@ -15,9 +15,11 @@ Context loaded for the review (useful for later passes):
   absence (no `thinking` key) driven by `:thinking-level :off` in
   `providers/anthropic/request.clj`, with no metadata key to forbid it. That is
   why open question 2 was classified actionable rather than deferrable.
-- The only doc mentioning a concrete Opus id is `doc/tui.md`; `ramora/` and
-  `.project-model/` enumerate no model ids, so no spec/meta surface needs a new
-  entry.
+- The only doc mentioning a concrete Opus id is `doc/tui.md`.
+  (Corrected in the pass-7 closure: `ramora/META.md:40` *does* enumerate model
+  ids — `gpt-5.6`, `gpt-5.5`, `gpt-6-astra` — as per-model OAuth-runtime policy.
+  design.md now carries an explicit meta-model disposition; no META edit is
+  required for `:opus-5.5`.)
 - ambiguity review added 2 new design steps
 
 Checked and deliberately not filed as ambiguities:
@@ -287,3 +289,34 @@ Project files these steps cite (beyond those already listed above):
   returning `nil` for `:thinking-level :off`, the only source behind decision 10
 - `doc/configuration.md:45,174` — `claude-opus-4-8` appears only as illustrative
   config, confirmed not a doc surface for this task
+
+## Design-step pass 7 closure (all 3 closed, 2026-09-23)
+
+design.md-only edits. No `SCOPE_QUESTION:` items existed, so nothing is deferred
+to the user.
+
+Facts discovered while closing, needed by implementation/review:
+
+- **Measured, not assumed**: `:resolve`-mode selection with the built-in catalog
+  (`(registry/init! {})`, no user models) returns `:ok` /
+  `{:provider :openai :id "gpt-5-nano"}` / `:ambiguous? false` for **both**
+  `:helper` and `:auto-session-name`. The ranked top three are `gpt-5-nano`,
+  `gpt-5-mini`, `gpt-5.1-codex-mini`. The new resolver test asserts exactly
+  these literals.
+- The earlier closure note's "cheapest catalog entries are the Anthropic haikus
+  at `:input-cost 1.0`" was **Anthropic-only** and therefore wrong for the
+  whole-catalog pool: OpenAI built-ins live in
+  `components/ai/src/psi/ai/models.clj` (not a `models/openai_catalog.clj`) and
+  go down to `gpt-5-nano` at `0.05`. Scope in design.md is corrected; the
+  conclusion (`:opus-5.5` at `4.0` cannot reach the top two) is unchanged and
+  now has a wider margin.
+- Repro for the measurement: `clojure -M` with
+  `psi.ai.model-registry/init!` + `psi.ai.model-selection/resolve-selection`
+  (`{:request {:mode :resolve :role role}}`); `catalog-view` is the `:catalog`
+  default, so it need not be passed.
+- Decision 10 no longer asserts any provider fact about mandatory thinking: the
+  verified part is psi-side (`thinking-param` → `nil` for `:thinking-level
+  :off`), the unsupported-shape consequence is labelled inferred. Do not
+  reintroduce "Opus 5.5 is documented as…" without a citation.
+- Meta disposition is now recorded in design.md Scope: no `ramora/META.md` edit
+  for this task. Do not add one.
