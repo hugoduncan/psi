@@ -513,3 +513,21 @@ Where the implementation facts already live in this file (do not re-derive):
 edit sites and the `:opus-5` key order in the pass-6/7 closure notes; the
 measured `:resolve`-mode literals and their repro in the pass-7 closure note;
 the derived `:cost-tier` analysis in the pass-8 architecture note.
+
+## Review log (plan pass 1, ambiguity)
+
+- ambiguity review added 3 new design steps
+
+- Scope of this pass was plan.md + steps.md only (design.md closed for rewording
+  by the pass-9 outcome note); all three findings are under-specified *close
+  conditions* in steps.md slice 2/4, not design defects, and none reopens a
+  design decision.
+- Context loaded for the findings, so later steps need not re-derive it: sibling
+  `opus-5-catalog-entry-test` is `model_registry_test.clj:366` and pins 15 keys
+  (it omits `:id`, which design criterion 2 requires — hence steps.md's "sixteen
+  keys" is a deliberate superset, not a mismatch) plus a `models-for-provider`
+  enumeration block; the structured-output idiom is `model_registry_test.clj:305`;
+  the `/model anthropic <id>` command-path precedent is
+  `commands_test.clj:389` (asserts `model-registry/model-set-message`).
+- `anthropic-json-schema-native-model-keys` is `models.clj:493` and currently
+  ends at `:opus-5`; `target-model-ids` is `anthropic_models_api_test.clj:8`.

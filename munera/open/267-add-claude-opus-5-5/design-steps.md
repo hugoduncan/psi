@@ -221,3 +221,35 @@
       verified values themselves are unaffected; this is an evidence-labelling
       fix in the one remaining unlabelled comparative claim, not a re-opening of
       pricing. Do not widen scope to correct `:opus-5`'s placeholder pricing.
+
+## Ambiguity review (plan pass 1)
+
+- [ ] steps.md slice 2 pins a file path for only two of its six test items
+      (`model_selection_test.clj` as an idiom reference, and
+      `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj`); the
+      catalog-entry, registry, structured-output and user-command items name no
+      file or deftest, so "add" vs "extend an existing test" is undetermined.
+      The concrete sites exist and are discoverable — sibling
+      `opus-5-catalog-entry-test` and the structured-output assertion live in
+      `components/ai/test/psi/ai/model_registry_test.clj` (:305, :366), and the
+      `/model anthropic <id>` user-command precedent is
+      `components/agent-session/test/psi/agent_session/commands_test.clj:389`.
+      Pin file (and, where extending, deftest) per item so implementation and
+      review agree on the expected diff.
+- [ ] The registry item ("Add/extend registry test asserting
+      `registry/find-model :anthropic "claude-opus-5-5"` returns the entry") has
+      no distinct close condition: the catalog-entry test of the preceding item
+      already begins with exactly that lookup, and the sibling
+      `opus-5-catalog-entry-test` folds both the lookup and a
+      `models-for-provider` enumeration assertion into one deftest, while
+      `model_registry_test.clj:78` carries a separate known-ids resolution test.
+      Say whether the registry coverage is subsumed by the catalog-entry test,
+      requires extending the `:78` known-ids test, or requires the sibling's
+      `models-for-provider` enumeration block — the three readings produce
+      different diffs.
+- [ ] steps.md slice 4's no-scope-creep check ("`git diff --stat` shows only
+      catalog, models key set, tests, doc/tui.md, CHANGELOG") omits the task's
+      own files, yet steps.md and implementation.md are mutated continuously
+      during execution and will appear in that diff — so the check is literally
+      unsatisfiable as written. State that `munera/open/267-*` files are exempt
+      (or that the check is run over source paths only).
