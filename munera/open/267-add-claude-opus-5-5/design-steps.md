@@ -146,3 +146,25 @@
       table measures only the first two, and conclusion 1 says so ("psi's two
       structural patterns both break"). Separate measured from inferred so a later
       reader does not treat compaction and trimming as evidenced.
+
+## Architecture review (pass 7)
+
+- [ ] The design records no disposition for psi's meta layer, and the pass-1
+      review note in implementation.md asserts "`ramora/` ... enumerate no model
+      ids", which is false: `ramora/META.md:40` states a *per-model* policy
+      ("OpenAI catalog exposure and OpenAI OAuth runtime support are distinct
+      policy surfaces"), naming `gpt-5.6`, `gpt-5.5`, `gpt-6-astra` and the
+      Codex runtime path. That is the established precedent for recording a
+      model whose catalog exposure diverges from its runtime support — and this
+      design records exactly such a divergence twice: decision 10 (`/thinking
+      off` on `:opus-5.5` sends a shape the model does not support) and the
+      measured preserved-thinking result (silent loss of returned thinking on
+      the OAuth path, rows 2-4 of the probe table). Per `change_chain`, the
+      intent/boundary layer must be considered before spec/tests/code. Resolve
+      in design.md by stating the meta-model disposition explicitly — either why
+      `ramora/META.md` needs no statement for `:opus-5.5` (e.g. the deviations
+      are generic to the Anthropic adaptive-thinking path, not
+      model-scoped policy), or that a META sentence is required. Do not move the
+      scope boundary; this is a one-sentence disposition, as with decision 10's
+      closure condition. Also correct the stale implementation.md claim so later
+      passes do not re-derive it.

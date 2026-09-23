@@ -205,3 +205,22 @@ user):
   CHANGELOG sentence about it.
 - Decision 10 has no observable closure condition: no test, no doc, no CHANGELOG.
 - The doc's mid-conversation system-message claim is stated flatly, unhedged.
+
+## Review log (pass 7)
+
+- architectural review added 1 new design step
+
+- Only new finding is the *meta* layer: `ramora/META.md:40` is per-model policy
+  precedent (catalog exposure vs runtime support), contradicting the pass-1 note
+  that ramora enumerates no model ids. Classified actionable because
+  `change_chain` puts meta before spec/tests/code and the design is silent on it;
+  resolvable by one disposition sentence, so no scope move and no
+  `SCOPE_QUESTION:`.
+- Checked and deliberately not re-filed: decision 10 leaves `/thinking off`
+  reachable while producing an unsupported request shape, which sits against
+  `λ shape(x). unreachable > forbidden`. The pass-1 step already surfaced it and
+  the design consciously accepted it with a stated closure condition — not a new
+  finding.
+- Checked and not filed: `doc/configuration.md` mentions `claude-opus-4-8` only
+  in illustrative config examples (lines 45, 174), not a capability enumeration,
+  so `doc/tui.md` remains the sole in-scope doc surface as the design states.
