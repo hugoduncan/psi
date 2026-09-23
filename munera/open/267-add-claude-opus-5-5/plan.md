@@ -81,7 +81,10 @@ each verified by a slice-4 check):
    without credentials), `clj-kondo` over the edited Clojure files
    (exact path set pinned in steps.md slice 4), and the three
    git-diff verifications: no out-of-scope source change, purely
-   additive catalog diff, and the two deliberate non-actions. No
+   additive catalog diff, and the two deliberate non-actions — all three
+   run against the single base pinned in steps.md slice 4 (the parent of
+   this task's first commit), compared to the working tree, so they hold
+   regardless of how slices 1-3 are committed. No
    separate coherence step is owed — doc/tui.md and the CHANGELOG are
    authored in slice 3 and their agreement with the shipped catalog
    entry is covered by the scope check.

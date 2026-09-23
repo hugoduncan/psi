@@ -330,7 +330,7 @@
 
 ## Ambiguity review (plan pass 4)
 
-- [ ] All three of slice 4's git verifications name no diff **base**, and the
+- [x] All three of slice 4's git verifications name no diff **base**, and the
       default reading makes them vacuous under this task's own working style.
       `git diff --stat` / `git diff -- <catalog>` show *unstaged working-tree*
       changes only; the project works step-by-step with a commit after each

@@ -94,19 +94,28 @@
       "`clj-kondo` clean"; neither `--lint components/ai/src` alone nor
       repo-wide `bb lint` is required):
       `clj-kondo --lint components/ai/src/psi/ai/models/anthropic_catalog.clj components/ai/src/psi/ai/models.clj components/ai/test/psi/ai/model_registry_test.clj components/ai/test/psi/ai/model_selection_test.clj components/ai/test/psi/ai/providers/anthropic_models_api_test.clj components/agent-session/test/psi/agent_session/commands_test.clj`
+- [ ] **Diff base for the three git checks below** (one range, shared by
+      all three): `a38f14960`, the parent of this task's first commit
+      (every task commit is prefixed `⊨ 267:`; re-derive with
+      `git log --oneline --grep '267:' --format=%H | tail -1` then `^`).
+      All three checks use the two-dot-free form `git diff <base> ...`,
+      which compares the base against the **working tree**, so they hold
+      whether or not slices 1-3 have been committed
 - [ ] Verify no changes were made to provider, dispatch, or
-      model-selection source: `git diff --stat` over source paths only
+      model-selection source: `git diff --stat a38f14960` over source
+      paths only
       (i.e. excluding `munera/open/267-*`, whose `steps.md` and
       `implementation.md` are expected to change) shows only
       `components/ai/src/psi/ai/models/anthropic_catalog.clj`,
       `components/ai/src/psi/ai/models.clj`, the four test files of
       slice 2, `doc/tui.md` and `CHANGELOG.md`
 - [ ] Verify the catalog diff is purely additive:
-      `git diff -- components/ai/src/psi/ai/models/anthropic_catalog.clj`
+      `git diff a38f14960 -- components/ai/src/psi/ai/models/anthropic_catalog.clj`
       shows added lines only, all belonging to the `:opus-5.5` entry —
       no line of the `:opus-5` row (or any other sibling) is modified
-- [ ] Verify the two deliberate non-actions hold: no `ramora/META.md`
-      change, and no `:opus-5` catalog-row change (including its
-      placeholder pricing)
+- [ ] Verify the two deliberate non-actions hold over the same base:
+      `git diff --stat a38f14960 -- ramora/META.md` is empty, and the
+      catalog diff of the preceding item touches no `:opus-5` line
+      (including its placeholder pricing)
 - [ ] Update `implementation.md` with any decisions or discoveries made
       during execution

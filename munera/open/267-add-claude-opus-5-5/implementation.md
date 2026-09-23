@@ -856,3 +856,20 @@ Project files these steps cite (beyond those already listed above):
   pricing fact)
 - `doc/tui.md:67-71` — the "Model, speed, and effort commands" Opus bullet in
   its pre-change state
+
+## Plan-pass-4 design-step execution
+
+- Diff base pinned as `a38f14960` ("⊘ Preserve launcher cwd through RPC
+  startup"), the parent of this task's first commit
+  (`e4eb64a1609ec5fec680463636c7adc8575dcf73`). All three slice-4 git checks
+  share it and use `git diff <base>` (base vs **working tree**), so they are
+  non-vacuous whether slices 1-3 are committed or not.
+- The non-action check became runnable rather than prose: `git diff --stat
+  a38f14960 -- ramora/META.md` must be empty; the `:opus-5` half is read off
+  the preceding catalog-diff item rather than being a second command (one
+  range, one diff — no second list to drift).
+- steps.md slice 4 now opens with a base-definition item; plan.md's slice-4
+  paragraph names the base by description only (steps.md holds the literal
+  sha), so the sha lives in exactly one place.
+- All design-steps.md items are now checked; no open plan-review follow-ups
+  remain. Next pass is implementation of slice 1.
