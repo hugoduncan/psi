@@ -830,3 +830,29 @@ Project files these steps cite (beyond those already listed above):
   catalog-entry test and slice 2 also extends the known-built-ins block;
   plan.md's model-selection bullet omits `:outcome :ok` that steps.md requires
   (a subset restatement, not a contradiction).
+
+## Carry-forward for the plan-pass-4 design-step (1 open item)
+
+- **Edit surface is steps.md slice 4 only.** design.md specifies no diff base
+  and plan.md:81 names the checks without one; keep plan.md's phrasing unless
+  the chosen range needs stating there too. No design decision is reopened.
+- **Pin, do not add work** (unchanged from plan passes 1-3): the item closes by
+  naming one revision range. Do not add a slice, a test, a commit-ordering
+  rule, or a scope boundary.
+- **Use one range for all three checks.** Scope, catalog-additivity and the
+  non-action check must share it, for the same reason the lint path set was
+  made identical to the scope check's file list — two lists drift, one does not.
+- The task branch's pre-task base is discoverable from git history: every
+  commit on this task is prefixed `⊨ 267:` (`git log --oneline --grep '267:'`),
+  so the parent of the first such commit is the natural base if an explicit sha
+  is preferred over `HEAD~N`. No source file has been touched yet — all commits
+  so far are `munera/open/267-*` only, which is why the check is still vacuous
+  rather than already broken.
+
+Project files these steps cite (beyond those already listed above):
+
+- `CHANGELOG.md:7-15` — `[Unreleased] → Added`; the Opus 5 entry at :15 is the
+  sibling shape slice 3 mirrors (and the source of the `:opus-5` placeholder-
+  pricing fact)
+- `doc/tui.md:67-71` — the "Model, speed, and effort commands" Opus bullet in
+  its pre-change state
