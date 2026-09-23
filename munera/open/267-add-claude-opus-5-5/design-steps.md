@@ -168,3 +168,17 @@
       scope boundary; this is a one-sentence disposition, as with decision 10's
       closure condition. Also correct the stale implementation.md claim so later
       passes do not re-derive it.
+
+## Ambiguity review (pass 7)
+
+- [ ] The model-selection acceptance criterion ("for the `:helper` and
+      `:auto-session-name` roles the selected candidate and the `:ambiguous?`
+      flag are the same as before this change") has no observable referent once
+      the entry exists: it does not say whether the test asserts *named expected*
+      candidates (provider + model id) and a literal `:ambiguous?` value, or
+      compares against some pre-change baseline the test cannot obtain. Existing
+      resolver tests assert concrete values (`model_selection_test.clj`
+      `(= :local-helper (:provider (:candidate result)))`, `(false? (:ambiguous?
+      result))`), so "same as before" is not a shape the suite can express. Pin
+      the criterion to the concrete expected candidate id(s) and `:ambiguous?`
+      value per role, so implementation and review agree when it is met.

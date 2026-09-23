@@ -224,3 +224,18 @@ user):
 - Checked and not filed: `doc/configuration.md` mentions `claude-opus-4-8` only
   in illustrative config examples (lines 45, 174), not a capability enumeration,
   so `doc/tui.md` remains the sole in-scope doc surface as the design states.
+
+## Review log (pass 7, ambiguity)
+
+- ambiguity review added 1 new design step
+
+- Sole finding is the pass-4-derived model-selection criterion: "unchanged from
+  before" is unobservable post-change, and the suite's idiom is literal expected
+  values (`model_selection_test.clj:425-473,559`). Classified actionable because
+  the close condition differs between the two readings (named expectations vs a
+  baseline comparison that cannot be written).
+- Checked and deliberately not filed: the `doc/tui.md` end-state, decision 10's
+  "no observable closure condition", open question 1's disposition and the
+  CHANGELOG scoping all now state an explicit choice after the pass-5/6 closures,
+  so they are decided rather than ambiguous. The live-provider target-id set
+  resolves to one site (already recorded in an earlier note).
