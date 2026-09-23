@@ -135,3 +135,36 @@ Project files the steps touch or cite:
   "sole authority" while Scope enumerates in-scope sites. Not a contradiction —
   Scope fixes *this slice's* boundary, the memory fixes procedure — so no
   follow-up, and no scope question.
+
+## Guidance for addressing the pass 4-6 design-steps (8 open)
+
+All 8 open steps are again design.md-only edits; no code, test or doc change is
+needed to close them. Scope stays frozen and no `SCOPE_QUESTION:` is outstanding.
+
+Principles to hold:
+
+- Most steps are answered by *deciding and stating*, not by investigating. Two
+  of them (decision 10's closure condition, the doc placeholder hedging) are
+  legitimately closed by one explicit sentence choosing an option.
+- Keep the evidence vocabulary disciplined: verified (provider API / vendor
+  page), measured (the probe table), inferred (doc rules applied to psi),
+  placeholder (decision 6). Two pass-6 findings exist precisely because
+  "verified" was applied to a placeholder — do not smooth that back over.
+- Acceptance criterion 2 is the hot spot: it has now been rewritten once and
+  each rewrite has introduced a new defect. Reword it so every attribute it
+  demands is traceable to a decision, and it stays satisfiable by a single test.
+- The architecture step about `model-selection` is the one step that may require
+  a *new* acceptance criterion rather than a wording fix; prefer asserting
+  no-change over describing intended new resolution outcomes.
+
+Project files these steps cite (beyond those already listed above):
+
+- `components/ai/src/psi/ai/model_selection.clj` — `catalog-view`,
+  `candidate-pool` (`:resolve` = whole catalog), `rank-candidates`,
+  `role-defaults-map` cost preferences
+- `components/ai/test/psi/ai/model_selection_test.clj` — existing resolver
+  coverage; no whole-catalog count assertions, so an added model does not break
+  it mechanically
+- `doc/tui.md:66-71` — the single bullet whose end-state two steps pin
+- `CHANGELOG.md:9-15` — sibling `Added` entry shape for Opus 5 / gpt-6-astra,
+  the precedent the changelog-scoping step is measured against
