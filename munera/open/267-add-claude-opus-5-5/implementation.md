@@ -485,3 +485,31 @@ All design-steps are now checked; no `SCOPE_QUESTION:` items exist in this task.
   context-window and max-tokens as placeholders. Not an inconsistency — the
   design makes no claim about `:opus-5`'s limits, and extending the labelling
   there would be about a different entry.
+
+## Pass-9 outcome (design stable — no design-steps added)
+
+All three lenses ran clean in pass 9, so design-steps.md has no open items and
+design.md needs no further edits. The next slice is implementation, not design
+repair.
+
+Principles to hold from here:
+
+- design.md is now **closed for rewording**. Acceptance criterion 2 and the
+  model-selection criterion were each rewritten twice and each rewrite
+  introduced a defect; if implementation finds one unsatisfiable, change the
+  implementation or raise it as a finding — do not quietly re-word the criterion.
+- The verified/measured/inferred/placeholder vocabulary is load-bearing. Carry it
+  into any new note; three separate design-steps existed only because a claim
+  escaped it.
+- Procedure remains delegated to
+  `mementum/memories/add-built-in-model-procedure.md` as sole authority (edit
+  sites + ordering). design.md holds only Opus-5.5-specific facts and decisions;
+  do not restate the memory into either file.
+- Two deliberate non-actions that implementation must not "fix": no
+  `ramora/META.md` sentence, and no edit to `:opus-5`'s catalog row (including
+  its placeholder pricing).
+
+Where the implementation facts already live in this file (do not re-derive):
+edit sites and the `:opus-5` key order in the pass-6/7 closure notes; the
+measured `:resolve`-mode literals and their repro in the pass-7 closure note;
+the derived `:cost-tier` analysis in the pass-8 architecture note.
