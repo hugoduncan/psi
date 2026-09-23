@@ -28,3 +28,10 @@ Checked and deliberately not filed as ambiguities:
 - The acceptance criterion's "including the placeholder pricing" contradicts the
   verified-pricing section rather than under-specifying it; left for the
   inconsistency pass.
+- inconsistency review added 3 new design steps
+
+- Checked against sources rather than assumed: the "cheaper on every axis"
+  claim holds against the `:opus-5` entry (5.0/25.0/0.5/6.25 → 4.0/20.0/0.2/5.0,
+  cache read exactly 2.5x), and the Context claim that the catalog "stops at
+  :opus-5 / :fable-5 / :sonnet-5" matches `anthropic_catalog.clj`. No follow-ups
+  filed for either.

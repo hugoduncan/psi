@@ -44,3 +44,26 @@
       close-blocker, or deferred with no owner. State the disposition explicitly.
       (Open question 2's disposition is handled by the architecture-review step
       above; do not restate it there or here.)
+
+## Inconsistency review (pass 3)
+
+- [ ] Acceptance criterion 2 requires pinning "the placeholder pricing"
+      (design.md:108) while the Verified pricing section states "These are **not**
+      placeholders" (design.md:56) and the CHANGELOG criterion says "No placeholder
+      disclosure is needed (pricing and limits are verified)" (design.md:117). The
+      pricing is verified; the only sanctioned placeholder in this design is
+      decision 6's `:supports-mid-conversation-system-messages`. Reword the
+      criterion to pin the full verified attribute table, and make the
+      no-disclosure sentence say explicitly that it concerns pricing/limits and
+      does not cover the decision 6 placeholder.
+- [ ] Decision 6 cross-references the wrong open question: it cites "open question
+      2" (design.md:83) for mid-conversation system messages, but that is open
+      question 1 — question 2 is "thinking cannot be disabled". The Facts-not-
+      published section already points at question 1 correctly (design.md:68). Fix
+      the reference.
+- [ ] The caveat asserts psi violates the prefix check "— measured, see below — on
+      at least four counts" (design.md:157), naming mid-session system rebuilds,
+      mutating `tools`, client-side compaction, and tool-result trimming. The probe
+      table measures only the first two, and conclusion 1 says so ("psi's two
+      structural patterns both break"). Separate measured from inferred so a later
+      reader does not treat compaction and trimming as evidenced.
