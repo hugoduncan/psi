@@ -253,3 +253,28 @@
       during execution and will appear in that diff — so the check is literally
       unsatisfiable as written. State that `munera/open/267-*` files are exempt
       (or that the check is run over source paths only).
+
+## Inconsistency review (plan pass 1)
+
+- [ ] plan.md's Approach opens "all provider facts are already verified in
+      design.md (live `/v1/models` probe plus pricing page, 2026-09-23), so no
+      fact-gathering remains", which contradicts design decision 6 and open
+      question 1 — `:supports-mid-conversation-system-messages` is explicitly a
+      *sanctioned placeholder*, is listed under "Facts not published", and its
+      confirming probe is deferred with no owner. plan.md's own Risks section
+      says exactly that two paragraphs later, so the inconsistency is internal to
+      plan.md as well as against design.md. This breaks the
+      verified/measured/inferred/placeholder discipline that the pass-9 note
+      calls load-bearing. Reword the Approach sentence to except decision 6 (the
+      point it is making — no fact-gathering *work* remains in this task — stays
+      true, because the probe is deferred, not pending).
+- [ ] design.md and the pass-9 carry-forward note record two deliberate
+      non-actions implementation "must not fix" — no `ramora/META.md` sentence,
+      and no edit to `:opus-5`'s catalog row (including its placeholder
+      pricing) — but neither plan.md nor steps.md carries them, while the
+      analogous non-action (no provider/dispatch/model-selection source change)
+      gets both a plan statement and its own slice-4 verification step. The
+      `:opus-5` constraint is the one that cannot surface on its own: the row
+      sits in `anthropic_catalog.clj`, already an allowed path in slice 4's
+      `git diff --stat` check. Carry both non-actions into plan.md and add a
+      slice-4 check that the catalog diff is purely additive (`:opus-5.5` only).

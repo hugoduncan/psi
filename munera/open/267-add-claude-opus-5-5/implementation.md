@@ -531,3 +531,22 @@ the derived `:cost-tier` analysis in the pass-8 architecture note.
   `commands_test.clj:389` (asserts `model-registry/model-set-message`).
 - `anthropic-json-schema-native-model-keys` is `models.clj:493` and currently
   ends at `:opus-5`; `target-model-ids` is `anthropic_models_api_test.clj:8`.
+
+## Review log (plan pass 1, inconsistency)
+
+- inconsistency review added 2 new design steps
+
+- Both findings are plan/steps-level only; design.md is unchanged and stays
+  closed for rewording. The first is an evidence-labelling slip identical in kind
+  to the pass-7/8 findings; the second is a *carry-forward* gap — the design's
+  explicit non-actions exist only in design.md and this file, so nothing in the
+  execution surface guards them.
+- Classified the `:opus-5`-row constraint as actionable rather than noise because
+  slice 4's scope check is path-based and `anthropic_catalog.clj` is an allowed
+  path, so an accidental sibling-row edit passes every check in steps.md today.
+- Checked and deliberately not filed: steps.md slice 1 lists the sixteen keys in
+  a different order from the sibling `:opus-5` map
+  (`anthropic_catalog.clj:186-202`, which orders reasoning/thinking flags before
+  the limits). The step fixes a key *set* with exact values and never claims
+  sibling key ordering, so this is a formatting choice for implementation, not an
+  inconsistency.
