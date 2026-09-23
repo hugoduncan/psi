@@ -278,3 +278,18 @@
       sits in `anthropic_catalog.clj`, already an allowed path in slice 4's
       `git diff --stat` check. Carry both non-actions into plan.md and add a
       slice-4 check that the catalog diff is purely additive (`:opus-5.5` only).
+
+## Ambiguity review (plan pass 2)
+
+- [ ] The gated live test's close condition names no runnable command, and the
+      one command it is attached to cannot satisfy it. steps.md slice 2 ends
+      with "verify the no-credential skip path stays green" and slice 4 says
+      "Run `bb test` — all green, including ... the gated live test skip path",
+      but `anthropic_models_api_test` is `^:integration` and the unit suite in
+      `tests.edn` declares `:skip-meta [:integration]`, so `bb test` never
+      loads that namespace — a green `bb test` is not evidence about the skip
+      path either way. Pin the intended verification in steps.md: either name
+      the integration invocation (`bb clojure:test:integration`, expected to
+      skip without credentials) as the close condition, or state that the
+      `target-model-ids` edit is verified by inspection only and drop the
+      "stays green" clause from both slices so implementation and review agree.

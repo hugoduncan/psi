@@ -612,3 +612,26 @@ Notes for implementation/review:
   deftest; the same file therefore receives three separate edits.
 - plan.md's Approach now carries the verified/placeholder distinction
   explicitly (decision 6 excepted); keep that vocabulary in any later plan edit.
+
+## Review log (plan pass 2, ambiguity)
+
+- ambiguity review added 1 new design step
+
+- Scope was plan.md + steps.md only (design.md closed for rewording). The
+  finding is an unsatisfiable *verification* close condition, not a design
+  defect and not a reopening of the gated-test decision.
+- Verified during this pass (do not re-derive): every site steps.md pins
+  exists as stated — `opus-5-catalog-entry-test` at `model_registry_test.clj:366`
+  asserting exactly fifteen attribute keys (no `:id`, so steps.md's sixteen is
+  the intended superset), known-built-ins block at :74-86,
+  `built-in-structured-output-capabilities-test` at :237 with the opus-5 block
+  at :304-309, `dispatch-model-set-claude-sonnet-5-test` at
+  `commands_test.clj:387`, `resolve-selection-test` at
+  `model_selection_test.clj:450`, `target-model-ids` at
+  `anthropic_models_api_test.clj:8`.
+- Stale fact corrected: `anthropic-json-schema-native-model-keys`
+  (`models.clj:493`) ends at `:sonnet-5`, not `:opus-5` as an earlier note in
+  this file says. Set literal, so placement is free; not filed as a finding.
+- Classified the gated-test item as actionable because `:skip-meta
+  [:integration]` makes the stated check vacuous — it would pass without the
+  `target-model-ids` edit ever being exercised.
