@@ -76,9 +76,12 @@ each verified by a slice-4 check):
 2. **Tests** — catalog-entry, registry, structured-output,
    user-command, model-selection invariance, gated live target-id set.
 3. **User-visible surfaces** — `doc/tui.md` bullet, CHANGELOG entry.
-4. **Verification** — `bb test`, `bb clojure:test:integration` (loads the
-   `^:integration` namespace `bb test` skips; expected green-by-skip
-   without credentials), `clj-kondo` over the edited Clojure files
+4. **Verification** — `bb test`, plus a namespace-scoped integration run
+   (`clojure -M:test --focus psi.ai.providers.anthropic-models-api-test`,
+   which loads the `^:integration` namespace `bb test` skips; expected
+   green-by-skip without credentials — not the repo-wide
+   `bb clojure:test:integration`, whose 13 unrelated namespaces are
+   environment-dependent), `clj-kondo` over the edited Clojure files
    (exact path set pinned in steps.md slice 4), and the three
    git-diff verifications: no out-of-scope source change, purely
    additive catalog diff, and the two deliberate non-actions — all three

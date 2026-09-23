@@ -61,10 +61,17 @@
       `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj`.
       That namespace is `^:integration`, so `bb test` (unit suite,
       `:skip-meta [:integration]` in `tests.edn`) never loads it. Close
-      condition: `bb clojure:test:integration` runs green with the
-      namespace *loaded and skipped* (no `PSI_LIVE_ANTHROPIC_MODELS_API=1`
-      / `ANTHROPIC_API_KEY` in the environment). This proves the edited
-      namespace still compiles; it does not exercise the live id path.
+      condition — **one namespace, one command**:
+      `clojure -M:test --focus psi.ai.providers.anthropic-models-api-test`
+      runs green with the namespace loaded and taking its no-credential
+      skip path (no `PSI_LIVE_ANTHROPIC_MODELS_API=1` / `ANTHROPIC_API_KEY`
+      in the environment; verified shape today: `2 tests, 2 assertions,
+      0 failures`). Do **not** use `bb clojure:test:integration` for this
+      item: that task hardcodes `["--focus" "integration"]` (`bb.edn:307`)
+      and so runs all 14 `^:integration` namespaces, whose
+      environment-dependent failures are unrelated to this edit. This
+      proves the edited namespace still compiles; it does not exercise
+      the live id path.
 
 ## Slice 3 — User-visible surfaces
 
@@ -85,10 +92,12 @@
 - [ ] Run `bb test` — all green, including the model-selection
       invariance assertions. This suite skips `^:integration` namespaces,
       so it says nothing about the gated live test
-- [ ] Run `bb clojure:test:integration` without live credentials — green,
-      with `psi.ai.providers.anthropic-models-api-test` loaded and taking
-      its skip path (slice 2's close condition for the `target-model-ids`
-      edit)
+- [ ] Run `clojure -M:test --focus psi.ai.providers.anthropic-models-api-test`
+      without live credentials — green, with the namespace loaded and
+      taking its skip path (slice 2's close condition for the
+      `target-model-ids` edit). Scoped to this one namespace on purpose;
+      the repo-wide `bb clojure:test:integration` is not the close
+      condition and unrelated integration failures do not block this task
 - [ ] Lint every Clojure file this task edits — one command, clean
       output (this is the single pinned reading of design.md's
       "`clj-kondo` clean"; neither `--lint components/ai/src` alone nor

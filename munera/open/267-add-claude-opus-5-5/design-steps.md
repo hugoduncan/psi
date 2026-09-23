@@ -347,7 +347,7 @@
 
 ## Ambiguity review (plan pass 5)
 
-- [ ] The `bb clojure:test:integration` close condition does not say whose
+- [x] The `bb clojure:test:integration` close condition does not say whose
       green it is. `tests.edn`'s `:integration` suite uses `:focus-meta
       [:integration]` over the whole repo, so the pinned command runs **all 14**
       `^:integration` namespaces — including `psi.tui.tmux-integration-harness-test`,

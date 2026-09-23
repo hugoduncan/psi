@@ -940,3 +940,24 @@ Project files these steps cite (beyond those already listed above):
   with hardcoded `["--focus" "integration"]`, no `*command-line-args*` pass-through
 - `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj:1,7` —
   `^:integration` ns metadata and the `target-model-ids` set literal (slice 2 edit site)
+
+## Plan pass 5 — resolution (integration close condition)
+
+- Chose resolution **(b)**: `clojure -M:test --focus psi.ai.providers.anthropic-models-api-test`
+  is now the pinned command in steps.md slice 2 (last item) and slice 4
+  (second item), and in plan.md's slice-4 paragraph. `bb clojure:test:integration`
+  is explicitly named as *not* the close condition in both artifacts.
+- **Verified by running it** (pre-implementation, no catalog entry yet, no
+  credentials): green, `2 tests, 2 assertions, 0 failures`. That is the expected
+  skip-path shape; implementation should see the same after adding
+  `"claude-opus-5-5"` to `target-model-ids` (the test body enumerates the set
+  only under the live gate). A different count means something else changed.
+- Why (b) over (a): the `:test` alias is `-m kaocha.runner` (`deps.edn`, the
+  `:main-opts` line inside `:test`), so `--focus <ns>` is honoured across suites —
+  the `:unit` suite skips the ns by `:skip-meta`, the `:integration` suite runs it
+  by `:focus-meta`. No new bb task, no tests.edn change, no argument
+  pass-through problem.
+- design.md untouched (its "skip path stays green" criterion is satisfied by the
+  narrowed command); this was an execution-artifact fix only.
+
+All design-steps.md items are now checked. Next pass is implementation (slice 1).
