@@ -78,3 +78,20 @@ Project files the steps touch or cite:
 - `doc/tui.md` edit site is the bullet at doc/tui.md:68-71; the
   `claude-opus-4-8` clause in the same bullet is the shape to mirror for the
   new `claude-opus-5-5` mention.
+
+## Review log (pass 4)
+
+- architectural review added 2 new design steps
+
+- Both findings are about *surfaces the catalog feeds*, not the entry itself.
+  Verified in source: `model_selection.clj` `catalog-view` → `candidate-pool`
+  (`:resolve` = whole catalog) → `rank-candidates` (role defaults for `:helper`
+  and `:auto-session-name` carry `:input-cost`/`:output-cost` strong
+  preferences; `:ambiguous?` fires on a full-preference tie). This is why
+  "a new model is pure keyed data" leaks a second time — first thinking-off
+  (decision 10), now resolve-mode ranking.
+- The CHANGELOG finding is classified actionable on convention grounds (`λ
+  changelog` category semantics + sibling entry shape at CHANGELOG.md:10-15),
+  not because the disclosure is wrong; it is a placement question resolvable
+  inside the frozen scope.
+- No `SCOPE_QUESTION:` raised: neither finding needs the scope boundary moved.

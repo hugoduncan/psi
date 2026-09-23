@@ -28,6 +28,37 @@
       plus a latest-ness claim that this change falsifies; design.md's doc scope
       sentence is generic and its acceptance criteria omit docs entirely.
 
+## Architecture review (pass 4)
+
+- [ ] The design's affected-surface list (Scope, acceptance criteria) omits
+      `components/ai/src/psi/ai/model_selection.clj`, which is the second
+      consumer of built-in catalog membership: `catalog-view` builds the
+      resolver-facing candidate set from the registry and `candidate-pool` uses
+      the *whole* catalog for `:resolve` mode, after which `rank-candidates`
+      orders by the role policies' `:input-cost`/`:output-cost` strong
+      preferences (`:helper`, `:auto-session-name`) and reports `:ambiguous?`
+      when the top two tie on all effective preferences. Adding a *cheaper*
+      Opus (decision 7: strictly below `:opus-5` on all four axes, and equal to
+      it on `:context-window` per decision 2) therefore perturbs a resolution
+      surface the design asserts is untouched ("capabilities dispatch
+      generically on metadata — a new model is pure keyed data"). Record the
+      resolver as an affected surface and either assert (with a test) that
+      resolve-mode outcomes and `:ambiguous?` are unchanged, or state the
+      intended new resolution outcome. Do not change scope: this concerns the
+      already-in-scope catalog entry's effect on an existing mechanism.
+- [ ] The CHANGELOG acceptance criterion loads a *pre-existing, cross-model*
+      defect disclosure (preserved-thinking prefix invalidation, its
+      account-creation-date-dependent 400-vs-silent-drop behaviour, and that
+      `:fable-5` is equally affected) into this task's `Added` entry. That
+      conflicts with the project's changelog convention (`λ changelog`: an entry
+      describes the user-visible δ of *this* change, categorised
+      Added/Changed/Fixed/Removed) and with the design's own statement that the
+      preserved-thinking work is not filed as a task. Sibling entries (Opus 5,
+      Sonnet 5, gpt-6-astra) carry only per-model capability/pricing caveats.
+      Decide where the cross-cutting disclosure belongs (its own
+      non-`Added` entry, or deferred with the unfiled follow-up) and keep the
+      `Added` entry scoped to the new model.
+
 ## Ambiguity review (pass 2)
 
 - [x] The CHANGELOG acceptance criterion ("must note that long-running Opus 5.5
