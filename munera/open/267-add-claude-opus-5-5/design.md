@@ -69,7 +69,12 @@ serving mode, not this catalog entry; out of scope.
 
 ## Decisions
 
-1. Catalog key `:opus-5.5`, placed immediately after `:opus-5`.
+1. Catalog key `:opus-5.5`, placed immediately after `:opus-5`, with the
+   sibling's identity/transport keys: `:id "claude-opus-5-5"` and
+   `:name "Claude Opus 5.5"` (both from the Verified provider facts
+   table's `id` / `display_name` rows), `:provider :anthropic`,
+   `:api :anthropic-messages`,
+   `:base-url "https://api.anthropic.com"`.
 2. `:context-window 1000000` — taken from `max_input_tokens`, i.e. the
    largest input the model accepts, per the memory's explicit
    "never mirror the sibling" rule. This happens to equal the `:opus-5`
@@ -110,6 +115,15 @@ serving mode, not this catalog entry; out of scope.
     capability-model change. Note this is the one place the "a new model
     is pure keyed data" premise does not hold.
 
+    **Closure condition: none observable.** Closing the task requires no
+    test, no doc sentence and no CHANGELOG mention for this decision —
+    this design note is the whole record. A characterisation test would
+    pin request-layer behaviour the decision itself calls wrong, and the
+    behaviour is generic to `:thinking-level :off`, not specific to this
+    entry. This matches the preserved-thinking caveat's disposition: both
+    are recorded in this design and neither is disclosed in the CHANGELOG
+    (see the CHANGELOG acceptance criterion).
+
 ## Scope
 
 In scope: catalog entry, native-structured-output key set, tests at the
@@ -121,41 +135,77 @@ the one doc that *definitively enumerates* model capabilities:
 enumerates its capabilities. This change falsifies both the latest-ness
 claim and the enumeration's completeness, so that passage is updated.
 
+Affected surface, no code change intended:
+`components/ai/src/psi/ai/model_selection.clj`. It is the second
+consumer of built-in catalog membership — `catalog-view` builds the
+resolver-facing candidate set from the registry, and `candidate-pool`
+uses the *whole* catalog in `:resolve` mode, so a new entry enlarges
+the pool that `rank-candidates` orders. The `:helper` and
+`:auto-session-name` role policies rank by `:input-cost` then
+`:output-cost` (both `:prefer :lower`), and report `:ambiguous?` when
+the top two ranked candidates tie on all effective preferences.
+`:opus-5.5` at `:input-cost 4.0` sits well above the catalog's cheapest
+entries (`claude-3-5-haiku-20241022` and `claude-haiku-4-5`, both
+`:input-cost 1.0`), so it cannot enter the top two for those roles.
+**Intended outcome: resolve-mode selections and `:ambiguous?` are
+unchanged by this entry**, asserted by test (see acceptance criteria).
+
 Out of scope: effort levels, context-management betas, PDF input,
-citations, batch; any change to provider or dispatch logic (capabilities
-dispatch generically on metadata — a new model is pure keyed data, with
-the single exception recorded in decision 10).
+citations, batch; any change to provider, dispatch or model-selection
+logic (capabilities dispatch generically on metadata — a new model is
+pure keyed data, with the single exception recorded in decision 10).
 
 ## Acceptance criteria
 
 - `registry/find-model :anthropic "claude-opus-5-5"` returns the entry.
-- A dedicated `opus-5-5-catalog-entry-test` pins the **full** verified
-  attribute table of decisions 1–7 (limits, thinking/reasoning flags,
-  image/text support, mid-conversation-system-message flag, and all four
-  verified pricing values), mirroring sibling `*-catalog-entry-test`s.
+- A dedicated `opus-5-5-catalog-entry-test` pins the **full** attribute
+  table fixed by decisions 1–7 — identity/transport keys (`:id`,
+  `:name`, `:provider`, `:api`, `:base-url`), limits,
+  thinking/reasoning flags, image/text support,
+  `:supports-mid-conversation-system-messages`, and all four pricing
+  values — mirroring sibling `*-catalog-entry-test`s. Every attribute
+  in that table is provider-verified except
+  `:supports-mid-conversation-system-messages`, which is decision 6's
+  sanctioned placeholder; it is pinned all the same, so the placeholder
+  cannot drift unnoticed.
 - Effective structured-output capability for the entry is the Anthropic
   native JSON-Schema capability, asserted by test.
 - `/model anthropic claude-opus-5-5` selects the model through the user
   command path, asserted by test.
 - The gated live provider API test's target-id set includes
   `claude-opus-5-5`; the no-credential skip path stays green.
-- `doc/tui.md`'s "Model, speed, and effort commands" bullet no longer
-  calls `claude-opus-5` the latest Anthropic adaptive-thinking model, and
-  names `claude-opus-5-5` with its capabilities (adaptive thinking,
-  native JSON Schema structured output, mid-conversation system
-  messages), in the same shape as the existing `claude-opus-4-8` mention.
+- A model-selection test asserts that adding `:opus-5.5` leaves
+  `:resolve`-mode outcomes unchanged: for the `:helper` and
+  `:auto-session-name` roles the selected candidate and the
+  `:ambiguous?` flag are the same as before this change.
+- `doc/tui.md`'s "Model, speed, and effort commands" bullet reaches this
+  end-state: `/model anthropic claude-opus-5-5` is the lead id and is
+  described as the latest Anthropic adaptive-thinking model with native
+  JSON Schema structured output and mid-conversation system-message
+  support; `claude-opus-5` is demoted into the trailing parenthetical
+  alongside the retained `claude-opus-4-8` clause, both named as prior
+  Opus models with the same capabilities. `claude-opus-5` is no longer
+  called latest, and no id is dropped from the bullet.
+- The doc's mid-conversation system-message claim for
+  `claude-opus-5-5` is stated **flatly**, not hedged — identically to
+  the sibling ids beside it. Decision 6's uncertainty is internal and is
+  not surfaced to users, consistent with the CHANGELOG criterion below.
 - `bb test` green; `clj-kondo` clean.
 - CHANGELOG `[Unreleased] → Added` entry naming
   `/model anthropic claude-opus-5-5`. No *pricing or limits* placeholder
   disclosure is needed — those are verified; this sentence does not cover
   the decision 6 `:supports-mid-conversation-system-messages` placeholder,
   which is an internal uncertainty and is not disclosed in the CHANGELOG.
-  The entry must additionally state, in user-facing terms, that psi's
-  requests can invalidate Anthropic's preserved-thinking prefix binding
-  mid-session, that on API accounts created on or after 2026-08-31 this
-  surfaces as a 400 `invalid_request_error` while on older accounts the
-  reasoning is dropped silently, and that this is not Opus-5.5-specific —
-  `:fable-5` is subject to the same check. See the caveat below.
+  The entry stays **scoped to the new model** — capability and pricing
+  facts only, in the shape of the sibling Opus 5 / Sonnet 5 / gpt-6-astra
+  entries.
+- **The preserved-thinking disclosure is deferred, not written here.**
+  It describes a pre-existing, cross-model defect (`:fable-5` is equally
+  affected), not the user-visible δ of this change, so it fits no
+  Added/Changed/Fixed/Removed category for this entry. It travels with
+  the unfiled follow-up named in the caveat below; whoever files that
+  work owns the `Fixed` entry. This task adds no CHANGELOG sentence
+  about it.
 
 ## Caveat: preserved thinking (known, accepted, non-blocking)
 
@@ -211,7 +261,9 @@ Consequences accepted by shipping without a fix:
 Not filed as a task by user direction. Whoever picks this up owns making
 psi's requests append-only in `system`, `tools`, and `messages`, or
 opting into `drop_block` and alerting on
-`input_transformations[].reason = "prefix_binding_mismatch"`.
+`input_transformations[].reason = "prefix_binding_mismatch"` — and the
+user-facing CHANGELOG disclosure, which this task deliberately does not
+write (see the CHANGELOG acceptance criteria).
 
 ### Measured exposure (probe run 2026-09-23)
 

@@ -168,3 +168,40 @@ Project files these steps cite (beyond those already listed above):
 - `doc/tui.md:66-71` — the single bullet whose end-state two steps pin
 - `CHANGELOG.md:9-15` — sibling `Added` entry shape for Opus 5 / gpt-6-astra,
   the precedent the changelog-scoping step is measured against
+
+## Design-step pass (all steps closed, 2026-09-23)
+
+All 15 design steps are now checked; design.md-only edits, no code/doc/test
+change made. No `SCOPE_QUESTION:` items were present, so nothing is deferred to
+the user.
+
+Facts discovered while closing them, for implementation:
+
+- Cheapest catalog entries by `:input-cost` are `claude-3-5-haiku-20241022` and
+  `claude-haiku-4-5`, both `1.0` (`rg ":input-cost" components/ai/src/psi/ai/models/`
+  gives the whole distribution: 1.0, 3.0, 5.0, 10.0, 15.0). `:opus-5.5` at `4.0`
+  therefore cannot enter the top two for the `:helper` /
+  `:auto-session-name` roles, which is why the design asserts *unchanged*
+  resolve-mode outcomes rather than a new outcome.
+- `rank-candidates` computes `:ambiguous?` from the top **two** ranked
+  candidates only, so enlarging the pool below the top two cannot flip it. The
+  new resolver test only needs to assert selected candidate + `:ambiguous?` for
+  those two roles; it does not need whole-pool assertions.
+- `:interactive` role has empty strong/weak preferences, so its `:ambiguous?` is
+  already `true` and stays `true`. Do not write a test that reads this as a
+  regression.
+- The `:opus-5` map (anthropic_catalog.clj:186-202) is the exact key order to
+  mirror; decision 1 now names the identity/transport keys explicitly so the
+  catalog-entry test has a determinate full attribute list.
+- `doc/tui.md:68-71` is one bullet naming two ids; the pinned end-state keeps
+  both existing ids and adds the new one as lead, so the edit is a rewrite of
+  that bullet, not an insertion.
+
+Decisions taken in this pass (each closes a step; do not relitigate without the
+user):
+
+- CHANGELOG `Added` entry is scoped to the new model only. The preserved-thinking
+  disclosure is deferred with the unfiled follow-up — this task writes **no**
+  CHANGELOG sentence about it.
+- Decision 10 has no observable closure condition: no test, no doc, no CHANGELOG.
+- The doc's mid-conversation system-message claim is stated flatly, unhedged.

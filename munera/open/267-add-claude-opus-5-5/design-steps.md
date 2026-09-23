@@ -2,7 +2,7 @@
 
 ## Inconsistency review (pass 6)
 
-- [ ] Acceptance criterion 2 now calls the pinned table "the **full** verified
+- [x] Acceptance criterion 2 now calls the pinned table "the **full** verified
       attribute table of decisions 1–7" and then explicitly lists the
       "mid-conversation-system-message flag" inside it — but that flag is
       decision 6, which the design itself labels a *sanctioned placeholder*
@@ -11,7 +11,7 @@
       section. Reword so the criterion pins the whole attribute table while
       naming decision 6's value as the one unverified entry in it (the pinning
       requirement itself is right — unguarded placeholders drift).
-- [ ] The same criterion cannot be satisfied from decisions 1–7 alone: a
+- [x] The same criterion cannot be satisfied from decisions 1–7 alone: a
       sibling-shaped entry also carries `:id`, `:name`, `:provider`, `:api` and
       `:base-url` (see the `:opus-5` map, anthropic_catalog.clj:186-202), and
       `:name "Claude Opus 5.5"` is evidenced only indirectly via the
@@ -50,7 +50,7 @@
 
 ## Architecture review (pass 4)
 
-- [ ] The design's affected-surface list (Scope, acceptance criteria) omits
+- [x] The design's affected-surface list (Scope, acceptance criteria) omits
       `components/ai/src/psi/ai/model_selection.clj`, which is the second
       consumer of built-in catalog membership: `catalog-view` builds the
       resolver-facing candidate set from the registry and `candidate-pool` uses
@@ -66,7 +66,7 @@
       resolve-mode outcomes and `:ambiguous?` are unchanged, or state the
       intended new resolution outcome. Do not change scope: this concerns the
       already-in-scope catalog entry's effect on an existing mechanism.
-- [ ] The CHANGELOG acceptance criterion loads a *pre-existing, cross-model*
+- [x] The CHANGELOG acceptance criterion loads a *pre-existing, cross-model*
       defect disclosure (preserved-thinking prefix invalidation, its
       account-creation-date-dependent 400-vs-silent-drop behaviour, and that
       `:fable-5` is equally affected) into this task's `Added` entry. That
@@ -98,7 +98,7 @@
 
 ## Ambiguity review (pass 5)
 
-- [ ] The `doc/tui.md` acceptance criterion under-specifies the required
+- [x] The `doc/tui.md` acceptance criterion under-specifies the required
       end-state of the bullet. The live text (doc/tui.md:68-71) is a single
       bullet naming *two* ids: `claude-opus-5` as "the latest Anthropic
       adaptive-thinking model ... " plus a parenthetical "(`/model anthropic
@@ -110,13 +110,13 @@
       clause is kept, demoted or dropped, or whether `claude-opus-5-5` is to be
       labelled the new latest. Pin the intended end-state so implementation and
       review agree.
-- [ ] The same criterion requires the doc to name mid-conversation system
+- [x] The same criterion requires the doc to name mid-conversation system
       messages among `claude-opus-5-5`'s capabilities, but that flag is decision
       6's sanctioned placeholder (unverified, open question 1). The criterion
       does not say whether the user-facing doc claim must be hedged or may be
       stated flatly like the verified capabilities beside it. State which,
       since the two readings have different close conditions.
-- [ ] Decision 10 ("thinking-disabled requests are accepted as-is for this
+- [x] Decision 10 ("thinking-disabled requests are accepted as-is for this
       slice") states an acceptance but no closure condition, and the acceptance
       criteria are silent on it. It is unclear whether closing the task requires
       anything observable — a test pinning today's `/thinking off` behaviour on
