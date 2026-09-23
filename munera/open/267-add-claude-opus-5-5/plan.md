@@ -1,0 +1,63 @@
+# Plan — 267 Add Claude Opus 5.5
+
+## Approach
+
+Follow `mementum/memories/add-built-in-model-procedure.md` exactly; all
+provider facts are already verified in design.md (live `/v1/models` probe
+plus pricing page, 2026-09-23), so no fact-gathering remains. This is a
+pure keyed-data addition — no provider/dispatch/model-selection code
+changes — with the single accepted exception recorded in design decision
+10 (thinking-off shape), which requires no code, test, or doc change.
+
+Key decisions (all fixed by design.md, restated here for execution):
+
+- Catalog key `:opus-5.5` placed immediately after `:opus-5` in
+  `components/ai/src/psi/ai/models/anthropic_catalog.clj`, with the full
+  attribute table of design decisions 1–7 (identity/transport, limits,
+  thinking/reasoning flags, image/text,
+  `:supports-mid-conversation-system-messages true` as the sanctioned
+  placeholder, verified pricing 4.0/20.0/0.2/5.0).
+- `:context-window 1000000` chosen from `max_input_tokens` (evidence,
+  not mirrored, per the never-mirror rule).
+- Add `:opus-5.5` to `anthropic-json-schema-native-model-keys` in
+  `psi/ai/models.clj` (the established two-site edit).
+- Tests at every boundary the memory names: dedicated
+  `opus-5-5-catalog-entry-test` pinning the full attribute table,
+  registry lookup, structured-output effective capability, `/model`
+  user-command path, gated live `target-model-ids`, plus the
+  model-selection invariance test (literal expected values
+  `{:provider :openai :id "gpt-5-nano"}`, `:ambiguous? false` for
+  `:helper` and `:auto-session-name` roles).
+- Docs: only `doc/tui.md` "Model, speed, and effort commands" — promote
+  `claude-opus-5-5` to lead id, demote `claude-opus-5` into the trailing
+  parenthetical, drop no id, state mid-conversation system-message
+  support flatly.
+- CHANGELOG `[Unreleased] → Added`, scoped to the new model only; no
+  placeholder or preserved-thinking disclosure (explicitly deferred by
+  design).
+
+## Risks
+
+- **Preserved-thinking prefix binding** (design caveat): accepted,
+  non-blocking, no work in this task. Silent reasoning loss on this
+  account; 400s possible for post-2026-08-31 accounts. Follow-up owns it.
+- **Thinking-off request shape** (decision 10): accepted as-is; no
+  observable closure condition.
+- **Mid-conversation system-message flag** is a sanctioned placeholder
+  (decision 6, open question 1); pinned by the catalog-entry test so it
+  cannot drift unnoticed, but not verified.
+- **Gated live test** skips without credentials — local green does not
+  prove the live id path (task-247 shape); the id is already
+  live-verified, mitigating this.
+- Model-selection invariance rests on `gpt-5-nano` remaining cheapest;
+  the test asserts literal pre-change values, so any concurrent catalog
+  change surfaces as a test failure, not silent drift.
+
+## Slice order
+
+1. **Catalog data** — `:opus-5.5` entry + native JSON-Schema key set
+   (two-site edit).
+2. **Tests** — catalog-entry, registry, structured-output,
+   user-command, model-selection invariance, gated live target-id set.
+3. **User-visible surfaces** — `doc/tui.md` bullet, CHANGELOG entry.
+4. **Verification** — `bb test`, `clj-kondo`, coherence check.
