@@ -890,3 +890,21 @@ Project files these steps cite (beyond those already listed above):
 - Classified actionable because the two readings have different close
   conditions for the same step, and the broader reading is not reliably
   achievable locally (jar/tmux/live-provider namespaces).
+
+## Review log (plan pass 5, inconsistency)
+
+- no inconsistency review feedback
+
+- Not re-filed (second face of the pass-5 ambiguity step): plan.md's slice-4
+  paragraph says `bb clojure:test:integration` "loads the `^:integration`
+  namespace `bb test` skips; expected green-by-skip" — singular, and green-by-skip
+  is false of the suite as a whole (14 `^:integration` namespaces, incl. jar/bbin/
+  release/tmux). Same defect, same remedy: whoever closes the pass-5 step must
+  update this plan.md sentence too, not only steps.md, so the artifacts still agree.
+- Targeted re-reads this pass only: `model_registry_test.clj:68-86` (known-built-ins
+  block) and `:366-393` (`opus-5-catalog-entry-test`). Both line refs in steps.md
+  slice 2 are still accurate, and the sibling's 15-attribute/`:id`-omitting shape
+  holds, so slice 2's "sixteen keys" arithmetic and insertion points are unchanged.
+- plan.md's "registry lookup" wording vs steps.md's "no separate registry deftest"
+  was re-examined and again judged a subset restatement, not a conflict (third pass
+  to reach this conclusion — do not re-derive).
