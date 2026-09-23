@@ -810,3 +810,23 @@ Project files these steps cite (beyond those already listed above):
     deftest) — a wording overlap, not a second close condition; the lookup does
     live inside the catalog-entry test. Left for the inconsistency turn if it
     judges it worth filing.
+
+## Review log (plan pass 4, inconsistency)
+
+- no inconsistency review feedback
+
+- Targeted re-reads this pass (nothing else): `CHANGELOG.md:7-15` — `[Unreleased]
+  → Added` exists and the Opus 5 sibling entry is the shape slice 3 names;
+  `doc/tui.md:67-71` — the live bullet still matches slice 3's stated start
+  state (two ids, `claude-opus-5` as "latest", `claude-opus-4-8` parenthetical),
+  so slice 3 is executable as written.
+- The pass-4 ambiguity finding (missing diff base in slice 4's three git checks)
+  has no separate inconsistency face: plan.md:81 names the same three checks
+  without a revision range, so the artifacts agree — they are jointly
+  under-specified, not in conflict. Not re-filed.
+- Checked and deliberately not filed: plan.md's Slice-order line lists
+  "registry lookup" among slice 2's tests while steps.md adds no registry
+  deftest — not a conflict, the lookup is the first assertion of the
+  catalog-entry test and slice 2 also extends the known-built-ins block;
+  plan.md's model-selection bullet omits `:outcome :ok` that steps.md requires
+  (a subset restatement, not a contradiction).
