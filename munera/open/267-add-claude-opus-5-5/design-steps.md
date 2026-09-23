@@ -27,3 +27,20 @@
       enumerates its capabilities. That is a definitive capability enumeration
       plus a latest-ness claim that this change falsifies; design.md's doc scope
       sentence is generic and its acceptance criteria omit docs entirely.
+
+## Ambiguity review (pass 2)
+
+- [ ] The CHANGELOG acceptance criterion ("must note that long-running Opus 5.5
+      sessions may hit preserved-thinking 400s") does not say what the user-facing
+      entry has to claim, and the caveat it points at qualifies the 400 in ways the
+      criterion drops: the error is default-enforced only for API accounts created
+      on or after 2026-08-31, is a silent drop otherwise, and is not
+      Opus-5.5-specific. Pin the required content (which condition, which failure
+      mode, whether `:fable-5` is mentioned) so implementation and review agree on
+      when the criterion is met.
+- [ ] Open question 1 (mid-conversation system messages) has no stated disposition:
+      unlike questions 3 and 4 it names no owning task, and "confirm ... and correct
+      if wrong" leaves open whether the confirming probe is work inside this task, a
+      close-blocker, or deferred with no owner. State the disposition explicitly.
+      (Open question 2's disposition is handled by the architecture-review step
+      above; do not restate it there or here.)

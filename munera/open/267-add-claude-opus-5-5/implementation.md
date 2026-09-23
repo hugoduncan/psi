@@ -18,3 +18,13 @@ Context loaded for the review (useful for later passes):
 - The only doc mentioning a concrete Opus id is `doc/tui.md`; `ramora/` and
   `.project-model/` enumerate no model ids, so no spec/meta surface needs a new
   entry.
+- ambiguity review added 2 new design steps
+
+Checked and deliberately not filed as ambiguities:
+
+- "the gated live provider API test's target-id set" resolves to a single site,
+  `target-model-ids` in `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj`;
+  discoverable, so not ambiguous.
+- The acceptance criterion's "including the placeholder pricing" contradicts the
+  verified-pricing section rather than under-specifying it; left for the
+  inconsistency pass.
