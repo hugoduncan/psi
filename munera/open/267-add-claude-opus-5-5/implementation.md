@@ -434,3 +434,22 @@ All design-steps are now checked; no `SCOPE_QUESTION:` items exist in this task.
   model-selection acceptance criterion (which depends on `:opus-5.5` ranking
   strictly below `:opus-5` on the catalog's *stored* numbers, whatever their
   provenance), and the CHANGELOG/doc criteria are all unaffected by this edit.
+
+## Review log (pass 9, architecture)
+
+- no architectural review feedback
+
+- The only design.md delta since pass 8 was the Verified-pricing evidence
+  relabel plus the explicit "correcting `:opus-5`'s placeholder pricing is out
+  of scope" sentence. Neither touches an architectural surface: the
+  model-selection criterion depends on the catalog's *stored* numbers, whatever
+  their provenance.
+- Re-confirmed the consumer inventory is complete for this slice: outside
+  `munera/`/`mementum/`, concrete Opus ids appear only in `CHANGELOG.md`,
+  `doc/tui.md`, `models.clj` (native JSON-Schema key set),
+  `anthropic_catalog.clj`, `model_registry_test.clj` and
+  `anthropic_models_api_test.clj` — all already in the design's scope or
+  acceptance criteria.
+- Checked and deliberately not filed: no test asserts a catalog *size*
+  (`model_registry_test.clj:649` only asserts `pos?`), so the additive entry
+  cannot break an existing assertion mechanically.
