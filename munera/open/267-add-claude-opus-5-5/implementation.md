@@ -364,3 +364,26 @@ Facts discovered while closing, needed by implementation/review:
     entry must not, since 267's pricing is verified — the design's
     no-disclosure criterion already says so, so this is a shape-not-content
     mirror.
+
+## Review log (pass 8, inconsistency)
+
+- inconsistency review added 1 new design step
+
+- Classified actionable on the design's *own* evidence discipline (the
+  through-line of passes 3/6/7): every other claim now carries a
+  verified/measured/inferred/placeholder label, and this comparative gloss
+  silently treats `:opus-5`'s placeholder pricing as a published baseline.
+  Closable by one clause; no new investigation, no scope move, no
+  `SCOPE_QUESTION:`.
+- Source for the finding, so it is not re-derived: `:opus-4.7`, `:opus-4.8` and
+  `:opus-5` all carry identical 5.0/25.0/0.5/6.25 pricing in
+  `anthropic_catalog.clj`, and CHANGELOG.md:15 discloses Opus 5's pricing as a
+  4.8 placeholder.
+- Checked and deliberately not filed: the same placeholder fact means psi's
+  catalog currently understates/overstates Opus 5's real price — that is a
+  defect in a *different* entry and correcting it would widen this slice's
+  boundary, so it stays out. Whoever verifies Opus 5 pricing owns it.
+- Checked and not filed: decision 4's `:opus-4.7`+ shape reference, the
+  cheapest-entry figures in Scope, and the "catalog stops at
+  :opus-5/:fable-5/:sonnet-5" Context claim all still match source after the
+  pass-7 edits.

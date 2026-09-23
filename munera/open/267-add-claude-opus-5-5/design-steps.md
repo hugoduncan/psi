@@ -200,3 +200,24 @@
       the provider fact. Decision 10's acceptance and its "no observable closure
       condition" stand either way — this is an evidence-labelling fix, not a
       re-litigation.
+
+## Inconsistency review (pass 8)
+
+- [ ] The Verified pricing section's comparative gloss — "they are *cheaper*
+      than Opus 5 on every axis (cache reads by 2.5x), so mirroring the sibling
+      would have overstated cost — a further instance of the 'never mirror'
+      rule" — compares 267's *verified* numbers against a baseline that is
+      itself an unverified placeholder, which breaks the design's own
+      verified/measured/inferred discipline. `:opus-5`'s catalog pricing
+      (`anthropic_catalog.clj`: 5.0/25.0/0.5/6.25) is byte-identical to
+      `:opus-4.8` *and* `:opus-4.7`, and CHANGELOG.md:15 states outright that
+      Opus 5's "Pricing/context-window/max-tokens mirror Claude Opus 4.8 as
+      placeholders pending official Anthropic publication". So "cheaper than
+      Opus 5" is a comparison to a placeholder, not to a published Opus 5 price,
+      and the inference that mirroring "would have overstated cost" does not
+      follow from evidence. Fix by labelling the baseline (e.g. "cheaper than
+      the values `:opus-5` currently carries, which are themselves a 4.8
+      placeholder"), or drop the comparative gloss. Decisions 1–7 and the
+      verified values themselves are unaffected; this is an evidence-labelling
+      fix in the one remaining unlabelled comparative claim, not a re-opening of
+      pricing. Do not widen scope to correct `:opus-5`'s placeholder pricing.
