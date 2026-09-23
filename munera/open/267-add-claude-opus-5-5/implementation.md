@@ -35,3 +35,32 @@ Checked and deliberately not filed as ambiguities:
   cache read exactly 2.5x), and the Context claim that the catalog "stops at
   :opus-5 / :fable-5 / :sonnet-5" matches `anthropic_catalog.clj`. No follow-ups
   filed for either.
+
+## Guidance for addressing the design-steps
+
+All 8 steps are design-edit work on design.md only — no code, tests or docs
+change while closing them. Scope stays frozen: none of the findings needs the
+scope boundary moved, and no step raised a `SCOPE_QUESTION:`.
+
+Principles to hold:
+
+- design.md deliberately delegates procedure to
+  `mementum/memories/add-built-in-model-procedure.md` as sole authority; keep
+  edits localized (add/refine a decision, criterion or disposition) and do not
+  restate the memory's steps back into the design.
+- Evidence-vs-inference labelling is the through-line of three of the findings
+  (verified pricing, measured probe rows, disposition of open questions). When
+  correcting them, mark each claim as verified, measured, or inferred rather than
+  smoothing the wording.
+- Two steps only need a disposition sentence, not new investigation: the
+  architecture step's thinking-off finding and the ambiguity step's open
+  question 1. Deciding "accepted for this slice" is a legitimate resolution.
+
+Project files the steps touch or cite:
+
+- `components/ai/src/psi/ai/models/anthropic_catalog.clj` — entry site, sibling shapes
+- `components/ai/src/psi/ai/models.clj` — `anthropic-json-schema-native-model-keys`
+- `components/ai/src/psi/ai/providers/anthropic/request.clj` — `thinking-param`,
+  `thinking-level->effort`, `effort-override->effort`
+- `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj` — `target-model-ids`
+- `doc/tui.md` — "Model, speed, and effort commands" capability enumeration
