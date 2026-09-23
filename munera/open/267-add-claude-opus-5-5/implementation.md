@@ -697,3 +697,25 @@ Notes for implementation/review:
     credential-free run is green by construction.
   - The integration suite writes `.scry-results/` (untracked); it does not
     affect slice 4's `git diff --stat` check.
+
+## Review log (plan pass 3, ambiguity)
+
+- ambiguity review added 2 new design steps
+
+- Scope was plan.md + steps.md only; design.md stays closed for rewording and
+  neither finding reopens a decision. Both are under-determined *verification*
+  close conditions in slice 4, the same class as the pass-2 gated-live-test
+  finding.
+- Facts for the lint item (do not re-derive): `bb lint` is `clojure -M:lint`
+  over the repository (`bb.edn:242-244`); steps.md's pinned invocation covers
+  `components/ai/src` only, while the task edits four test files across two
+  components. design.md:230 is scope-free, so all three readings satisfy it.
+- Checked and deliberately not filed: the CHANGELOG "sibling-entry shape"
+  wording (design names Opus 5 / Sonnet 5 / gpt-6-astra, which differ on whether
+  the context window is stated) — pass 8's ambiguity note already resolved it to
+  CHANGELOG.md:15 and recorded that it is a shape-not-content mirror; not
+  reopened. Also not filed: slice 1's "reload in nREPL" (procedural, no review
+  or diff consequence) and slice 2/3's per-site references, all re-confirmed
+  against source this pass (`opus-5-catalog-entry-test`
+  `model_registry_test.clj:366`, known-built-ins block :74-86, `doc/tui.md`
+  bullet :67-71).

@@ -293,3 +293,37 @@
       skip without credentials) as the close condition, or state that the
       `target-model-ids` edit is verified by inspection only and drop the
       "stays green" clause from both slices so implementation and review agree.
+
+## Ambiguity review (plan pass 3)
+
+- [ ] The lint close condition has three live readings and the one steps.md
+      pins excludes most of the files this task edits. design.md:230 says only
+      "`clj-kondo` clean"; steps.md slice 4 pins
+      `clj-kondo --lint components/ai/src`, which covers the two source edits
+      but *none* of the four edited test files
+      (`components/ai/test/psi/ai/model_registry_test.clj`,
+      `model_selection_test.clj`,
+      `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj`,
+      `components/agent-session/test/psi/agent_session/commands_test.clj`);
+      a third reading is the repo-wide `bb lint` (`bb.edn:242`, `clojure -M:lint`).
+      The project rule `λ lint(f). after(write(f) ∨ edit(f)) → sync → lint` points
+      at the edited-file set, so implementation and review can disagree about
+      whether a green run over `components/ai/src` alone closes the criterion.
+      Pin one command (or one explicit path set covering every edited Clojure
+      file) in steps.md slice 4; design.md stays closed for rewording — its
+      criterion is satisfied by any of the readings, the defect is in the
+      execution artifact.
+- [ ] plan.md's slice 4 names a "coherence check" that steps.md does not carry
+      and nothing defines. plan.md:81 lists slice 4 as "`bb test`,
+      `bb clojure:test:integration`, `clj-kondo`, coherence check", but
+      steps.md slice 4 has items for the first three plus three git-diff /
+      non-action verifications and the implementation.md update — no item is
+      labelled a coherence check. Two readings: (a) the three
+      scope/additivity/non-action checks *are* what plan.md means, or (b) an
+      additional `change_chain`-style verification that meta/spec/tests/code/doc
+      agree (e.g. that `doc/tui.md` and the CHANGELOG match the shipped entry)
+      is owed. These close differently, and under (b) the step is currently
+      missing from the execution surface. Either drop the phrase from plan.md in
+      favour of naming the existing checks, or state the coherence check's
+      artifacts and close condition. Pin, do not add work: if (a) is intended,
+      no new step is needed.
