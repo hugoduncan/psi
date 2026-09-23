@@ -466,3 +466,22 @@ All design-steps are now checked; no `SCOPE_QUESTION:` items exist in this task.
   previously-at-risk ones (criterion 2's attribute list, the model-selection
   literals, the `doc/tui.md` end-state, the CHANGELOG scoping) were each pinned
   by an explicit choice in passes 5-7 and none was reopened.
+
+## Review log (pass 9, inconsistency)
+
+- no inconsistency review feedback
+
+- The pass-8 relabel resolved cleanly and introduced no new conflict: re-verified
+  against `anthropic_catalog.clj:186-202` that `:opus-5` is
+  1000000/128000/5.0/25.0/0.5/6.25, so decision 2's "happens to equal the
+  `:opus-5` value", decision 7's "lower on every axis (cache reads by 2.5x)"
+  (0.5 → 0.2) and decision 1's identity/transport key list are all accurate.
+- Note for implementation: `:max-tokens 128000` (decision 3) also coincides with
+  the sibling's value. Like `:context-window`, it is chosen from the provider
+  facts table, not mirrored — the coincidence is not evidence of mirroring and
+  needs no further labelling.
+- Checked and deliberately not filed: the design labels only `:opus-5`'s
+  *pricing* as a 4.8 placeholder, while CHANGELOG.md:15 also names
+  context-window and max-tokens as placeholders. Not an inconsistency — the
+  design makes no claim about `:opus-5`'s limits, and extending the labelling
+  there would be about a different entry.
