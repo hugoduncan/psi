@@ -344,3 +344,22 @@
       Pin, do not add work: no new slice, test or scope boundary — the same
       class as the plan-pass-1 "check is literally unsatisfiable as written"
       finding, which fixed the *path* set but left the revision range open.
+
+## Ambiguity review (plan pass 5)
+
+- [ ] The `bb clojure:test:integration` close condition does not say whose
+      green it is. `tests.edn`'s `:integration` suite uses `:focus-meta
+      [:integration]` over the whole repo, so the pinned command runs **all 14**
+      `^:integration` namespaces — including `psi.tui.tmux-integration-harness-test`,
+      `psi.bbin-install-smoke-test`, `psi.build-jar-smoke-test`,
+      `psi.release-packaging-smoke-test` and the other live-provider namespaces
+      — and the bb task hardcodes `["--focus" "integration"]` with no argument
+      pass-through (`bb.edn:307-309`), so it cannot be narrowed. steps.md slice 2
+      and slice 4 both require the suite to run "green"; if an unrelated,
+      environment-dependent integration namespace fails, it is undetermined
+      whether the `target-model-ids` item is closed. Pin the close condition to
+      the one namespace this task edits (e.g. "`psi.ai.providers.anthropic-models-api-test`
+      loads and reports its skip path; unrelated integration failures do not
+      block"), or name a narrower invocation
+      (`clojure -M:test --focus psi.ai.providers.anthropic-models-api-test`)
+      as the command. Pin, do not add work — no new slice, test or scope change.

@@ -873,3 +873,20 @@ Project files these steps cite (beyond those already listed above):
   sha), so the sha lives in exactly one place.
 - All design-steps.md items are now checked; no open plan-review follow-ups
   remain. Next pass is implementation of slice 1.
+
+## Review log (plan pass 5, ambiguity)
+
+- ambiguity review added 1 new design step
+
+- Context loaded this pass (do not re-derive): `tests.edn` `:integration` suite
+  is `:focus-meta [:integration]` over the full repo test paths (not a narrow
+  suite), and `bb.edn:307-309` hardcodes the kaocha args, so the integration
+  command is all-or-nothing. `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj:7`
+  holds `target-model-ids` as a `#{}` literal of four ids — slice 2's edit site.
+- Verified and deliberately not filed: the slice-4 diff base `a38f14960` is
+  correct (`e4eb64a16^`, the parent of this task's first commit) and the
+  re-derivation command in steps.md reproduces it; `doc/tui.md:67-71` still
+  matches slice 3's stated start state.
+- Classified actionable because the two readings have different close
+  conditions for the same step, and the broader reading is not reliably
+  achievable locally (jar/tmux/live-provider namespaces).
