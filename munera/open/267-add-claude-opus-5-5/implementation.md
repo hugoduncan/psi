@@ -574,3 +574,41 @@ the derived `:cost-tier` analysis in the pass-8 architecture note.
 - Slice-4 additivity check (inconsistency item 2) is expressible without new
   tooling: `git diff -- components/ai/src/psi/ai/models/anthropic_catalog.clj`
   should show added lines only.
+
+## Plan-pass-1 design-steps closure (all 5 closed, 2026-09-23)
+
+Edits confined to plan.md and steps.md; design.md untouched (closed for
+rewording). No `SCOPE_QUESTION:` items; no test, slice or scope boundary added.
+
+Decisions taken while closing (do not relitigate):
+
+- **Registry coverage is subsumed**, not a separate deftest: the new
+  `opus-5-5-catalog-entry-test` carries both the `find-model` lookup and the
+  `models-for-provider` enumeration block (sibling shape,
+  `model_registry_test.clj:366-393`). The *only* extra registry edit is one
+  `(is (some? (registry/find-model :anthropic "claude-opus-5-5")))` line added
+  to the known-built-ins block of `init-built-ins-only-test` (:68, list at
+  :74-86), matching how `claude-opus-5` is covered in both places.
+- Slice 2's four test files are now pinned: `model_registry_test.clj` (new
+  catalog-entry deftest + extend `built-in-structured-output-capabilities-test`
+  at :237, opus-5 block at :304-309 + extend :74-86),
+  `commands_test.clj` (new deftest mirroring
+  `dispatch-model-set-claude-sonnet-5-test`, :387),
+  `model_selection_test.clj` (new deftest after `resolve-selection-test`, :450),
+  `anthropic_models_api_test.clj` (`target-model-ids`, :8).
+- Slice 4's scope check is **source-paths-only**; `munera/open/267-*` files are
+  expected to change and are exempt. A second check pins catalog additivity
+  (`git diff -- .../anthropic_catalog.clj` → added lines only), and a third
+  pins the two non-actions (no `ramora/META.md`, no `:opus-5` row edit), which
+  plan.md now carries alongside the no-source-change non-action.
+
+Notes for implementation/review:
+
+- Sibling `opus-5-catalog-entry-test` asserts fifteen keys and omits `:id`;
+  steps.md deliberately requires sixteen (adds `:id`) per design acceptance
+  criterion 2. Not a mismatch with the sibling — an intentional superset.
+- `built-in-structured-output-capabilities-test` is one deftest of per-model
+  `testing` blocks, so the structured-output item is an *extension*, not a new
+  deftest; the same file therefore receives three separate edits.
+- plan.md's Approach now carries the verified/placeholder distinction
+  explicitly (decision 6 excepted); keep that vocabulary in any later plan edit.

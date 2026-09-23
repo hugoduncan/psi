@@ -20,22 +20,43 @@
 
 ## Slice 2 — Tests
 
-- [ ] Add `opus-5-5-catalog-entry-test` (mirroring sibling
-      `*-catalog-entry-test`s) pinning the full attribute table from
-      slice 1, all sixteen keys, pricing and limits included
-- [ ] Add/extend registry test asserting
-      `registry/find-model :anthropic "claude-opus-5-5"` returns the
-      entry
-- [ ] Add structured-output test asserting the effective capability for
-      `:opus-5.5` is the Anthropic native JSON-Schema capability
-- [ ] Add user-command test asserting
-      `/model anthropic claude-opus-5-5` selects the model through the
-      user command path
-- [ ] Add model-selection test: built-in catalog, no user models,
-      `:resolve` mode — for each of `:helper` and `:auto-session-name`
-      roles assert `:outcome :ok`, candidate
-      `{:provider :openai :id "gpt-5-nano"}`, `:ambiguous? false`
-      (literal-expected-value idiom of `model_selection_test.clj`)
+- [ ] **Add** new `opus-5-5-catalog-entry-test` in
+      `components/ai/test/psi/ai/model_registry_test.clj`, immediately
+      after the sibling `opus-5-catalog-entry-test` (:366), mirroring its
+      two-`testing`-block shape: block 1 pins the full attribute table
+      from slice 1 (all sixteen keys — the sibling's fifteen plus `:id`,
+      required by design acceptance criterion 2), block 2 asserts
+      `models-for-provider :anthropic` enumerates `"claude-opus-5-5"`
+- [ ] Registry coverage is **subsumed** by the preceding item's
+      `registry/find-model` lookup and its `models-for-provider`
+      enumeration block — add no separate registry deftest. The only
+      additional registry edit is to **extend** the known-built-ins
+      block of `init-built-ins-only-test`
+      (`model_registry_test.clj:68`, "catalog includes built-in models",
+      :74-86) with
+      `(is (some? (registry/find-model :anthropic "claude-opus-5-5")))`
+      next to the existing `claude-opus-5` line
+- [ ] **Extend** `built-in-structured-output-capabilities-test`
+      (`model_registry_test.clj:237`) with a `testing` block for
+      `claude-opus-5-5`, mirroring the `claude-opus-5` block (:304-309):
+      `:supported? true`, `:native-mechanism
+      :anthropic/json-schema-output`, `:strategies` contains
+      `:provider-native`
+- [ ] **Add** new deftest
+      `dispatch-model-set-claude-opus-5-5-test` in
+      `components/agent-session/test/psi/agent_session/commands_test.clj`,
+      mirroring `dispatch-model-set-claude-sonnet-5-test` (:387):
+      `/model anthropic claude-opus-5-5` returns `:text` with
+      `model-registry/model-set-message` and writes provider/id into
+      session data
+- [ ] **Add** new deftest
+      `catalog-addition-does-not-change-resolve-mode-outcomes-test` in
+      `components/ai/test/psi/ai/model_selection_test.clj`, after
+      `resolve-selection-test` (:450): built-in catalog
+      (`registry/init! {}`), no user models, `:resolve` mode — for each
+      of `:helper` and `:auto-session-name` roles assert `:outcome :ok`,
+      candidate `{:provider :openai :id "gpt-5-nano"}`, `:ambiguous?
+      false` (literal-expected-value idiom of that file, :425-473,559)
 - [ ] Add `"claude-opus-5-5"` to `target-model-ids` in
       `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj`;
       verify the no-credential skip path stays green
@@ -60,7 +81,18 @@
       invariance assertions and the gated live test skip path
 - [ ] Run `clj-kondo --lint components/ai/src` — clean
 - [ ] Verify no changes were made to provider, dispatch, or
-      model-selection source (`git diff --stat` shows only catalog,
-      models key set, tests, doc/tui.md, CHANGELOG)
+      model-selection source: `git diff --stat` over source paths only
+      (i.e. excluding `munera/open/267-*`, whose `steps.md` and
+      `implementation.md` are expected to change) shows only
+      `components/ai/src/psi/ai/models/anthropic_catalog.clj`,
+      `components/ai/src/psi/ai/models.clj`, the four test files of
+      slice 2, `doc/tui.md` and `CHANGELOG.md`
+- [ ] Verify the catalog diff is purely additive:
+      `git diff -- components/ai/src/psi/ai/models/anthropic_catalog.clj`
+      shows added lines only, all belonging to the `:opus-5.5` entry —
+      no line of the `:opus-5` row (or any other sibling) is modified
+- [ ] Verify the two deliberate non-actions hold: no `ramora/META.md`
+      change, and no `:opus-5` catalog-row change (including its
+      placeholder pricing)
 - [ ] Update `implementation.md` with any decisions or discoveries made
       during execution

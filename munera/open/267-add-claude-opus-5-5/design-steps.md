@@ -224,7 +224,7 @@
 
 ## Ambiguity review (plan pass 1)
 
-- [ ] steps.md slice 2 pins a file path for only two of its six test items
+- [x] steps.md slice 2 pins a file path for only two of its six test items
       (`model_selection_test.clj` as an idiom reference, and
       `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj`); the
       catalog-entry, registry, structured-output and user-command items name no
@@ -236,7 +236,7 @@
       `components/agent-session/test/psi/agent_session/commands_test.clj:389`.
       Pin file (and, where extending, deftest) per item so implementation and
       review agree on the expected diff.
-- [ ] The registry item ("Add/extend registry test asserting
+- [x] The registry item ("Add/extend registry test asserting
       `registry/find-model :anthropic "claude-opus-5-5"` returns the entry") has
       no distinct close condition: the catalog-entry test of the preceding item
       already begins with exactly that lookup, and the sibling
@@ -247,7 +247,7 @@
       requires extending the `:78` known-ids test, or requires the sibling's
       `models-for-provider` enumeration block — the three readings produce
       different diffs.
-- [ ] steps.md slice 4's no-scope-creep check ("`git diff --stat` shows only
+- [x] steps.md slice 4's no-scope-creep check ("`git diff --stat` shows only
       catalog, models key set, tests, doc/tui.md, CHANGELOG") omits the task's
       own files, yet steps.md and implementation.md are mutated continuously
       during execution and will appear in that diff — so the check is literally
@@ -256,7 +256,7 @@
 
 ## Inconsistency review (plan pass 1)
 
-- [ ] plan.md's Approach opens "all provider facts are already verified in
+- [x] plan.md's Approach opens "all provider facts are already verified in
       design.md (live `/v1/models` probe plus pricing page, 2026-09-23), so no
       fact-gathering remains", which contradicts design decision 6 and open
       question 1 — `:supports-mid-conversation-system-messages` is explicitly a
@@ -268,7 +268,7 @@
       calls load-bearing. Reword the Approach sentence to except decision 6 (the
       point it is making — no fact-gathering *work* remains in this task — stays
       true, because the probe is deferred, not pending).
-- [ ] design.md and the pass-9 carry-forward note record two deliberate
+- [x] design.md and the pass-9 carry-forward note record two deliberate
       non-actions implementation "must not fix" — no `ramora/META.md` sentence,
       and no edit to `:opus-5`'s catalog row (including its placeholder
       pricing) — but neither plan.md nor steps.md carries them, while the

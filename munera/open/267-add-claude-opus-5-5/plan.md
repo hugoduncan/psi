@@ -2,9 +2,14 @@
 
 ## Approach
 
-Follow `mementum/memories/add-built-in-model-procedure.md` exactly; all
-provider facts are already verified in design.md (live `/v1/models` probe
-plus pricing page, 2026-09-23), so no fact-gathering remains. This is a
+Follow `mementum/memories/add-built-in-model-procedure.md` exactly. Every
+provider fact this entry needs is already **verified** in design.md (live
+`/v1/models` probe plus pricing page, 2026-09-23) except
+`:supports-mid-conversation-system-messages`, which is design decision
+6's sanctioned **placeholder** (unpublished; open question 1, whose
+confirming probe is deferred with no owner). So no fact-gathering *work*
+remains in this task — the one unverified attribute is deferred, not
+pending. This is a
 pure keyed-data addition — no provider/dispatch/model-selection code
 changes — with the single accepted exception recorded in design decision
 10 (thinking-off shape), which requires no code, test, or doc change.
@@ -35,6 +40,17 @@ Key decisions (all fixed by design.md, restated here for execution):
 - CHANGELOG `[Unreleased] → Added`, scoped to the new model only; no
   placeholder or preserved-thinking disclosure (explicitly deferred by
   design).
+
+Deliberate non-actions (design.md; implementation must not "fix" these,
+each verified by a slice-4 check):
+
+- No provider, dispatch, or model-selection source change.
+- No `ramora/META.md` sentence for `:opus-5.5` — the recorded deviations
+  are generic to the Anthropic adaptive-thinking request path, not
+  model-scoped policy.
+- No edit to `:opus-5`'s catalog row, including its pricing (which is
+  itself a 4.8-mirrored placeholder per CHANGELOG.md:15). The catalog
+  diff must be purely additive.
 
 ## Risks
 
