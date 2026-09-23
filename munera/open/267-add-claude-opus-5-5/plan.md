@@ -76,4 +76,6 @@ each verified by a slice-4 check):
 2. **Tests** — catalog-entry, registry, structured-output,
    user-command, model-selection invariance, gated live target-id set.
 3. **User-visible surfaces** — `doc/tui.md` bullet, CHANGELOG entry.
-4. **Verification** — `bb test`, `clj-kondo`, coherence check.
+4. **Verification** — `bb test`, `bb clojure:test:integration` (loads the
+   `^:integration` namespace `bb test` skips; expected green-by-skip
+   without credentials), `clj-kondo`, coherence check.

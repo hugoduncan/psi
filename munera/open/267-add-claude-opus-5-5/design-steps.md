@@ -281,7 +281,7 @@
 
 ## Ambiguity review (plan pass 2)
 
-- [ ] The gated live test's close condition names no runnable command, and the
+- [x] The gated live test's close condition names no runnable command, and the
       one command it is attached to cannot satisfy it. steps.md slice 2 ends
       with "verify the no-credential skip path stays green" and slice 4 says
       "Run `bb test` — all green, including ... the gated live test skip path",

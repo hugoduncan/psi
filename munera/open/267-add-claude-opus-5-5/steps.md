@@ -58,8 +58,13 @@
       candidate `{:provider :openai :id "gpt-5-nano"}`, `:ambiguous?
       false` (literal-expected-value idiom of that file, :425-473,559)
 - [ ] Add `"claude-opus-5-5"` to `target-model-ids` in
-      `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj`;
-      verify the no-credential skip path stays green
+      `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj`.
+      That namespace is `^:integration`, so `bb test` (unit suite,
+      `:skip-meta [:integration]` in `tests.edn`) never loads it. Close
+      condition: `bb clojure:test:integration` runs green with the
+      namespace *loaded and skipped* (no `PSI_LIVE_ANTHROPIC_MODELS_API=1`
+      / `ANTHROPIC_API_KEY` in the environment). This proves the edited
+      namespace still compiles; it does not exercise the live id path.
 
 ## Slice 3 — User-visible surfaces
 
@@ -78,7 +83,12 @@
 ## Slice 4 — Verification
 
 - [ ] Run `bb test` — all green, including the model-selection
-      invariance assertions and the gated live test skip path
+      invariance assertions. This suite skips `^:integration` namespaces,
+      so it says nothing about the gated live test
+- [ ] Run `bb clojure:test:integration` without live credentials — green,
+      with `psi.ai.providers.anthropic-models-api-test` loaded and taking
+      its skip path (slice 2's close condition for the `target-model-ids`
+      edit)
 - [ ] Run `clj-kondo --lint components/ai/src` — clean
 - [ ] Verify no changes were made to provider, dispatch, or
       model-selection source: `git diff --stat` over source paths only

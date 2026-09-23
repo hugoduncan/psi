@@ -672,3 +672,28 @@ Notes for implementation/review:
   the reason the current check is vacuous) and `bb.edn:307`
   (`clojure:test:integration`, the only task that loads `^:integration`
   namespaces).
+
+## Plan pass 2 (ambiguity) — resolution
+
+- Resolved the gated-live-test item by **naming a command**, not by dropping
+  verification: steps.md slice 2's last item now closes on
+  `bb clojure:test:integration` (green with the namespace loaded and taking its
+  skip path), and slice 4 splits the old single `bb test` step into two — `bb
+  test` (explicitly says nothing about `^:integration`) plus the integration
+  run. plan.md's slice-4 line carries the same command.
+- Verified rather than reworded: plan.md's "gated live test skips without
+  credentials — local green does not prove the live id path" risk bullet stays
+  true, because the integration run proves compilation of the edited namespace
+  only. No test, slice or scope boundary added.
+- Facts discovered for implementation:
+  - `tests.edn` has three suites; `:unit` and `:extensions` carry `:skip-meta
+    [:integration]`, `:integration` carries `:focus-meta [:integration]`.
+  - `bb.edn` `clojure:test:integration` runs `run-scry-kaocha-suite!
+    "integration" ["--focus" "integration"]` — the only task that loads
+    `^:integration` namespaces.
+  - The skip path in `anthropic_models_api_test.clj` is double-gated:
+    `PSI_LIVE_ANTHROPIC_MODELS_API=1` **and** a non-blank `ANTHROPIC_API_KEY`.
+    Either absent → `(is true)` under a "skipped: ..." testing block, so a
+    credential-free run is green by construction.
+  - The integration suite writes `.scry-results/` (untracked); it does not
+    affect slice 4's `git diff --stat` check.
