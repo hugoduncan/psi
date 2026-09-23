@@ -182,3 +182,21 @@
       result))`), so "same as before" is not a shape the suite can express. Pin
       the criterion to the concrete expected candidate id(s) and `:ambiguous?`
       value per role, so implementation and review agree when it is met.
+
+## Inconsistency review (pass 7)
+
+- [ ] Decision 10 asserts "Opus 5.5 is documented as no longer available with
+      thinking switched off" with no citation, and nothing else in the design
+      supports it: the Verified provider facts table's `thinking` row says only
+      "`adaptive` supported; `enabled` (budget_tokens) **not** supported" — which
+      is about the *extended-thinking budget* shape, not about thinking being
+      mandatory — and the Facts-not-published section lists mid-conversation
+      system messages as the sole unpublished fact, so a mandatory-thinking
+      constraint is neither listed as verified nor as unpublished. This also
+      breaks the design's own verified/measured/inferred discipline (the only
+      unlabelled claim in the document). Either cite the source that documents
+      thinking as mandatory, or label the claim inferred and restate decision 10
+      as "psi cannot express a mandatory-thinking constraint" without asserting
+      the provider fact. Decision 10's acceptance and its "no observable closure
+      condition" stand either way — this is an evidence-labelling fix, not a
+      re-litigation.

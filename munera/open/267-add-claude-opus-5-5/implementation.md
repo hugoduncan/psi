@@ -239,3 +239,18 @@ user):
   CHANGELOG scoping all now state an explicit choice after the pass-5/6 closures,
   so they are decided rather than ambiguous. The live-provider target-id set
   resolves to one site (already recorded in an earlier note).
+
+## Review log (pass 7, inconsistency)
+
+- inconsistency review added 1 new design step
+
+- The finding is the one remaining unlabelled evidence claim in design.md;
+  everything else the earlier passes touched now carries verified/measured/
+  inferred/placeholder labels. Note the `thinking` facts row is about the
+  `enabled`/budget_tokens shape only — do not read it as evidence that thinking
+  is mandatory.
+- Checked and deliberately not filed: "the single exception recorded in decision
+  10" does not contradict the Scope paragraph about `model_selection.clj` —
+  ranking consumes metadata generically and the design asserts outcomes
+  unchanged, so the resolver is an affected surface, not a second exception to
+  the "pure keyed data" premise.
