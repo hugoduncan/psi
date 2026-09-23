@@ -320,3 +320,23 @@ Facts discovered while closing, needed by implementation/review:
   reintroduce "Opus 5.5 is documented as…" without a citation.
 - Meta disposition is now recorded in design.md Scope: no `ramora/META.md` edit
   for this task. Do not add one.
+
+## Review log (pass 8, architecture)
+
+- no architectural review feedback
+
+- Checked and deliberately not filed: the entry gains a *third* derived facet not
+  named in design.md — `annotate-model`'s computed `:cost-tier`
+  (`components/ai/src/psi/ai/models.clj:465-471`). At `:input-cost 4.0` /
+  `:output-cost 20.0` the new entry computes `:medium`, whereas `:opus-5`
+  (5.0/25.0) computes `:high`, so `:opus-5.5` is the first Opus at `:medium`.
+  Not actionable: `:cost-tier` is derived, never stored, and the only consumers
+  that *filter* on it require `#{:zero :low}` (context-manager
+  `context_manager.clj:318`, auto-session-name `auto_session_name.clj:218`), so
+  `:medium` can never survive their required filter. The rank-path effect is
+  already covered by the design's model-selection acceptance criterion.
+- Also re-confirmed additive-only architecture: `anthropic-json-schema-native-model-keys`
+  is a plain key set, `built-in-structured-output-capability` dispatches on
+  `:api` + set membership, and no site dispatches on a model *identity*, so the
+  "pure keyed data" premise holds for every site this slice touches (its two
+  recorded leaks — decision 10 and resolve-mode ranking — remain the only ones).
