@@ -340,3 +340,27 @@ Facts discovered while closing, needed by implementation/review:
   `:api` + set membership, and no site dispatches on a model *identity*, so the
   "pure keyed data" premise holds for every site this slice touches (its two
   recorded leaks — decision 10 and resolve-mode ranking — remain the only ones).
+
+## Review log (pass 8, ambiguity)
+
+- no ambiguity review feedback
+
+- Every criterion now names a determinate close condition; the four candidates
+  re-checked this pass against source rather than assumed:
+  - "gated live provider-API target-id set" is one `def`
+    (`anthropic_models_api_test.clj:8`) consumed by *both* gated deftests
+    (list at :49, retrieve at :56), so one edit satisfies the criterion — no
+    choice left open.
+  - Criterion 2's "full attribute table" is scoped by "fixed by decisions 1–7"
+    and then enumerated, so it means the authored keys field-wise; it does not
+    reach `annotate-model`'s derived `:cost-tier`/provider defaults (the
+    ambiguity that task 259 had to file). Do not read it as whole-map equality —
+    `find-model` returns the annotated map.
+  - The `doc/tui.md` end-state criterion is satisfiable verbatim against the live
+    bullet (doc/tui.md:67-71): three ids, new one as lead, both existing ids kept
+    in the trailing parenthetical.
+  - The CHANGELOG "shape of the sibling entries" resolves to CHANGELOG.md:15
+    (Opus 5). Note that sibling sentence discloses *placeholder* pricing; this
+    entry must not, since 267's pricing is verified — the design's
+    no-disclosure criterion already says so, so this is a shape-not-content
+    mirror.
