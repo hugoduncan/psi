@@ -719,3 +719,25 @@ Notes for implementation/review:
   against source this pass (`opus-5-catalog-entry-test`
   `model_registry_test.clj:366`, known-built-ins block :74-86, `doc/tui.md`
   bullet :67-71).
+
+## Review log (plan pass 3, inconsistency)
+
+- no inconsistency review feedback
+
+- The two pass-3 ambiguity findings (lint scope, plan.md's undefined "coherence
+  check") both have an inconsistency face — design.md:230's scope-free
+  `clj-kondo` vs steps.md's `components/ai/src`, and plan.md:81 naming a slice-4
+  activity steps.md lacks — but they are already filed, so they are not
+  re-filed here. Whoever closes them fixes both faces.
+- Targeted re-reads this pass (nothing else was re-read): `commands_test.clj:387-395`
+  confirms `dispatch-model-set-claude-sonnet-5-test` matches steps.md's stated
+  precedent shape exactly (`:text`, `model-registry/model-set-message`,
+  provider/id in session data); `models.clj:495-503` confirms
+  `anthropic-json-schema-native-model-keys` *contains* `:opus-5` and *ends* at
+  `:sonnet-5` — reconciling the two earlier notes in this file, both of which
+  were partly right. Set literal, so `:opus-5.5` placement stays free.
+- Checked and deliberately not filed: plan.md's Deliberate-non-actions claim
+  "each verified by a slice-4 check" holds — source-change → slice 4 check 1,
+  `:opus-5` row → checks 2 and 3, `ramora/META.md` → check 3; and slice 4 check
+  1's expected-file list ("the four test files of slice 2") matches slice 2,
+  whose three `model_registry_test.clj` edits are three edits to one file.
