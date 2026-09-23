@@ -741,3 +741,35 @@ Notes for implementation/review:
   `:opus-5` row → checks 2 and 3, `ramora/META.md` → check 3; and slice 4 check
   1's expected-file list ("the four test files of slice 2") matches slice 2,
   whose three `model_registry_test.clj` edits are three edits to one file.
+
+## Carry-forward for the plan-pass-3 design-steps (2 open items)
+
+- **Edit surface is steps.md slice 4 and plan.md:81 only.** design.md stays
+  closed for rewording — its `bb test` / `clj-kondo` criterion is satisfiable
+  under every reading, and it never mentions a coherence check; the defects are
+  in the execution artifacts. No design decision is reopened.
+- **Pin, do not add work** (unchanged from plan passes 1-2): both items close by
+  naming a command or choosing an explicit statement. Do not add a slice, a
+  test, or a scope boundary, and do not make repo-wide lint cleanliness a
+  close-blocker for pre-existing warnings in files this task never touches — if
+  `bb lint` is chosen, scope the close condition to *no new* warnings.
+- **Prefer the narrowest verification that still covers the edit set.** The
+  edited-file set is fixed and already enumerated by slice 4's first check, so
+  the lint item can reuse that list rather than inventing a second one; keeping
+  the two lists identical is what stops them drifting apart later.
+- The "coherence check" item is legitimately closed by deciding it aliases the
+  three existing scope/additivity/non-action checks and rewording plan.md:81 to
+  say so. That is a resolution, not a dodge — but say it explicitly rather than
+  deleting the phrase silently, so a later review does not re-derive the gap.
+- Both items have an inconsistency face as well as an ambiguity face (recorded
+  in the pass-3 inconsistency note); closing them must leave plan.md, steps.md
+  and design.md agreeing, not just steps.md self-consistent.
+
+Project files these steps cite (beyond those already listed above):
+
+- `bb.edn:242-244` — `bb lint` = `clojure -M:lint`, the repo-wide reading
+- `components/ai/src/psi/ai/models.clj:495-503` —
+  `anthropic-json-schema-native-model-keys`, a set literal containing `:opus-5`
+  and ending at `:sonnet-5` (supersedes both earlier notes in this file)
+- `components/agent-session/test/psi/agent_session/commands_test.clj:387-395` —
+  the `/model` command-path precedent, re-verified this pass
