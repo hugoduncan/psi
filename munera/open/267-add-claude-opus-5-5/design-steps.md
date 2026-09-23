@@ -1,5 +1,25 @@
 # Design steps — 267
 
+## Inconsistency review (pass 6)
+
+- [ ] Acceptance criterion 2 now calls the pinned table "the **full** verified
+      attribute table of decisions 1–7" and then explicitly lists the
+      "mid-conversation-system-message flag" inside it — but that flag is
+      decision 6, which the design itself labels a *sanctioned placeholder*
+      mirroring `:opus-5` and still carries open question 1. Calling a
+      placeholder "verified" contradicts decision 6 and the Facts-not-published
+      section. Reword so the criterion pins the whole attribute table while
+      naming decision 6's value as the one unverified entry in it (the pinning
+      requirement itself is right — unguarded placeholders drift).
+- [ ] The same criterion cannot be satisfied from decisions 1–7 alone: a
+      sibling-shaped entry also carries `:id`, `:name`, `:provider`, `:api` and
+      `:base-url` (see the `:opus-5` map, anthropic_catalog.clj:186-202), and
+      `:name "Claude Opus 5.5"` is evidenced only indirectly via the
+      `display_name` row of the Verified provider facts table, which no decision
+      converts into a catalog value. Either add the identity/transport keys to
+      the decisions or scope the criterion to the attributes the decisions
+      actually fix, so "full" has a determinate referent.
+
 ## Architecture review (pass 1)
 
 - [x] Open question 2 ("thinking cannot be disabled") is already answerable

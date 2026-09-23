@@ -111,3 +111,27 @@ Project files the steps touch or cite:
 - The decision 6 hedging question is filed as ambiguity (what the doc must
   claim), not as a placeholder/verified inconsistency — pass 3 already handled
   the pricing-vs-placeholder wording separately.
+
+## Review log (pass 6)
+
+- inconsistency review added 2 new design steps
+
+- Both findings sit on acceptance criterion 2, which pass 3 rewrote; the rewrite
+  fixed the pricing/placeholder wording but pulled decision 6's placeholder
+  under the word "verified" and left "full" undefined against the real entry
+  shape.
+- Verified by targeted re-read of `anthropic_catalog.clj:186-202`: the `:opus-5`
+  entry's full key set is `:id :name :provider :api :base-url
+  :supports-reasoning :adaptive-thinking
+  :supports-mid-conversation-system-messages :supports-images :supports-text
+  :context-window :max-tokens` + four costs. Design decisions 1-7 cover all but
+  `:name :provider :api :base-url` (and `:id`, which is fixed by the facts table).
+- Checked and not filed: decision 4's "matching the `:opus-4.7`+ shape" is
+  accurate — `:opus-4.7` still exists (anthropic_catalog.clj:149) and `:opus-5`
+  carries `:supports-reasoning true` with `:adaptive-thinking true`, so the
+  facts table's "extended thinking not supported" does not contradict
+  `:supports-reasoning true`.
+- Checked and not filed: Context delegates edit sites/ordering to the memory as
+  "sole authority" while Scope enumerates in-scope sites. Not a contradiction —
+  Scope fixes *this slice's* boundary, the memory fixes procedure — so no
+  follow-up, and no scope question.
