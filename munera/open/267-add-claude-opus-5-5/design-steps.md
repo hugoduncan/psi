@@ -203,7 +203,7 @@
 
 ## Inconsistency review (pass 8)
 
-- [ ] The Verified pricing section's comparative gloss — "they are *cheaper*
+- [x] The Verified pricing section's comparative gloss — "they are *cheaper*
       than Opus 5 on every axis (cache reads by 2.5x), so mirroring the sibling
       would have overstated cost — a further instance of the 'never mirror'
       rule" — compares 267's *verified* numbers against a baseline that is

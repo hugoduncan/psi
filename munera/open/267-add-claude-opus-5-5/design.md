@@ -53,10 +53,17 @@ Source: `https://www.anthropic.com/claude-opus-5-5`, "Pricing — Prices per
 | Cache read | $0.20 |
 | Cache write | $5 |
 
-These are **not** placeholders. Note they are *cheaper* than Opus 5 on
-every axis (cache reads by 2.5x), so mirroring the sibling would have
-overstated cost — a further instance of the "never mirror" rule that
-the memory currently applies only to `:context-window`.
+These are **not** placeholders. They are lower on every axis (cache reads
+by 2.5x) than the values `:opus-5` currently carries — but that baseline
+is itself unverified: `:opus-5`'s catalog pricing is byte-identical to
+`:opus-4.8` and `:opus-4.7`, and CHANGELOG.md records it as a placeholder
+mirroring Opus 4.8 pending official publication. So this is a comparison
+against a placeholder, not against a published Opus 5 price, and no claim
+about the real Opus 5 / Opus 5.5 cost relationship follows from it. What
+does follow is the "never mirror" rule that the memory currently applies
+only to `:context-window`: mirroring the sibling here would have carried
+the 4.8 placeholder forward into a model whose real prices are published.
+Correcting `:opus-5`'s placeholder pricing is out of scope for this task.
 
 "Fast mode" ($8 input / $40 output, up to 2.5x speed) is a separate
 serving mode, not this catalog entry; out of scope.

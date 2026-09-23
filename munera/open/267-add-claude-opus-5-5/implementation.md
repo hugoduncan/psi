@@ -414,3 +414,23 @@ Project files this step cites (beyond those already listed above):
   baseline a placeholder
 - `CHANGELOG.md:15` — the Opus 5 `Added` entry's explicit placeholder disclosure
   (also the shape precedent this task's own entry mirrors, minus that disclosure)
+
+## Pass-8 outcome (design-steps complete)
+
+All design-steps are now checked; no `SCOPE_QUESTION:` items exist in this task.
+
+- The Verified pricing gloss was **relabelled, not dropped**: it now says the
+  Opus 5.5 figures are lower than "the values `:opus-5` currently carries",
+  names that baseline as a 4.8 placeholder (evidence: identical 5.0/25.0/0.5/6.25
+  across `:opus-4.7`/`:opus-4.8`/`:opus-5` in
+  `components/ai/src/psi/ai/models/anthropic_catalog.clj`, plus CHANGELOG.md:15),
+  and states explicitly that no claim about the real Opus 5 ↔ Opus 5.5 cost
+  relationship follows. The four verified prices (4/20/0.20/5) are untouched.
+- The "never mirror" point is preserved but re-derived: mirroring would have
+  carried the 4.8 placeholder into a model with published prices.
+- Added an explicit out-of-scope sentence: correcting `:opus-5`'s placeholder
+  pricing is not part of 267. Implementation must not touch `:opus-5`'s row.
+- Nothing downstream changes: decision 7's relative-cost facts, the
+  model-selection acceptance criterion (which depends on `:opus-5.5` ranking
+  strictly below `:opus-5` on the catalog's *stored* numbers, whatever their
+  provenance), and the CHANGELOG/doc criteria are all unaffected by this edit.
