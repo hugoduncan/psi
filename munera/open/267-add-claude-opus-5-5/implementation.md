@@ -635,3 +635,20 @@ Notes for implementation/review:
 - Classified the gated-test item as actionable because `:skip-meta
   [:integration]` makes the stated check vacuous — it would pass without the
   `target-model-ids` edit ever being exercised.
+
+## Review log (plan pass 2, inconsistency)
+
+- no inconsistency review feedback
+
+- Checked and deliberately not filed: plan.md's test list names "registry
+  lookup" as a boundary while steps.md forbids a separate registry deftest.
+  That is the memory's own step-4 wording ("cover catalog/registry lookup"),
+  which names boundaries rather than deftests, so plan.md is consistent with
+  both the memory and steps.md's subsumption decision.
+- Also checked: doc scope is provably complete — outside the catalog, its tests
+  and CHANGELOG, `claude-opus-5` appears only in `doc/tui.md`, so plan.md's
+  "only `doc/tui.md`" is not an under-count; and slice 4's expected-file list
+  matches slice 2's four test files exactly.
+- The one stale cross-file claim found this pass (the native-JSON-Schema key
+  set ends at `:sonnet-5`, not `:opus-5`) was already corrected in the pass-2
+  ambiguity note above; not re-filed.
