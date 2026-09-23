@@ -652,3 +652,23 @@ Notes for implementation/review:
 - The one stale cross-file claim found this pass (the native-JSON-Schema key
   set ends at `:sonnet-5`, not `:opus-5`) was already corrected in the pass-2
   ambiguity note above; not re-filed.
+
+## Carry-forward for the plan-pass-2 design-step (1 open item)
+
+- **Edit surface is steps.md only** — two sites, slice 2's last item and slice
+  4's first item; both carry the same "skip path stays green" clause and must
+  end up agreeing. design.md stays closed for rewording (its gated-live-test
+  acceptance criterion is fine as written — the defect is in how steps.md
+  proposes to *verify* it, not in the criterion).
+- **Pin, do not add work** (unchanged from plan pass 1): the fix is a
+  verification command or an explicit inspection-only statement. Do not add a
+  test, a slice, or a scope boundary; do not make the integration suite a
+  close-blocker, which would contradict plan.md's accepted "gated live test
+  skips without credentials" risk.
+- If the integration invocation is chosen, plan.md's matching Risks bullet
+  should stay true as written (it already says local green does not prove the
+  live id path) — check it rather than reword it.
+- Relevant project files: `tests.edn` (unit suite `:skip-meta [:integration]`,
+  the reason the current check is vacuous) and `bb.edn:307`
+  (`clojure:test:integration`, the only task that loads `^:integration`
+  namespaces).
