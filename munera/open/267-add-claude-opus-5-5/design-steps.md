@@ -327,3 +327,20 @@
       favour of naming the existing checks, or state the coherence check's
       artifacts and close condition. Pin, do not add work: if (a) is intended,
       no new step is needed.
+
+## Ambiguity review (plan pass 4)
+
+- [ ] All three of slice 4's git verifications name no diff **base**, and the
+      default reading makes them vacuous under this task's own working style.
+      `git diff --stat` / `git diff -- <catalog>` show *unstaged working-tree*
+      changes only; the project works step-by-step with a commit after each
+      step (and this task's history already shows one commit per review pass),
+      so by the time slice 4 runs, slices 1-3 are committed and all three
+      checks pass over an empty diff — proving nothing. Pin the base in
+      steps.md slice 4 for all three items (e.g. `git diff --stat <pre-task-sha>..HEAD`,
+      or `git diff HEAD~N`, or an explicit "run these before committing
+      slices 1-3"), so scope, catalog-additivity and the `:opus-5` /
+      `ramora/META.md` non-action checks have an observable close condition.
+      Pin, do not add work: no new slice, test or scope boundary — the same
+      class as the plan-pass-1 "check is literally unsatisfiable as written"
+      finding, which fixed the *path* set but left the revision range open.

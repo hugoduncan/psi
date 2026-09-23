@@ -789,3 +789,24 @@ Project files these steps cite (beyond those already listed above):
   step was added — `bb lint` was deliberately *not* adopted.
 - No design.md edit was needed or made this pass; both defects were in the
   execution artifacts only.
+
+## Review log (plan pass 4, ambiguity)
+
+- ambiguity review added 1 new design step
+
+- Edit surface for it is steps.md slice 4 only (plan.md:81 names the three
+  checks without a revision range, so it may stay as-is); design.md never
+  specifies a diff base. The fix is one revision range, shared by all three
+  checks so they cannot drift apart.
+- Checked and deliberately not filed this pass (do not re-derive):
+  - slice 2's "all sixteen keys — the sibling's fifteen plus `:id`" arithmetic
+    is correct: `opus-5-catalog-entry-test` (`model_registry_test.clj:366-385`)
+    asserts `(some? model)` plus exactly 15 attribute values, omitting `:id`.
+  - the pinned `clj-kondo --lint` six-file command runs clean on HEAD today
+    (0 errors, 0 warnings), so "clean output" is satisfiable as written and
+    needs no "no new warnings" qualifier.
+  - plan.md's Slice-order line still lists "registry lookup" among slice 2's
+    tests while steps.md says registry coverage is subsumed (no separate
+    deftest) — a wording overlap, not a second close condition; the lookup does
+    live inside the catalog-entry test. Left for the inconsistency turn if it
+    judges it worth filing.
