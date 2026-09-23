@@ -40,10 +40,32 @@ bearer from `~/.psi/agent/auth.json` (`.anthropic.access`) plus
 The model id is therefore **verified, not inferred** — the memory's hard
 close-blocker on unverified ids is already discharged.
 
-### Facts not published by the endpoint
+### Verified pricing
 
-- Pricing (input / output / cache-read / cache-write).
-- Mid-conversation system-message support.
+Source: `https://www.anthropic.com/claude-opus-5-5`, "Pricing — Prices per
+1M tokens", fetched 2026-09-23. The same page confirms the API id
+(`claude-opus-5-5`).
+
+| Per 1M tokens | Opus 5.5 |
+|---|---|
+| Input | $4 |
+| Output | $20 |
+| Cache read | $0.20 |
+| Cache write | $5 |
+
+These are **not** placeholders. Note they are *cheaper* than Opus 5 on
+every axis (cache reads by 2.5x), so mirroring the sibling would have
+overstated cost — a further instance of the "never mirror" rule that
+the memory currently applies only to `:context-window`.
+
+"Fast mode" ($8 input / $40 output, up to 2.5x speed) is a separate
+serving mode, not this catalog entry; out of scope.
+
+### Facts not published
+
+- Mid-conversation system-message support. The launch page is an
+  announcement, not an API reference, and does not mention it. Still
+  open — see open question 1.
 
 ## Decisions
 
@@ -59,8 +81,8 @@ close-blocker on unverified ids is already discharged.
 5. `:supports-images true`, `:supports-text true`.
 6. `:supports-mid-conversation-system-messages true` — mirrors `:opus-5`
    as a sanctioned placeholder; see open question 2.
-7. Pricing mirrors `:opus-5` (5.0 / 25.0 / 0.5 / 6.25) as an explicit
-   sanctioned placeholder; see open question 1.
+7. Pricing from the verified table above: `:input-cost 4.0`,
+   `:output-cost 20.0`, `:cache-read-cost 0.2`, `:cache-write-cost 5.0`.
 8. Add `:opus-5.5` to `anthropic-json-schema-native-model-keys`
    (`structured_outputs: supported`).
 9. The `effort` capability (low…max) is **out of scope**: psi models no
@@ -92,23 +114,86 @@ dispatch generically on metadata — a new model is pure keyed data).
 - The gated live provider API test's target-id set includes
   `claude-opus-5-5`; the no-credential skip path stays green.
 - `bb test` green; `clj-kondo` clean.
-- CHANGELOG `[Unreleased] → Added` entry, naming the placeholder values
-  as placeholders.
+- CHANGELOG `[Unreleased] → Added` entry. No placeholder disclosure is
+  needed (pricing and limits are verified), but it must note that
+  long-running Opus 5.5 sessions may hit preserved-thinking 400s — see
+  the caveat above.
+
+## Caveat: preserved thinking (known, accepted, non-blocking)
+
+**Decision: this task does not block on preserved thinking.** Shipping a
+selectable Opus 5.5 promptly is worth more than serialising it behind a
+conversation-construction change. Recorded here so the risk is explicit
+rather than discovered live.
+
+Source: `https://platform.claude.com/docs/en/build-with-claude/preserved-thinking`.
+
+Opus 5.5 ships Fable 5.1's anti-distillation safeguard. Returned
+`thinking`/`redacted_thinking` blocks are validated on `signature` two
+ways:
+
+- **Model binding** — Opus 5.5 reads blocks from Opus 5 and earlier
+  Opus/Sonnet/Haiku, but not from Fable or Mythos. Failures are silent
+  drops, never errors.
+- **Prefix binding** — a block is valid only while the top-level
+  `system` prompt, the `tools` set, and every preceding `message` are
+  unchanged. Default on mismatch is a **400 `invalid_request_error`**.
+  `thinking.block_binding.prefix_mismatch_behavior: "drop_block"`
+  downgrades it to a drop but requires the
+  `thinking-binding-controls-2026-08-01` beta header.
+
+Outside the prefix: `effort`, `max_tokens`, `output_config`,
+`tool_choice`, `metadata`, `cache_control`. Thinking blocks may be
+dropped oldest-first or newest-first, but a *gap* invalidates everything
+after it, and re-adding a removed block invalidates blocks produced
+while it was absent.
+
+Enforced by default only for API accounts created on or after
+2026-08-31. **This is the dangerous part**: on an older account nothing
+errors unless the request opts in, so a clean local run is not evidence
+that psi is unaffected — the same shape as the task-247 id failure,
+where local green preceded a live 4xx after close.
+
+psi plausibly violates the prefix check on at least four counts, each
+named explicitly by the doc as breaking: mid-session `system` prompt
+rebuilds (extension prompt contributions arriving after connect),
+mutating the `tools` set (per-session capability gating), client-side
+compaction retaining recent turns with their thinking, and tool-result
+trimming.
+
+Consequences accepted by shipping without a fix:
+
+- Mid-session 400s on Opus 5.5 for users on post-2026-08-31 accounts.
+- Silent loss of reasoning where blocks are dropped rather than rejected.
+- Not Opus-5.5-specific: Fable 5.1 enforces the same check, so psi may
+  already be losing reasoning on `:fable-5` today.
+
+Not filed as a task by user direction. Whoever picks this up owns making
+psi's requests append-only in `system`, `tools`, and `messages`, or
+opting into `drop_block` and alerting on
+`input_transformations[].reason = "prefix_binding_mismatch"`.
+
+Diagnostic aid: sending `thinking-binding-controls-2026-08-01` on an old
+account surfaces the failing blocks in `input_transformations` *without*
+changing request behaviour — a zero-risk way to measure psi's actual
+exposure before committing to a fix.
 
 ## Open questions
 
-1. **Pricing.** Unpublished at `/v1/models`. Must be confirmed against
-   Anthropic's published pricing page before close, or the CHANGELOG and
-   the catalog-entry test must both carry the placeholder disclosure.
-   Note task 264 (tiered-pricing-cost-understatement): if Opus 5.5 has
-   tiered pricing above some input threshold, the flat catalog rate
-   understates spend — record the finding there rather than solving it
-   here.
-2. **Mid-conversation system messages.** Not reported by the endpoint.
-   Confirm from provider docs or a live probe, or keep the mirrored
-   value and record it as unverified.
-3. **Transport.** Task 265 (transport-aware-context-window) notes that
-   codex/OAuth transports may not honour the documented window. Opus 5.5
-   is Anthropic-native so this is likely inert, but confirm the OAuth
-   Anthropic path carries the same 1,000,000-token input limit before
-   relying on the compaction gate.
+None blocking. Remaining uncertainties, all safe to resolve after the
+entry ships:
+
+1. **Mid-conversation system messages.** Not reported by `/v1/models`
+   and not mentioned on the launch page. Decision 6 mirrors `:opus-5`;
+   confirm against the API reference or a live probe and correct if
+   wrong. Low risk: the sibling shares the adaptive-thinking generation.
+2. **Thinking cannot be disabled.** The what's-new page has a
+   `#thinking-cant-be-disabled` section — Opus 5.5 is "no longer
+   available with 'thinking' mode switched off". Verify no psi path
+   sends a thinking-disabled request for this model.
+3. **Tiered pricing.** Task 264 (tiered-pricing-cost-understatement):
+   if Opus 5.5 tiers above some input threshold the flat catalog rate
+   understates spend. Record any finding there, do not solve it here.
+4. **Transport.** Task 265 (transport-aware-context-window): confirm the
+   OAuth Anthropic path carries the same 1,000,000-token input limit
+   before relying on the compaction gate.
