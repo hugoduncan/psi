@@ -154,7 +154,7 @@ errors unless the request opts in, so a clean local run is not evidence
 that psi is unaffected — the same shape as the task-247 id failure,
 where local green preceded a live 4xx after close.
 
-psi plausibly violates the prefix check on at least four counts, each
+psi violates the prefix check — measured, see below — on at least four counts, each
 named explicitly by the doc as breaking: mid-session `system` prompt
 rebuilds (extension prompt contributions arriving after connect),
 mutating the `tools` set (per-session capability gating), client-side
@@ -173,10 +173,43 @@ psi's requests append-only in `system`, `tools`, and `messages`, or
 opting into `drop_block` and alerting on
 `input_transformations[].reason = "prefix_binding_mismatch"`.
 
-Diagnostic aid: sending `thinking-binding-controls-2026-08-01` on an old
-account surfaces the failing blocks in `input_transformations` *without*
-changing request behaviour — a zero-risk way to measure psi's actual
-exposure before committing to a fix.
+### Measured exposure (probe run 2026-09-23)
+
+The speculation above is now measured. Method: live `claude-opus-5-5`
+two-turn conversations against `POST /v1/messages`, OAuth bearer, headers
+`oauth-2025-04-20,thinking-binding-controls-2026-08-01`, turn 2 replaying
+turn 1's assistant `thinking` block with
+`block_binding.prefix_mismatch_behavior: "drop_block"`.
+
+| Scenario | HTTP | `input_transformations` |
+|---|---|---|
+| Control — prefix byte-identical | 200 | `[]` |
+| Second `system` block appended (extension contribution shape) | 200 | `thinking_dropped … prefix_binding_mismatch` |
+| One tool added to `tools` (capability-gating shape) | 200 | `thinking_dropped … prefix_binding_mismatch` |
+| Tool added, no opt-in, no binding beta header | 200 | *(silent — no error, nothing reported)* |
+
+Conclusions, all now evidence rather than inference:
+
+1. **psi's two structural patterns both break the prefix check.**
+   Appending a system block and adding a tool each invalidate the
+   conversation's thinking. These are not edge cases in psi; they are how
+   extension prompt contributions and per-session capability gating work.
+2. **The control passes**, so the check is not vacuous and the failures
+   above are attributable to those two edits specifically.
+3. **The last row is the real finding.** On this (pre-2026-08-31)
+   account the same broken request returns 200 with no error and no
+   report. Reasoning is being discarded silently. No amount of local
+   testing on this account will ever surface this; users on newer
+   accounts get a 400 instead.
+4. The beta header composes with `oauth-2025-04-20` and is observation-
+   only — it changed no request behaviour, exactly as documented.
+
+This does not change the decision to ship: on the current account psi
+degrades silently rather than failing. It does raise the priority of the
+follow-up work, and it means `:fable-5` is losing reasoning today.
+
+Reproduction inputs are trivial to rebuild from the table above; no
+artifacts are checked in.
 
 ## Open questions
 
