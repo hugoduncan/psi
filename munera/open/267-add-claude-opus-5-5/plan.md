@@ -78,4 +78,10 @@ each verified by a slice-4 check):
 3. **User-visible surfaces** — `doc/tui.md` bullet, CHANGELOG entry.
 4. **Verification** — `bb test`, `bb clojure:test:integration` (loads the
    `^:integration` namespace `bb test` skips; expected green-by-skip
-   without credentials), `clj-kondo`, coherence check.
+   without credentials), `clj-kondo` over the edited Clojure files
+   (exact path set pinned in steps.md slice 4), and the three
+   git-diff verifications: no out-of-scope source change, purely
+   additive catalog diff, and the two deliberate non-actions. No
+   separate coherence step is owed — doc/tui.md and the CHANGELOG are
+   authored in slice 3 and their agreement with the shipped catalog
+   entry is covered by the scope check.

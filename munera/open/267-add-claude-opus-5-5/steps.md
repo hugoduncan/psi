@@ -89,7 +89,11 @@
       with `psi.ai.providers.anthropic-models-api-test` loaded and taking
       its skip path (slice 2's close condition for the `target-model-ids`
       edit)
-- [ ] Run `clj-kondo --lint components/ai/src` — clean
+- [ ] Lint every Clojure file this task edits — one command, clean
+      output (this is the single pinned reading of design.md's
+      "`clj-kondo` clean"; neither `--lint components/ai/src` alone nor
+      repo-wide `bb lint` is required):
+      `clj-kondo --lint components/ai/src/psi/ai/models/anthropic_catalog.clj components/ai/src/psi/ai/models.clj components/ai/test/psi/ai/model_registry_test.clj components/ai/test/psi/ai/model_selection_test.clj components/ai/test/psi/ai/providers/anthropic_models_api_test.clj components/agent-session/test/psi/agent_session/commands_test.clj`
 - [ ] Verify no changes were made to provider, dispatch, or
       model-selection source: `git diff --stat` over source paths only
       (i.e. excluding `munera/open/267-*`, whose `steps.md` and

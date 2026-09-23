@@ -773,3 +773,19 @@ Project files these steps cite (beyond those already listed above):
   and ending at `:sonnet-5` (supersedes both earlier notes in this file)
 - `components/agent-session/test/psi/agent_session/commands_test.clj:387-395` —
   the `/model` command-path precedent, re-verified this pass
+
+## Plan pass 3 — resolution (design-steps plan-pass-3 items closed)
+
+- Lint: steps.md slice 4 now pins **one** `clj-kondo --lint` invocation listing
+  all six edited Clojure files (two src, four test), and states explicitly that
+  neither `--lint components/ai/src` nor repo-wide `bb lint` is required. The
+  path list is intentionally identical to slice 4's scope check — if the edit
+  set changes, both items change together.
+- Coherence check: resolved as reading (a). plan.md slice 4 no longer says
+  "coherence check"; it names `bb test`, `bb clojure:test:integration`, the
+  pinned `clj-kondo` run, and the three git-diff verifications, and adds one
+  sentence recording that no separate coherence step is owed (doc/tui.md and
+  CHANGELOG are authored in slice 3 and covered by the scope check). No new
+  step was added — `bb lint` was deliberately *not* adopted.
+- No design.md edit was needed or made this pass; both defects were in the
+  execution artifacts only.

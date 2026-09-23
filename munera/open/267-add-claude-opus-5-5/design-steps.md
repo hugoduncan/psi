@@ -296,7 +296,7 @@
 
 ## Ambiguity review (plan pass 3)
 
-- [ ] The lint close condition has three live readings and the one steps.md
+- [x] The lint close condition has three live readings and the one steps.md
       pins excludes most of the files this task edits. design.md:230 says only
       "`clj-kondo` clean"; steps.md slice 4 pins
       `clj-kondo --lint components/ai/src`, which covers the two source edits
@@ -313,7 +313,7 @@
       file) in steps.md slice 4; design.md stays closed for rewording — its
       criterion is satisfied by any of the readings, the defect is in the
       execution artifact.
-- [ ] plan.md's slice 4 names a "coherence check" that steps.md does not carry
+- [x] plan.md's slice 4 names a "coherence check" that steps.md does not carry
       and nothing defines. plan.md:81 lists slice 4 as "`bb test`,
       `bb clojure:test:integration`, `clj-kondo`, coherence check", but
       steps.md slice 4 has items for the first three plus three git-diff /
