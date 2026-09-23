@@ -254,3 +254,36 @@ user):
   ranking consumes metadata generically and the design asserts outcomes
   unchanged, so the resolver is an affected surface, not a second exception to
   the "pure keyed data" premise.
+
+## Guidance for addressing the pass-7 design-steps (3 open)
+
+All 3 are design.md-only edits: one disposition sentence (meta), one criterion
+rewording (model-selection), one evidence relabel (decision 10). No code, test or
+doc change closes them. Scope frozen; no `SCOPE_QUESTION:` outstanding.
+
+Principles to hold:
+
+- Prefer *deciding and stating* over investigating. The meta step is legitimately
+  closed by "no META statement needed because the deviations are generic to the
+  Anthropic adaptive-thinking request path, not model-scoped policy" — but say it,
+  don't leave it implicit.
+- Keep the verified/measured/inferred/placeholder vocabulary intact. The decision
+  10 step exists because one claim escaped it; relabelling is the fix, softening
+  the surrounding prose is not.
+- Acceptance criterion 2 and the model-selection criterion have each been rewritten
+  once already and each rewrite introduced a defect. When pinning the
+  model-selection criterion, name concrete expected values traceable to the facts
+  recorded in the earlier closure note (cheapest entries are `:input-cost 1.0`;
+  `:ambiguous?` derives from the top two only; `:interactive` is already `true`).
+- Fix the stale pass-1 implementation.md claim ("ramora/ enumerate no model ids")
+  in place rather than leaving a contradicted note for a later pass to re-derive.
+
+Project files these steps cite (beyond those already listed above):
+
+- `ramora/META.md:40` — per-model catalog-exposure-vs-runtime-support precedent
+- `components/ai/test/psi/ai/model_selection_test.clj:425-473,559` — the literal
+  `(:candidate …)` / `(:ambiguous? …)` assertion idiom the criterion must match
+- `components/ai/src/psi/ai/providers/anthropic/request.clj:56` — `thinking-param`
+  returning `nil` for `:thinking-level :off`, the only source behind decision 10
+- `doc/configuration.md:45,174` — `claude-opus-4-8` appears only as illustrative
+  config, confirmed not a doc surface for this task
