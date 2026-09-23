@@ -95,3 +95,19 @@ Project files the steps touch or cite:
   not because the disclosure is wrong; it is a placement question resolvable
   inside the frozen scope.
 - No `SCOPE_QUESTION:` raised: neither finding needs the scope boundary moved.
+
+## Review log (pass 5)
+
+- ambiguity review added 3 new design steps
+
+- All three are missing *closure conditions* rather than missing facts; each is
+  resolvable by one sentence in design.md, no new investigation.
+- Re-read only `doc/tui.md:60-78` (the sole in-scope doc site) to ground the
+  first two; the bullet names two ids in one sentence, which is why "same shape
+  as the existing claude-opus-4-8 mention" does not determine the end-state.
+- Checked and deliberately not filed: open question 3 (transport) and question 2
+  (tiered pricing) both name an owning task and an explicit defer, so they are
+  under-determined by design rather than ambiguous.
+- The decision 6 hedging question is filed as ambiguity (what the doc must
+  claim), not as a placeholder/verified inconsistency — pass 3 already handled
+  the pricing-vs-placeholder wording separately.

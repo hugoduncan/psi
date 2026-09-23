@@ -76,6 +76,34 @@
       (Open question 2's disposition is handled by the architecture-review step
       above; do not restate it there or here.)
 
+## Ambiguity review (pass 5)
+
+- [ ] The `doc/tui.md` acceptance criterion under-specifies the required
+      end-state of the bullet. The live text (doc/tui.md:68-71) is a single
+      bullet naming *two* ids: `claude-opus-5` as "the latest Anthropic
+      adaptive-thinking model ... " plus a parenthetical "(`/model anthropic
+      claude-opus-4-8` selects the prior Opus 4.8 with the same capabilities.)".
+      The criterion says only that `claude-opus-5` must stop being called latest
+      and that `claude-opus-5-5` must be named "in the same shape as the existing
+      `claude-opus-4-8` mention" — it does not say whether `claude-opus-5`
+      becomes the parenthetical "prior" model, whether the `claude-opus-4-8`
+      clause is kept, demoted or dropped, or whether `claude-opus-5-5` is to be
+      labelled the new latest. Pin the intended end-state so implementation and
+      review agree.
+- [ ] The same criterion requires the doc to name mid-conversation system
+      messages among `claude-opus-5-5`'s capabilities, but that flag is decision
+      6's sanctioned placeholder (unverified, open question 1). The criterion
+      does not say whether the user-facing doc claim must be hedged or may be
+      stated flatly like the verified capabilities beside it. State which,
+      since the two readings have different close conditions.
+- [ ] Decision 10 ("thinking-disabled requests are accepted as-is for this
+      slice") states an acceptance but no closure condition, and the acceptance
+      criteria are silent on it. It is unclear whether closing the task requires
+      anything observable — a test pinning today's `/thinking off` behaviour on
+      `:opus-5.5`, a doc or CHANGELOG mention of the unsupported shape, or
+      nothing at all beyond the design note. Say explicitly which, as the
+      preserved-thinking caveat does for the CHANGELOG.
+
 ## Inconsistency review (pass 3)
 
 - [x] Acceptance criterion 2 requires pinning "the placeholder pricing"
