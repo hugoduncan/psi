@@ -550,3 +550,27 @@ the derived `:cost-tier` analysis in the pass-8 architecture note.
   the limits). The step fixes a key *set* with exact values and never claims
   sibling key ordering, so this is a formatting choice for implementation, not an
   inconsistency.
+
+## Carry-forward for the plan-pass-1 design-steps (5 open items)
+
+- **The edit surface is plan.md and steps.md, not design.md.** All five items
+  resolve to pinning close conditions in the execution artifacts; design.md is
+  closed for rewording (pass-9 outcome) and none of these findings reopens a
+  decision. steps.md was read-only *to the reviews*; it is the intended edit
+  target here.
+- **Pin, do not add work.** Every item names an under-determined or missing
+  close condition for work the plan already contains. Fixing them must not add a
+  test, a slice, or a scope boundary — the two review passes each checked this
+  and rejected candidate findings that would have.
+- **Carry the verified/measured/inferred/placeholder vocabulary into plan.md.**
+  It is currently only in design.md; the first inconsistency item exists because
+  plan.md paraphrased a verified/placeholder distinction away.
+- **Prefer a file+deftest reference over restating an assertion shape.** The
+  sibling tests are the spec for shape; steps.md only needs to say which file and
+  whether the item extends an existing deftest or adds a new one.
+- **`mementum/memories/add-built-in-model-procedure.md` remains the sole
+  authority for edit sites and ordering.** Pinning test *locations* in steps.md
+  is not restating the memory, which names boundaries, not files.
+- Slice-4 additivity check (inconsistency item 2) is expressible without new
+  tooling: `git diff -- components/ai/src/psi/ai/models/anthropic_catalog.clj`
+  should show added lines only.
