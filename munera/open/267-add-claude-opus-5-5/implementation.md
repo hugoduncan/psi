@@ -64,3 +64,17 @@ Project files the steps touch or cite:
   `thinking-level->effort`, `effort-override->effort`
 - `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj` — `target-model-ids`
 - `doc/tui.md` — "Model, speed, and effort commands" capability enumeration
+
+## Design-steps closure (all 8 closed)
+
+- All edits were confined to design.md; no code, test or doc changes yet.
+- No `SCOPE_QUESTION:` items existed, so nothing is deferred to the user.
+- Open questions renumbered: the old question 2 (thinking cannot be disabled)
+  became **decision 10**; old 3/4 (tiered pricing, transport) are now 2/3.
+  Any later text citing "open question 3/4" means the new 2/3.
+- Verified against source while closing: `thinking-param` returns `nil` for
+  `:thinking-level :off` (request.clj:56), and effort mapping tops out at
+  `:xhigh → "highest"` (request.clj:46-50) — no `max`.
+- `doc/tui.md` edit site is the bullet at doc/tui.md:68-71; the
+  `claude-opus-4-8` clause in the same bullet is the shape to mirror for the
+  new `claude-opus-5-5` mention.

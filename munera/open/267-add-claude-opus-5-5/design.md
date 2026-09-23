@@ -80,44 +80,82 @@ serving mode, not this catalog entry; out of scope.
    supported, matching the `:opus-4.7`+ shape.
 5. `:supports-images true`, `:supports-text true`.
 6. `:supports-mid-conversation-system-messages true` — mirrors `:opus-5`
-   as a sanctioned placeholder; see open question 2.
+   as a sanctioned placeholder; see open question 1.
 7. Pricing from the verified table above: `:input-cost 4.0`,
    `:output-cost 20.0`, `:cache-read-cost 0.2`, `:cache-write-cost 5.0`.
 8. Add `:opus-5.5` to `anthropic-json-schema-native-model-keys`
    (`structured_outputs: supported`).
-9. The `effort` capability (low…max) is **out of scope**: psi models no
-   effort dimension today, and adding one is a cross-cutting change
-   affecting every Anthropic entry. If wanted, it becomes a separate
-   task.
+9. The `effort` capability (low…max) is **out of scope**. psi does have
+   an effort dimension today, but it lives in *per-request options*, not
+   in model metadata: `providers/anthropic/request.clj` maps
+   `:thinking-level` and `:effort-override` to the request's `effort`
+   field (`thinking-level->effort`, `effort-override->effort`), and the
+   TUI `/effort` command drives the override. Two gaps remain, both
+   cross-cutting and neither specific to this entry: psi's ceiling is
+   `:xhigh → "highest"` with no `max`, and no catalog entry *declares*
+   which effort values its model accepts. Closing either means touching
+   every Anthropic entry and the options→request mapping, so it becomes
+   a separate task.
+10. **Thinking-disabled requests are accepted as-is for this slice.**
+    Opus 5.5 is documented as no longer available with thinking switched
+    off, but psi has no way to express that: `thinking-param` in
+    `providers/anthropic/request.clj` returns `nil` for
+    `:thinking-level :off`, so `/thinking off` on `:opus-5.5` omits
+    `thinking` entirely and sends a shape the model does not support.
+    No catalog metadata key can say "thinking is mandatory for this
+    model" — expressing the constraint needs a new metadata key plus
+    request-layer enforcement, which is a separate task. Accepted here on
+    the same basis as the preserved-thinking caveat: shipping the
+    selectable entry is worth more than serialising it behind a
+    capability-model change. Note this is the one place the "a new model
+    is pure keyed data" premise does not hold.
 
 ## Scope
 
 In scope: catalog entry, native-structured-output key set, tests at the
 catalog/registry/structured-output/model-selection/user-command
 boundaries, the gated live provider-API target-id set, CHANGELOG, and
-any docs that *definitively enumerate* model capabilities.
+the one doc that *definitively enumerates* model capabilities:
+`doc/tui.md`, "Model, speed, and effort commands", which today calls
+`claude-opus-5` "the latest Anthropic adaptive-thinking model" and
+enumerates its capabilities. This change falsifies both the latest-ness
+claim and the enumeration's completeness, so that passage is updated.
 
 Out of scope: effort levels, context-management betas, PDF input,
 citations, batch; any change to provider or dispatch logic (capabilities
-dispatch generically on metadata — a new model is pure keyed data).
+dispatch generically on metadata — a new model is pure keyed data, with
+the single exception recorded in decision 10).
 
 ## Acceptance criteria
 
 - `registry/find-model :anthropic "claude-opus-5-5"` returns the entry.
-- A dedicated `opus-5-5-catalog-entry-test` pins the **full** attribute
-  table, including the placeholder pricing, mirroring sibling
-  `*-catalog-entry-test`s.
+- A dedicated `opus-5-5-catalog-entry-test` pins the **full** verified
+  attribute table of decisions 1–7 (limits, thinking/reasoning flags,
+  image/text support, mid-conversation-system-message flag, and all four
+  verified pricing values), mirroring sibling `*-catalog-entry-test`s.
 - Effective structured-output capability for the entry is the Anthropic
   native JSON-Schema capability, asserted by test.
 - `/model anthropic claude-opus-5-5` selects the model through the user
   command path, asserted by test.
 - The gated live provider API test's target-id set includes
   `claude-opus-5-5`; the no-credential skip path stays green.
+- `doc/tui.md`'s "Model, speed, and effort commands" bullet no longer
+  calls `claude-opus-5` the latest Anthropic adaptive-thinking model, and
+  names `claude-opus-5-5` with its capabilities (adaptive thinking,
+  native JSON Schema structured output, mid-conversation system
+  messages), in the same shape as the existing `claude-opus-4-8` mention.
 - `bb test` green; `clj-kondo` clean.
-- CHANGELOG `[Unreleased] → Added` entry. No placeholder disclosure is
-  needed (pricing and limits are verified), but it must note that
-  long-running Opus 5.5 sessions may hit preserved-thinking 400s — see
-  the caveat above.
+- CHANGELOG `[Unreleased] → Added` entry naming
+  `/model anthropic claude-opus-5-5`. No *pricing or limits* placeholder
+  disclosure is needed — those are verified; this sentence does not cover
+  the decision 6 `:supports-mid-conversation-system-messages` placeholder,
+  which is an internal uncertainty and is not disclosed in the CHANGELOG.
+  The entry must additionally state, in user-facing terms, that psi's
+  requests can invalidate Anthropic's preserved-thinking prefix binding
+  mid-session, that on API accounts created on or after 2026-08-31 this
+  surfaces as a 400 `invalid_request_error` while on older accounts the
+  reasoning is dropped silently, and that this is not Opus-5.5-specific —
+  `:fable-5` is subject to the same check. See the caveat below.
 
 ## Caveat: preserved thinking (known, accepted, non-blocking)
 
@@ -154,12 +192,14 @@ errors unless the request opts in, so a clean local run is not evidence
 that psi is unaffected — the same shape as the task-247 id failure,
 where local green preceded a live 4xx after close.
 
-psi violates the prefix check — measured, see below — on at least four counts, each
-named explicitly by the doc as breaking: mid-session `system` prompt
-rebuilds (extension prompt contributions arriving after connect),
-mutating the `tools` set (per-session capability gating), client-side
+psi violates the prefix check on at least four counts, each named
+explicitly by the doc as breaking. Two are **measured** (see the probe
+table below): mid-session `system` prompt rebuilds (extension prompt
+contributions arriving after connect) and mutating the `tools` set
+(per-session capability gating). Two are **inferred** from the doc's
+rules and psi's behaviour, with no probe run against them: client-side
 compaction retaining recent turns with their thinking, and tool-result
-trimming.
+trimming. Treat the latter two as unevidenced until probed.
 
 Consequences accepted by shipping without a fix:
 
@@ -188,9 +228,10 @@ turn 1's assistant `thinking` block with
 | One tool added to `tools` (capability-gating shape) | 200 | `thinking_dropped … prefix_binding_mismatch` |
 | Tool added, no opt-in, no binding beta header | 200 | *(silent — no error, nothing reported)* |
 
-Conclusions, all now evidence rather than inference:
+Conclusions, scoped to what the table measures (the compaction and
+tool-result-trimming counts above remain inferred):
 
-1. **psi's two structural patterns both break the prefix check.**
+1. **psi's two measured structural patterns both break the prefix check.**
    Appending a system block and adding a tool each invalidate the
    conversation's thinking. These are not edge cases in psi; they are how
    extension prompt contributions and per-session capability gating work.
@@ -217,16 +258,18 @@ None blocking. Remaining uncertainties, all safe to resolve after the
 entry ships:
 
 1. **Mid-conversation system messages.** Not reported by `/v1/models`
-   and not mentioned on the launch page. Decision 6 mirrors `:opus-5`;
-   confirm against the API reference or a live probe and correct if
-   wrong. Low risk: the sibling shares the adaptive-thinking generation.
-2. **Thinking cannot be disabled.** The what's-new page has a
-   `#thinking-cant-be-disabled` section — Opus 5.5 is "no longer
-   available with 'thinking' mode switched off". Verify no psi path
-   sends a thinking-disabled request for this model.
-3. **Tiered pricing.** Task 264 (tiered-pricing-cost-understatement):
+   and not mentioned on the launch page. Decision 6 mirrors `:opus-5`.
+   **Disposition: deferred, no owner, not a close-blocker for this task.**
+   The confirming probe is *not* work inside this task; whoever next
+   touches the Anthropic catalog may confirm against the API reference or
+   a live probe and correct the flag. Low risk: the sibling shares the
+   adaptive-thinking generation.
+
+   (Thinking-disabled requests were previously open question 2; they are
+   now resolved in decision 10.)
+2. **Tiered pricing.** Task 264 (tiered-pricing-cost-understatement):
    if Opus 5.5 tiers above some input threshold the flat catalog rate
    understates spend. Record any finding there, do not solve it here.
-4. **Transport.** Task 265 (transport-aware-context-window): confirm the
+3. **Transport.** Task 265 (transport-aware-context-window): confirm the
    OAuth Anthropic path carries the same 1,000,000-token input limit
    before relying on the compaction gate.
