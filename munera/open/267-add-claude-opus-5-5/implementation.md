@@ -908,3 +908,35 @@ Project files these steps cite (beyond those already listed above):
 - plan.md's "registry lookup" wording vs steps.md's "no separate registry deftest"
   was re-examined and again judged a subset restatement, not a conflict (third pass
   to reach this conclusion — do not re-derive).
+
+## Carry-forward for the plan-pass-5 design-step (1 open item)
+
+- **Edit surface is three places, not one**: steps.md slice 2 (last item's close
+  condition), steps.md slice 4 (second item), and plan.md's slice-4 paragraph.
+  design.md stays closed — its criterion ("the no-credential skip path stays
+  green") is satisfied by either reading; the defect is in the execution artifacts.
+- **Pin, do not add work** (unchanged from plan passes 1-4): the item closes by
+  narrowing one close condition. Do not add a slice, a test, a CI rule, or a
+  scope boundary, and do not adopt a new bb task.
+- **Prefer the narrowest verification that still covers the edit set** (same
+  principle that settled the lint item in plan pass 3): what this task owes is
+  that its edited namespace still compiles and skips — not that 13 unrelated
+  environment-dependent namespaces pass on this machine.
+- Two viable resolutions, both acceptable; pick one and state it: (a) keep
+  `bb clojure:test:integration` as the command and scope the close condition to
+  `psi.ai.providers.anthropic-models-api-test` loading and reporting its skip
+  path, explicitly exempting unrelated integration failures; or (b) name
+  `clojure -M:test --focus psi.ai.providers.anthropic-models-api-test` as the
+  command. (b) is narrower but introduces a command not otherwise used by this
+  task; (a) keeps one command and matches how design.md phrases the criterion.
+- Do **not** run the whole integration suite as evidence for closing this design
+  step — its result is not attributable either way, which is the finding itself.
+
+Project files these steps cite (beyond those already listed above):
+
+- `tests.edn` — `:integration` suite: full repo test paths with
+  `:focus-meta [:integration]` (contrast the `:unit` suite's `:skip-meta`)
+- `bb.edn:307-309` — `clojure:test:integration` = `run-scry-kaocha-suite!`
+  with hardcoded `["--focus" "integration"]`, no `*command-line-args*` pass-through
+- `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj:1,7` —
+  `^:integration` ns metadata and the `target-model-ids` set literal (slice 2 edit site)
