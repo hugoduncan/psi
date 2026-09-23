@@ -387,3 +387,30 @@ Facts discovered while closing, needed by implementation/review:
   cheapest-entry figures in Scope, and the "catalog stops at
   :opus-5/:fable-5/:sonnet-5" Context claim all still match source after the
   pass-7 edits.
+
+## Guidance for addressing the pass-8 design-step (1 open)
+
+The single open step is a design.md-only edit to one gloss in the Verified
+pricing section; no code, test, doc or CHANGELOG change closes it. Scope frozen;
+no `SCOPE_QUESTION:` outstanding.
+
+Principles to hold:
+
+- Relabel, do not soften. The fix is naming what the baseline is, not removing
+  the word "cheaper" or hedging the verified figures — the four Opus 5.5 prices
+  stay exactly as decision 7 states them.
+- Do not turn this into a claim *about* `:opus-5`. The design must not assert
+  what Opus 5 really costs; it only stops treating the catalog's 4.8-mirrored
+  numbers as a published price.
+- The "never mirror" rule still applies to this entry on its own terms (memory:
+  `mementum/memories/add-built-in-model-procedure.md`, which mandates it for
+  `:context-window`). If the comparative gloss is dropped rather than relabelled,
+  keep the point that 267's pricing came from evidence, not from the sibling.
+
+Project files this step cites (beyond those already listed above):
+
+- `components/ai/src/psi/ai/models/anthropic_catalog.clj` — `:opus-4.7`,
+  `:opus-4.8`, `:opus-5` share 5.0/25.0/0.5/6.25, the identity that makes the
+  baseline a placeholder
+- `CHANGELOG.md:15` — the Opus 5 `Added` entry's explicit placeholder disclosure
+  (also the shape precedent this task's own entry mirrors, minus that disclosure)
