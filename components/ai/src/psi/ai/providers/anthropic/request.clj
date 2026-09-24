@@ -15,7 +15,11 @@
 (def ^:private anthropic-version "2023-06-01")
 (def ^:private claude-code-beta "claude-code-20250219")
 ;; OAuth requests present as the Claude Code CLI (see claude-code-system-prompt).
-(def ^:private claude-code-version "2.1.75")
+;; Anthropic gates newer models on this advertised version: claude-opus-5-5
+;; 400s below 2.1.280 ("does not support this model"). Model selection and the
+;; catalog cannot surface that — only a real generation turn does. Bump this
+;; when a newly added model rejects the current value.
+(def ^:private claude-code-version "2.1.280")
 (def ^:private oauth-beta "oauth-2025-04-20")
 (def ^:private context-management-beta "context-management-2025-06-27")
 (def interleaved-thinking-beta "interleaved-thinking-2025-05-14")

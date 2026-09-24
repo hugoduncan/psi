@@ -330,7 +330,9 @@
           headers (:headers req)]
       (is (= "Bearer sk-ant-oat-test-token" (get headers "Authorization"))
           "built-in models with an OAuth token still use the OAuth auth path")
-      (is (= "claude-cli/2.1.75" (get headers "user-agent"))
+      ;; Identity shape, not the exact version: the advertised version is bumped
+      ;; whenever Anthropic gates a new model on it, and must not break this test.
+      (is (re-find #"^claude-cli/\d+\.\d+\.\d+$" (get headers "user-agent"))
           "built-in OAuth requests still present as the Claude Code CLI")
       (is (= claude-code-system (:text (first (:system body))))
           "built-in OAuth requests still prepend the Claude Code identity"))))
