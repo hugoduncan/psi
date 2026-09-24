@@ -49,11 +49,13 @@
 
 ## Slice 4 — Verification
 
-- [ ] `bb test` green (or only pre-existing unrelated failures — note
-      which in implementation.md)
-- [ ] `git diff` on `anthropic_catalog.clj` is purely additive
+- [ ] `bb test` green (the 2026-09-24 run exceeded its 300-second command
+      limit without producing a result; retry and record its result in
+      implementation.md)
+- [ ] `git diff a38f14960` on `anthropic_catalog.clj` is purely additive
       (`:opus-5`'s row unchanged)
-- [ ] No provider, dispatch, or model-selection source changed
+- [ ] `git diff a38f14960` changes no provider, dispatch, or model-selection
+      source and leaves `ramora/META.md` untouched
 - [ ] Verify `/model anthropic claude-opus-5-5` selects the model in a
       live session
-- [ ] Commit with `⚒` symbol
+- [x] Commit completed slices with `⚒` symbols

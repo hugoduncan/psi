@@ -1019,3 +1019,14 @@ work items for this task.
   Opus 5 and Opus 4.8 as prior models with the same stated capabilities.
 - Slice 4 remains: full suite, changed-file lint, additive/no-source-surface
   checks, and a live-session selection verification if available.
+
+## Slice 4 — Verification handoff (2026-09-24)
+
+- `bb test` was started after the documentation commit but exceeded the
+  300-second command limit without reporting pass/fail; the focused changed-area
+  tests and credential-free integration skip had already passed. Retry the full
+  suite rather than treating the timeout as a product failure.
+- Remaining deterministic checks are the `a38f14960`-based catalog/source/META
+  diffs and lint over the six changed Clojure files. Live-session selection is
+  still unperformed; the command boundary test covers the same selection state
+  without requiring a live provider request.
