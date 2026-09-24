@@ -121,7 +121,8 @@
                                             (reset! captured {:model-key           model-key
                                                               :memory-runtime-opts memory-runtime-opts
                                                               :session-config      session-config
-                                                              :startup-opts        startup-opts}))]
+                                                              :startup-opts        startup-opts}))
+                  main/get-env (fn [k] ({"PSI_CWD" "/tmp/fixture-worktree"} k))]
       (main/run-console-session! ["--model" "sonnet-4.6"
                                   "--thinking-level" "high"
                                   "--memory-retention-snapshots" "12"
@@ -130,7 +131,9 @@
       (is (= :sonnet-4.6 (:model-key @captured)))
       (is (= {:retention-snapshots 12} (:memory-runtime-opts @captured)))
       (is (= {:llm-stream-idle-timeout-ms 30000} (:session-config @captured)))
-      (is (= {:thinking-level-override :high} (:startup-opts @captured)))
+      (is (= {:thinking-level-override :high
+              :cwd                     "/tmp/fixture-worktree"}
+             (:startup-opts @captured)))
       (is (= {:server 7001} (:stopped @captured))))))
 
 (deftest detect-model-key-from-env-test
