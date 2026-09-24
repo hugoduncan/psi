@@ -1,5 +1,14 @@
 # Implementation notes — 267
 
+## Slice 1 — Catalog and capability membership (2026-09-24)
+
+- Added `:opus-5.5` immediately after `:opus-5` with the design's verified id,
+  limits, flags, and pricing. `:opus-5` remains unchanged.
+- Added the key to `anthropic-json-schema-native-model-keys`, so existing
+  metadata-driven structured-output dispatch selects native Anthropic JSON Schema.
+- Ran `clj-paren-repair` and namespace-scoped `clj-kondo`; both source files are
+  clean. Slice 2 must add the boundary tests before broader verification.
+
 ## Review log
 
 - architectural review added 3 new design steps

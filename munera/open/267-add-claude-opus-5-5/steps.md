@@ -2,7 +2,7 @@
 
 ## Slice 1 — Catalog + registry data
 
-- [ ] Add `:opus-5.5` entry to
+- [x] Add `:opus-5.5` entry to
       `components/ai/src/psi/ai/models/anthropic_catalog.clj` immediately
       after `:opus-5`, with the attribute table from design.md
       (`:id "claude-opus-5-5"`, `:name "Claude Opus 5.5"`,
@@ -12,9 +12,9 @@
       `:context-window 1000000`, `:max-tokens 128000`,
       `:input-cost 4.0`, `:output-cost 20.0`, `:cache-read-cost 0.2`,
       `:cache-write-cost 5.0`)
-- [ ] Add `:opus-5.5` to `anthropic-json-schema-native-model-keys` in
+- [x] Add `:opus-5.5` to `anthropic-json-schema-native-model-keys` in
       `components/ai/src/psi/ai/models.clj`
-- [ ] Lint changed namespaces (`clj-kondo --lint` on both files)
+- [x] Lint changed namespaces (`clj-kondo --lint` on both files; clean)
 
 ## Slice 2 — Tests
 
