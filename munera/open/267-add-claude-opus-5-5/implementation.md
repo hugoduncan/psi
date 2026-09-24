@@ -9,6 +9,20 @@
 - Ran `clj-paren-repair` and namespace-scoped `clj-kondo`; both source files are
   clean. Slice 2 must add the boundary tests before broader verification.
 
+## Slice 2 — Boundary tests (2026-09-24)
+
+- Added state-based catalog/registry, effective structured-output, `/model` command,
+  resolve-role, and gated live-target-set coverage. The tests use real catalog and
+  command collaborators; no mocks or interaction assertions were introduced.
+- The full catalog test intentionally pins `:id` in addition to the sibling Opus 5
+  test's attributes, satisfying this task's full-table criterion. The resolve test
+  proves both affected roles still select OpenAI `gpt-5-nano` without ambiguity.
+- Focused registry, selection, and commands tests passed; the opt-in Anthropic
+  integration namespace loaded and passed via its credential-free skip path.
+- Slice 3 remains: update the scoped CHANGELOG entry and the definitive TUI
+  capability-enumeration bullet. `.psi/project.edn` was already modified outside
+  this task and remains untouched.
+
 ## Review log
 
 - architectural review added 3 new design steps

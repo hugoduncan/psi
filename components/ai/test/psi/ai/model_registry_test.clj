@@ -76,6 +76,7 @@
       (is (some? (registry/find-model :anthropic "claude-opus-4-7")))
       (is (some? (registry/find-model :anthropic "claude-opus-4-8")))
       (is (some? (registry/find-model :anthropic "claude-opus-5")))
+      (is (some? (registry/find-model :anthropic "claude-opus-5-5")))
       (is (some? (registry/find-model :anthropic "claude-fable-5")))
       (is (some? (registry/find-model :anthropic "claude-sonnet-5")))
       (is (contains? built-in/all-models :fable-5))
@@ -308,6 +309,13 @@
       (is (= :anthropic/json-schema-output (:native-mechanism capability)))
       (is (contains? (set (:strategies capability)) :provider-native))))
 
+  (testing "Claude Opus 5.5 declares native Anthropic JSON Schema output"
+    (let [capability (-> (registry/find-model :anthropic "claude-opus-5-5")
+                         structured-output/effective-capability)]
+      (is (= true (:supported? capability)))
+      (is (= :anthropic/json-schema-output (:native-mechanism capability)))
+      (is (contains? (set (:strategies capability)) :provider-native))))
+
   (testing "Claude Fable 5 declares native Anthropic JSON Schema output"
     (let [capability (-> (registry/find-model :anthropic "claude-fable-5")
                          structured-output/effective-capability)]
@@ -391,6 +399,33 @@
     ;; keyed by [provider id]; assert the id set contains claude-opus-5.
     (is (contains? (set (map :id (vals (registry/models-for-provider :anthropic))))
                    "claude-opus-5"))))
+
+(deftest opus-5-5-catalog-entry-test
+  (registry/init! {})
+
+  (testing "Claude Opus 5.5 catalog entry carries the agreed metadata, capability, and pricing values"
+    (let [model (registry/find-model :anthropic "claude-opus-5-5")]
+      (is (some? model))
+      (is (= "claude-opus-5-5" (:id model)))
+      (is (= "Claude Opus 5.5" (:name model)))
+      (is (= :anthropic (:provider model)))
+      (is (= :anthropic-messages (:api model)))
+      (is (= "https://api.anthropic.com" (:base-url model)))
+      (is (= true (:adaptive-thinking model)))
+      (is (= true (:supports-mid-conversation-system-messages model)))
+      (is (= true (:supports-reasoning model)))
+      (is (= true (:supports-images model)))
+      (is (= true (:supports-text model)))
+      (is (= 1000000 (:context-window model)))
+      (is (= 128000 (:max-tokens model)))
+      (is (= 4.0 (:input-cost model)))
+      (is (= 20.0 (:output-cost model)))
+      (is (= 0.2 (:cache-read-cost model)))
+      (is (= 5.0 (:cache-write-cost model)))))
+
+  (testing "Claude Opus 5.5 is enumerated by models-for-provider :anthropic"
+    (is (contains? (set (map :id (vals (registry/models-for-provider :anthropic))))
+                   "claude-opus-5-5"))))
 
 (deftest gpt-5-6-catalog-entry-test
   (registry/init! {})

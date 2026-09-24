@@ -394,6 +394,16 @@
     (is (= "anthropic" (get-in session [:model :provider])))
     (is (= "claude-sonnet-5" (get-in session [:model :id])))))
 
+(deftest dispatch-model-set-claude-opus-5-5-test
+  (let [[ctx session-id] (test-support/make-command-ctx)
+        result     (commands/dispatch-in ctx session-id "/model anthropic claude-opus-5-5" cmd-opts)
+        session    (ss/get-session-data-in ctx session-id)]
+    (is (= :text (:type result)))
+    (is (= (model-registry/model-set-message {:provider "anthropic" :id "claude-opus-5-5"})
+           (:message result)))
+    (is (= "anthropic" (get-in session [:model :provider])))
+    (is (= "claude-opus-5-5" (get-in session [:model :id])))))
+
 (deftest dispatch-model-openai-oauth-unsupported-test
   ;; Tests OAuth-backed unsupported model selection reports a command error
   ;; instead of throwing or falling back to catalog chat-completions.

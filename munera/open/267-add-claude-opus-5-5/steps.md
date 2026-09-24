@@ -18,19 +18,26 @@
 
 ## Slice 2 — Tests
 
-- [ ] Add `opus-5-5-catalog-entry-test` to
+- [x] Add `opus-5-5-catalog-entry-test` to
       `components/ai/test/psi/ai/model_registry_test.clj` pinning the
       full attribute table, mirroring the sibling `*-catalog-entry-test`s
-- [ ] Assert `(find-model :anthropic "claude-opus-5-5")` is non-nil and
+- [x] Assert `(find-model :anthropic "claude-opus-5-5")` is non-nil and
       that the model appears in `(models-for-provider :anthropic)`
-- [ ] Assert the effective structured-output capability for
+- [x] Assert the effective structured-output capability for
       `:opus-5.5` is the Anthropic native JSON-Schema capability
-- [ ] Add `"claude-opus-5-5"` to `target-model-ids` in
+- [x] Add `"claude-opus-5-5"` to `target-model-ids` in
       `components/ai/test/psi/ai/providers/anthropic_models_api_test.clj`
       (gated `^:integration`; skips without credentials)
-- [ ] Run focused tests: `bb test --focus psi.ai.model-registry-test`.
-      `bb test` skips `^:integration` namespaces, so also load the gated
-      namespace once to prove it still compiles and skips cleanly.
+- [x] Assert `/model anthropic claude-opus-5-5` selects the model through
+      `components/agent-session/test/psi/agent_session/commands_test.clj`
+- [x] Assert built-in `:resolve` selection for `:helper` and
+      `:auto-session-name` remains `:ok` with `gpt-5-nano` and no ambiguity
+      in `components/ai/test/psi/ai/model_selection_test.clj`
+- [x] Run focused tests: `bb test --focus psi.ai.model-registry-test`,
+      `bb test --focus psi.ai.model-selection-test`, and
+      `bb test --focus psi.agent-session.commands-test`; then run
+      `bb clojure:test:integration --focus psi.ai.providers.anthropic-models-api-test`
+      to compile and exercise the gated namespace's credential-free skip path.
 
 ## Slice 3 — User-visible surfaces
 
