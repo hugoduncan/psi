@@ -1058,3 +1058,8 @@ work items for this task.
   green through its credential-free skip path). No psi runtime belongs to this
   worktree; discovered nREPL servers belong to other projects, so the live
   `/model` check remains open.
+
+<!-- IMPLEMENTATION_BLOCKER: START -->
+- blocker: No psi runtime for this worktree is available for the required live `/model anthropic claude-opus-5-5` selection check; the full suite also retains five unrelated failures.
+- required-human-action: Provide a running psi session for this worktree, then resolve or explicitly waive the unrelated full-suite failures.
+<!-- IMPLEMENTATION_BLOCKER: END -->
