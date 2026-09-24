@@ -1030,3 +1030,18 @@ work items for this task.
   diffs and lint over the six changed Clojure files. Live-session selection is
   still unperformed; the command boundary test covers the same selection state
   without requiring a live provider request.
+
+## Slice 4 — verification retry (2026-09-24)
+
+- The six changed Clojure files lint cleanly (0 errors, 0 warnings). The
+  `a38f14960..HEAD` catalog diff is exactly the added `:opus-5.5` map; no
+  provider, dispatch, or model-selection source changed and `ramora/META.md`
+  remains untouched.
+- `bb test` completed: 2,771 tests / 20,920 assertions passed, with 5 failures
+  (39 assertions), all outside this task: task-260's four workflow
+  review-follow-up prompt-contract failures and `psi.main-test` expecting
+  startup options without the now-present `:cwd`. No task-edited namespace
+  failed.
+- No psi runtime or nREPL belonged to this worktree, so live-session selection
+  remains unchecked. The existing real command-path test has already passed;
+  it is not represented as a live-session substitute.

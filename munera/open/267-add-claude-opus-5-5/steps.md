@@ -49,13 +49,15 @@
 
 ## Slice 4 — Verification
 
-- [ ] `bb test` green (the 2026-09-24 run exceeded its 300-second command
-      limit without producing a result; retry and record its result in
-      implementation.md)
-- [ ] `git diff a38f14960` on `anthropic_catalog.clj` is purely additive
+- [ ] `bb test` green — retry completed 2026-09-24: 2,771 tests / 20,920
+      assertions passed, but five pre-existing failures remain (the task-260
+      review-follow-up prompt-contract cluster and `psi.main-test`'s extra
+      `:cwd` startup option); see implementation.md. This task adds no failure.
+- [x] `git diff a38f14960` on `anthropic_catalog.clj` is purely additive
       (`:opus-5`'s row unchanged)
-- [ ] `git diff a38f14960` changes no provider, dispatch, or model-selection
+- [x] `git diff a38f14960` changes no provider, dispatch, or model-selection
       source and leaves `ramora/META.md` untouched
 - [ ] Verify `/model anthropic claude-opus-5-5` selects the model in a
-      live session
+      live session — no psi runtime/nREPL for this worktree was available;
+      the real command-path test is green, but it is not a live-session check.
 - [x] Commit completed slices with `⚒` symbols
