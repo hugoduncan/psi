@@ -49,7 +49,7 @@
 
 ## Slice 4 — Verification
 
-- [ ] `bb test` green — retry completed 2026-09-24: 2,771 tests / 20,920
+- [ ] `bb test` green — retry completed 2026-09-24: 2,771 tests / 20,211
       assertions passed, but five pre-existing failures remain (the task-260
       review-follow-up prompt-contract cluster and `psi.main-test`'s extra
       `:cwd` startup option); see implementation.md. This task adds no failure.

@@ -1045,3 +1045,16 @@ work items for this task.
 - No psi runtime or nREPL belonged to this worktree, so live-session selection
   remains unchecked. The existing real command-path test has already passed;
   it is not represented as a live-session substitute.
+
+## Slice 4 — verification retry (2026-09-24, follow-up)
+
+- Re-ran `bb test`: 2,771 tests / 20,211 assertions passed, with the same five
+  unrelated failures (four task-260 review-follow-up prompt-contract tests and
+  `psi.main-test`'s unexpected `:cwd` startup option). No task-edited namespace
+  failed, so the full-suite checklist item remains accurately open rather than
+  claiming green.
+- Re-ran `clj-kondo` over all six task-edited Clojure files (0 errors, 0
+  warnings) and the focused gated integration namespace (2 tests / 2 assertions
+  green through its credential-free skip path). No psi runtime belongs to this
+  worktree; discovered nREPL servers belong to other projects, so the live
+  `/model` check remains open.
