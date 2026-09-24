@@ -1009,3 +1009,13 @@ and non-blocking by user direction.
 `design.md` is unchanged and remains authoritative for the verified
 attribute table. Note that its caveat/probe sections are background, not
 work items for this task.
+
+## Slice 3 — User-visible surfaces (2026-09-24)
+
+- Added the scoped `[Unreleased] / Added` CHANGELOG entry for `/model anthropic
+  claude-opus-5-5`; as decided in design.md, it does not disclose the unrelated,
+  cross-model preserved-thinking caveat.
+- Rewrote the definitive TUI capability bullet to lead with Opus 5.5 and retain
+  Opus 5 and Opus 4.8 as prior models with the same stated capabilities.
+- Slice 4 remains: full suite, changed-file lint, additive/no-source-surface
+  checks, and a live-session selection verification if available.

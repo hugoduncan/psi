@@ -41,11 +41,11 @@
 
 ## Slice 3 — User-visible surfaces
 
-- [ ] CHANGELOG `[Unreleased] / Added` entry for Claude Opus 5.5, noting
-      that long-running sessions may hit preserved-thinking behaviour
-      (design caveat)
-- [ ] Update the `doc/tui.md` model bullet to lead with
-      `claude-opus-5-5`
+- [x] CHANGELOG `[Unreleased] / Added` entry for Claude Opus 5.5, scoped to
+      the selectable model and its verified capabilities; the design defers the
+      preserved-thinking disclosure to its cross-model follow-up
+- [x] Update the `doc/tui.md` model bullet to lead with
+      `claude-opus-5-5` while retaining both prior Opus ids
 
 ## Slice 4 — Verification
 
