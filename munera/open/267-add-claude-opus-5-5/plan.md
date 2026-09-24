@@ -51,6 +51,6 @@ messages, and structured-output shaping all dispatch on model metadata.
 2. Tests (catalog/registry, structured-output, gated live target id).
 3. CHANGELOG + `doc/tui.md`.
 4. Run `bb test`, lint the changed files, verify the catalog diff is
-   additive. The current full-suite run has five pre-existing failures outside
-   this task; keep the full-suite criterion open until task 260 and the
-   `psi.main-test` startup-option drift are resolved.
+   additive, and resolve the entry through a reloaded managed worktree nREPL.
+   Full-suite validation passed on 2026-09-24 after the unrelated task-260 and
+   `psi.main-test` failures were resolved outside this task.

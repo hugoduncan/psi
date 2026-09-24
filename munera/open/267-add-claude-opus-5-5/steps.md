@@ -49,21 +49,16 @@
 
 ## Slice 4 — Verification
 
-- [ ] `bb test` green — retry completed 2026-09-24: 2,771 tests / 20,211
-      assertions passed, but five pre-existing failures remain (the task-260
-      review-follow-up prompt-contract cluster and `psi.main-test`'s extra
-      `:cwd` startup option); see implementation.md. This task adds no failure.
+- [x] `bb test` green — 2,776 tests / 20,946 assertions passed with no
+      failures or errors on 2026-09-24; task 260 and `psi.main-test` drift
+      are now resolved outside this task.
 - [x] `git diff a38f14960` on `anthropic_catalog.clj` is purely additive
       (`:opus-5`'s row unchanged)
 - [x] `git diff a38f14960` changes no provider, dispatch, or model-selection
       source and leaves `ramora/META.md` untouched
-- [ ] Verify against a running runtime that `anthropic`/`claude-opus-5-5`
-      resolves to the new catalog entry. Any one of these mechanisms
-      satisfies this item — no human-initiated session is required:
-      - `psi-tool` `action: "eval"` in a loaded `psi.ai.*` namespace
-        (e.g. resolve the model id through the registry), or
-      - `psi-tool` `action: "project-repl"` with `op: "eval"` against this
-        worktree's managed REPL, or
-      - `/model anthropic claude-opus-5-5` in an interactive psi session.
-      Reload the changed namespaces first so the runtime reflects the edit.
+- [x] Verify against a running runtime that `anthropic`/`claude-opus-5-5`
+      resolves to the new catalog entry. A managed worktree nREPL was started
+      with `clojure -M:run:dev:test-paths --nrepl`; after reloading the changed
+      catalog, models, and registry namespaces, `find-model` returned the id,
+      name, provider, API, and configured limits for `claude-opus-5-5`.
 - [x] Commit completed slices with `⚒` symbols

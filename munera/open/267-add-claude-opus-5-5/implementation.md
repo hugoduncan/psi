@@ -1059,7 +1059,9 @@ work items for this task.
   worktree; discovered nREPL servers belong to other projects, so the live
   `/model` check remains open.
 
-<!-- IMPLEMENTATION_BLOCKER: START -->
-- blocker: No psi runtime for this worktree is available for the required live `/model anthropic claude-opus-5-5` selection check; the full suite also retains five unrelated failures.
-- required-human-action: Provide a running psi session for this worktree, then resolve or explicitly waive the unrelated full-suite failures.
-<!-- IMPLEMENTATION_BLOCKER: END -->
+## Slice 4 — completed verification (2026-09-24)
+
+- Started a managed worktree nREPL with `clojure -M:run:dev:test-paths --nrepl`, reloaded `psi.ai.models.anthropic-catalog`, `psi.ai.models`, and `psi.ai.model-registry`, initialized the registry, and confirmed that `find-model :anthropic "claude-opus-5-5"` returns the configured id, name, provider, API, 1,000,000-token context window, and 128,000-token output limit.
+- `bb test` is now green: 2,776 tests and 20,946 assertions, no failures or errors. The earlier five unrelated failures were resolved outside task 267.
+- Re-ran changed-file `clj-kondo`: 0 errors and 0 warnings. The `a38f14960` catalog diff remains purely additive; no provider, dispatch, model-selection source, or `ramora/META.md` changes occurred.
+- The prior blocker is obsolete: the managed nREPL supplied the required runtime proof and the full suite is green. No task follow-up remains.
