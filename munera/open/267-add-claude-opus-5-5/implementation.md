@@ -961,3 +961,28 @@ Project files these steps cite (beyond those already listed above):
   narrowed command); this was an execution-artifact fix only.
 
 All design-steps.md items are now checked. Next pass is implementation (slice 1).
+
+## Plan reset (2026-09-23, 刀-directed)
+
+`plan.md` and `steps.md` were discarded and rewritten to the task-247
+shape. Prior planning passes 1–5 and their closure notes above are
+superseded; do not treat them as constraints.
+
+Rationale: task artifacts had reached 1915 lines with no code written
+(247 shipped on 366, 259 on 716) for a ~20-line catalog addition. The two
+items blocking plan review were both self-inflicted wording churn, not
+design questions:
+
+- *Integration close condition* — resolved as one clause in slice 2:
+  `bb test` skips `^:integration`, so load that namespace once to prove
+  it compiles and skips.
+- *Registry lookup wording* — the phrase was removed from `plan.md`;
+  `steps.md` describes the real work.
+
+The three previously "accepted but unowned" risks need no named
+follow-up tasks; the preserved-thinking caveat is recorded in design.md
+and non-blocking by user direction.
+
+`design.md` is unchanged and remains authoritative for the verified
+attribute table. Note that its caveat/probe sections are background, not
+work items for this task.
