@@ -46,6 +46,9 @@
       preserved-thinking disclosure to its cross-model follow-up
 - [x] Update the `doc/tui.md` model bullet to lead with
       `claude-opus-5-5` while retaining both prior Opus ids
+- [ ] Add Claude Opus 5.5 to `doc/extension-api.md`'s definitive list of models
+      supporting mid-conversation system-message injection; the implementation
+      sets the capability true, but the current list stops at Claude Opus 5
 
 ## Slice 4 — Verification
 
