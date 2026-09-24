@@ -57,7 +57,13 @@
       (`:opus-5`'s row unchanged)
 - [x] `git diff a38f14960` changes no provider, dispatch, or model-selection
       source and leaves `ramora/META.md` untouched
-- [ ] Verify `/model anthropic claude-opus-5-5` selects the model in a
-      live session — no psi runtime/nREPL for this worktree was available;
-      the real command-path test is green, but it is not a live-session check.
+- [ ] Verify against a running runtime that `anthropic`/`claude-opus-5-5`
+      resolves to the new catalog entry. Any one of these mechanisms
+      satisfies this item — no human-initiated session is required:
+      - `psi-tool` `action: "eval"` in a loaded `psi.ai.*` namespace
+        (e.g. resolve the model id through the registry), or
+      - `psi-tool` `action: "project-repl"` with `op: "eval"` against this
+        worktree's managed REPL, or
+      - `/model anthropic claude-opus-5-5` in an interactive psi session.
+      Reload the changed namespaces first so the runtime reflects the edit.
 - [x] Commit completed slices with `⚒` symbols
