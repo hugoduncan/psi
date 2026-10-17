@@ -501,7 +501,8 @@
     :opus-5
     :opus-5.5
     :fable-5
-    :sonnet-5})
+    :sonnet-5
+    :sonnet-5.5})
 
 (defn- built-in-structured-output-capability
   [model-key model]

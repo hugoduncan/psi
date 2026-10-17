@@ -215,8 +215,8 @@ Capability can be checked before injection with:
 ```
 
 Support is true for Claude Opus 4.8, Claude Opus 5, Claude Opus 5.5, Claude
-Fable 5, Claude Sonnet 5, and for OpenAI chat-completions models (including
-runtime/custom maps inferred from `:provider :openai` and
+Fable 5, Claude Sonnet 5, Claude Sonnet 5.5, and for OpenAI chat-completions
+models (including runtime/custom maps inferred from `:provider :openai` and
 `:api :openai-completions`). Codex/responses models and older Anthropic models
 are reported unsupported. When `:source` is omitted, the mutation infers
 provenance from extension path metadata and falls back to `:extension`.

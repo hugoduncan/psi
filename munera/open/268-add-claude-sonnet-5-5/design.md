@@ -48,19 +48,43 @@ Difference from `:sonnet-5`: Sonnet 5 reports `disabled` ✓ and
 `claude-cli/2.1.280` (psi's current `claude-code-version`), Claude Code
 identity system block, `max_tokens 64`, prompt "Say ok".
 
-| `thinking` field | Result |
+| `thinking` field (no `output_config`) | Result |
 |---|---|
 | omitted (psi's `/thinking off` shape) | 200, `end_turn` |
-| `{"type":"adaptive","display":"summarized"}` (psi's thinking-on shape) | 200, `end_turn` |
+| `{"type":"adaptive","display":"summarized"}` (the `thinking` field of psi's thinking-on shape) | 200, `end_turn` |
 | `{"type":"disabled"}` | 400 — "send `{"type": "between_tools"}` instead" |
 | `{"type":"between_tools"}` | 200, `end_turn` |
 
+psi's full thinking-on shape also carries `output_config.effort`
+(`request-body` in `providers/anthropic/request.clj`: `thinking-level->effort`
+/ `effort-override->effort`). Second probe, same recipe plus psi's full
+OAuth beta set (`claude-code-20250219,oauth-2025-04-20,context-management-2025-06-27,prompt-caching-scope-2026-01-05`)
+and `x-app: cli`, sending `thinking: {"type":"adaptive","display":"summarized"}`
+with `output_config: {"effort": E}`:
+
+| `E` | Emitted by psi for | Result |
+|---|---|---|
+| `low` | `:minimal`, `:low`; `/effort low` | 200, `end_turn` |
+| `medium` | `:medium`; `/effort medium` | 200, `end_turn` |
+| `high` | `:high`; `/effort high` | 200, `end_turn` |
+| `highest` | `:xhigh`; `/effort xhigh` | 400 `invalid_request_error` — "output_config.effort: Input should be 'low', 'medium', 'high', 'xhigh' or 'max'" |
+| `xhigh`, `max` | never (reference only) | 200, `end_turn` |
+
+The same `highest` request on `claude-sonnet-5` and `claude-opus-5-5`
+returns the identical 400, so the `:xhigh` rejection is existing
+cross-model behaviour, not specific to Sonnet 5.5.
+
 Consequences:
 
-- Both shapes psi emits are accepted. psi never sends `disabled`
-  (`thinking-param` in `providers/anthropic/request.clj` returns `nil` for
-  `:off`), so the unsupported shape is unreachable. **No request-layer
-  change.**
+- psi's `/thinking off` shape and its thinking-on shapes for `:minimal`
+  through `:high` are accepted. psi never sends `disabled`
+  (`thinking-param` returns `nil` for `:off`), so that unsupported shape
+  is unreachable.
+- `:xhigh` (thinking level or `/effort xhigh`) on `:sonnet-5.5` is
+  rejected by the provider. psi surfaces that error without retrying,
+  which is the existing behaviour `doc/configuration.md` documents for
+  the `"highest"` value. Out of scope here (see Scope).
+- **No request-layer change.**
 - The advertised client version `2.1.280` is accepted for this model;
   **no `claude-code-version` bump.**
 
@@ -96,8 +120,10 @@ Verified values, not placeholders.
    `:cache-read-cost 0.1`, `:cache-write-cost 2.5`.
 8. Add `:sonnet-5.5` to `anthropic-json-schema-native-model-keys`
    (`components/ai/src/psi/ai/models.clj`), immediately after `:sonnet-5`.
-9. No change to provider, request, dispatch, or model-selection code
-   (justified by the probe table above).
+9. No change to provider, request, dispatch, or model-selection code.
+   Justified by the probe tables above: every request shape psi emits
+   for `:off` through `:high` is accepted. The `:xhigh` → `"highest"`
+   rejection already affects other models and is out of scope.
 
 ## Scope
 
@@ -129,6 +155,11 @@ Out of scope (record, do not fix):
 - **Preserved thinking.** The launch page says Sonnet 5.5 "expands
   preserved thinking" (account binding). Same cross-model caveat as
   267's "Caveat: preserved thinking" — non-blocking, not re-litigated.
+- **`:xhigh` → `"highest"` rejected.** The probe shows Anthropic now
+  accepts `low`/`medium`/`high`/`xhigh`/`max` and rejects `highest` on
+  `claude-sonnet-5-5`, `claude-sonnet-5` and `claude-opus-5-5`. Fixing
+  psi's adaptive effort mapping is a cross-model request-layer change;
+  candidate follow-up.
 - Effort levels (`max`), context-management betas, PDF input, citations,
   batch, server tools.
 
@@ -153,16 +184,35 @@ Out of scope (record, do not fix):
   yields `:outcome :ok`, candidate `{:provider :openai :id "gpt-5-nano"}`,
   `:ambiguous? false` (extend the existing 267 assertion if it already
   covers this; do not duplicate it).
-- **Live generation proof (close-blocker, memory step 5):** one real psi
-  generation turn on `claude-sonnet-5-5` succeeds through psi's own
-  request path, with thinking on and with `/thinking off`. Record the
-  method and result in `implementation.md`. A catalog or selection probe
-  alone does not satisfy this.
+- **Live generation proof (close-blocker, memory step 5):** two real
+  agent-session turns on `claude-sonnet-5-5` succeed in one session of
+  a running psi (TUI, Emacs, console session, or a runtime driven over nREPL), each
+  entered through the user command path and dispatch:
+  1. `/model anthropic claude-sonnet-5-5`, then `/thinking high`, then a
+     prompt;
+  2. `/thinking off`, then a prompt.
+
+  Preconditions: `/effort` reports `none`. `:high` is the thinking-on
+  level because the effort probe accepted the `high` it emits. `:xhigh`
+  does not qualify, because its rejection is known and out of scope.
+  A turn succeeds iff it completes with a non-empty assistant text reply
+  and no error surfaced (no HTTP error, no error message in the
+  transcript). Record the runtime surface used and each turn's result
+  in `implementation.md`. These do not satisfy this criterion: a catalog
+  or selection probe, or a direct provider-level call such as
+  `stream-anthropic` / `build-request` from nREPL. The session path
+  builds the request users actually send (system blocks, tools, cache
+  control, betas), and `/thinking off` is a session command.
 - `doc/tui.md` "Model, speed, and effort commands": the phrase "the
   latest Anthropic adaptive-thinking model" for `claude-opus-5-5`
   becomes "the latest Anthropic Opus model" (Sonnet 5.5 is newer, so the
-  current wording becomes false). No other doc change; Sonnet ids are
-  not enumerated there today.
+  current wording becomes false). Sonnet ids are not enumerated there
+  today. `doc/extension-api.md`'s definitive mid-conversation
+  system-message support list gains "Claude Sonnet 5.5" (the catalog
+  sets `:supports-mid-conversation-system-messages true`; 267 precedent
+  `d334a8e6a`). No other doc change. `doc/configuration.md`'s `:xhigh`
+  paragraph stays as is: its example models are illustrative, and its
+  provider-rejection clause matches the effort probe.
 - CHANGELOG `[Unreleased] → Added`: one entry naming
   `/model anthropic claude-sonnet-5-5`, in the shape of the Opus 5.5
   entry (capability facts: adaptive thinking, image + text input,
