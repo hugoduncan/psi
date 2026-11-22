@@ -19,9 +19,9 @@ Use the actor-step context to identify the specific task and, when present, the 
 
 Required procedure:
 1. Read the task artifacts, especially `design.md`, `steps.md`, and `plan.md`.
-3. Execute the next concrete implementation slice for the task.
+3. Execute the next concrete implementation slice for the task based on `steps.md`.
 4. Keep `design.md`, `plan.md`, and `steps.md` synchronized with what you learned and changed.
-5. Add or refine tests as required by the task design.
+5. Add or refine tests as required by the task design, where needed to meet acceptance criteria.
 6. Run relevant verification for the affected area.
 7. Mark completed checklist items done in `steps.md`; add new implementation follow-up items when discovered.
 8. Ask yourself: "What would the next slice need to know about the work

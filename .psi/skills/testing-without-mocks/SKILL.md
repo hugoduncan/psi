@@ -36,7 +36,7 @@ Classify the code under test, then apply the right pattern group:
 
 ## Pattern Summary
 
-For detailed pattern descriptions and examples, see [references/patterns.md](references/patterns.md).
+For detailed pattern descriptions and examples, see [reference/patterns.md](reference/patterns.md).
 
 ### Foundational Patterns
 
