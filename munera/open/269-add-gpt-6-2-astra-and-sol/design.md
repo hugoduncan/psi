@@ -1,0 +1,138 @@
+# 269 — Add GPT-6.2 Astra and Sol
+
+## Intent
+
+Make GPT-6.2 Astra and GPT-6.2 Sol selectable built-in OpenAI models that
+complete real psi agent-session turns, with evidenced metadata and explicit
+auth-dependent transport policy. Add both models without replacing existing
+Astra/Sol entries or changing configured defaults.
+
+## Context and authorities
+
+1. The built-in OpenAI catalog currently includes `gpt-6-astra` and
+   `gpt-5.6-sol`, not the requested 6.2 models. These are distinct models,
+   not aliases for the new entries.
+2. Catalog metadata belongs to the AI component; runtime auth-dependent
+   transport policy belongs to its model registry. Selection, dispatch and
+   frontend adapters consume those shared contracts.
+3. Procedure: `mementum/memories/add-built-in-model-procedure.md`.
+   OAuth evidence rules: `mementum/memories/oauth-runtime-policy-evidence-source.md`.
+   Precedents: closed tasks 246 and 259. Live session proof recipe:
+   `mementum/memories/live-session-proof-piped-console.md`.
+4. Existing related work remains separately owned: task 261 (derived OAuth
+   test coverage), 263 (context-window semantics), 264 (tiered pricing),
+   265 (transport-specific limits), and 266 (response-mode test seams).
+   Task 260 records a known full-suite baseline failure.
+
+### Provider facts verified 2026-11-22
+
+Both official markdown model pages returned HTTP 200:
+
+- https://developers.openai.com/api/docs/models/gpt-6.2-astra.md
+- https://developers.openai.com/api/docs/models/gpt-6.2-sol.md
+
+| Attribute | GPT-6.2 Astra | GPT-6.2 Sol |
+|---|---|---|
+| Model id | `gpt-6.2-astra` | `gpt-6.2-sol` |
+| Maximum input tokens | 922,000 | 922,000 |
+| Advertised total context | 1,050,000 | 1,050,000 |
+| Maximum output tokens | 128,000 | 128,000 |
+| Input / output modalities | text + images / text | text + images / text |
+| Reasoning, streaming, function calling | supported | supported |
+| Native structured output | supported | supported |
+| Chat Completions / Responses | supported / supported | supported / supported |
+| Input USD / 1M tokens | 8 | 2 |
+| Output USD / 1M tokens | 40 | 10 |
+| Cached input USD / 1M tokens | 0.4 | 0.1 |
+| Cache write USD / 1M tokens | 10 | 2.5 |
+
+Prices are Standard, short-context rates; cache writes use 30-minute retention.
+Above 272K input tokens, input/cache rates double and output rates multiply by
+1.5 for the whole request. Longer retention and processing tiers have different
+rates. These are API prices, not evidence of OAuth subscription charges.
+
+Both pages explicitly reject reasoning effort `none`. psi's current OpenAI
+reasoning mapping omits effort for `:off`; omission is not explicit `none`.
+Docs establish identity and API capabilities, **not** acceptance under a
+ChatGPT OAuth account, Codex limits, or compatibility with psi's full request.
+
+## Decisions and boundaries
+
+### Project decisions retained
+
+- One shared catalog and runtime transport resolver; no UI-specific entries,
+  direct state access, aliases, silent fallbacks or model-id conditionals in
+  provider request code.
+- Prefer additive model data and existing capability composition. Preserve
+  existing models, auth policy, defaults, workflow selections and overrides.
+- Tests assert outputs/state using real logic and nullable infrastructure.
+  Do not introduce new logic mocks or broaden task 266 into this task.
+
+### Task-specific decisions
+
+- Canonical provider is `openai`; ids and display names are the table values.
+  Both entries use the existing Chat Completions catalog transport
+  (`:openai-completions`, `https://api.openai.com/v1`).
+- Catalog context is maximum **input** tokens, `922000`, not advertised total
+  context or the `272000` price threshold; maximum output is `128000`.
+  Text, image and reasoning support are true. Pin all four base-tier prices
+  independently for each model. Do not copy sibling limits or prices.
+- Advertise native Chat Completions structured output. An evidenced OAuth
+  Codex route must use the existing Codex effective-capability contract,
+  rather than retaining Chat Completions request shaping.
+- OAuth policy must be decided separately for each id from the actual
+  ChatGPT/Codex backend. An accepted sibling is only a control. A platform
+  quota error is not evidence of Codex support or rejection.
+- Preserve omit-on-`off` semantics; do not claim this disables model-internal
+  reasoning. Verify omission and an explicit supported effort (`high`).
+  If existing request shapes fail, refine this design before planning a
+  mechanism change; do not silently substitute effort, model or transport.
+
+Out of scope: Responses transport expansion, hosted tools, multi-agent beta,
+new effort levels, pricing engines, catalog-wide limit normalization, automatic
+model upgrades, and unrelated test refactors. Required user documentation must
+disclose flat-rate estimates and unevidenced Codex limits without claiming
+those separate defects are fixed.
+
+## Acceptance criteria
+
+1. Both ids resolve through built-in catalog/registry lookup and are selectable
+   through `/model openai <id>` and existing picker/profile resolution. Tests
+   pin each complete catalog attribute map and effective structured capability.
+2. Auth-aware resolution has deterministic tests for each model's evidenced
+   policy: API-key transport remains Chat Completions; OAuth uses Codex only
+   with backend evidence. Explicit rejection is surfaced, never hidden by
+   fallback. Existing model routing and selection behavior remain covered.
+3. Request-boundary tests cover text generation, function/tool request support,
+   structured response mode and effort omission versus `high` for both ids
+   on supported transports. New tests use the established provider seam.
+4. Before closure, each supported OAuth model completes two real agent-session
+   turns through user commands and dispatch: select the id, `/thinking high`,
+   prompt; then `/thinking off`, distinct prompt. Each returns non-empty text
+   without a surfaced error. Record runtime surface, date, selected/returned
+   id, auth kind and results, never credentials. Direct provider probes and
+   catalog lookup alone do not satisfy this criterion. If OAuth is unsupported,
+   resolve the intended support boundary with the user before planning.
+5. Relevant connected Allium contracts, tests, code and definitive model lists
+   agree. Review `spec/ai-abstract-model.allium` and its connected contracts;
+   refine behavior locally where necessary, without creating an isolated spec.
+   Review README and `doc/{configuration,tui,cli,emacs-ui}.md` model/transport
+   claims. Add a user-facing CHANGELOG `[Unreleased]` entry at implementation,
+   not at task creation. No new architectural intent is proposed.
+6. Focused tests pass; changed Clojure files lint clean. Run `bb test` and
+   distinguish any reproduced task-260 baseline failure from new regressions.
+   Record opt-in live evidence separately from deterministic suite results.
+
+## Evidence gates before planning
+
+This is design-only, not yet ready for implementation planning.
+
+- Probe each exact id against the runtime-equivalent OAuth/Codex endpoint,
+  with a known-good control, and record sanitized status/model evidence here.
+- Verify actual request behavior for omitted effort and `high`; settle any
+  incompatibility before declaring this a data-only addition.
+- Record available Codex limit evidence separately from API limits. If absent,
+  explicitly decide the inherited-limit qualification against task 265;
+  do not label a successful short prompt as proof of a 922K Codex window.
+
+Resolve these gates in this design before creating `plan.md` or `steps.md`.
