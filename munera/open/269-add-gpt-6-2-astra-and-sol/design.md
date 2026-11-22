@@ -152,3 +152,25 @@ full psi request compatibility, tool/structured-output support, real
 agent-session acceptance criterion 4, or Codex context limits. Those remaining
 evidence checks must precede planning; no Codex limit was established by
 these short prompts.
+
+### Runtime request-shape evidence — 2026-11-22
+
+Twelve live OAuth/Codex requests used the production
+`psi.ai.providers.openai/build-codex-request` function and
+`psi.ai.structured-output/with-openai-codex-transport`, without mocks or
+production edits: both exact requested ids and `gpt-5.6-sol` control ×
+`:off`/`:high` × tool/native structured output. Each returned HTTP 200,
+`response.completed`, the exact requested model id and no error event.
+Tool requests returned a `report` function call with `{"ok":true}` arguments;
+native structured requests returned `{"ok":true}` matching the supplied strict
+object schema. Requests retained production verbosity, parallel-tool,
+tool-choice and reasoning-summary shaping. Local OAuth credentials were used
+only in memory, never printed or persisted in probe results.
+
+This clears the tool/structured-output request-shape compatibility check for
+these short requests. It does not prove a full agent-session turn, tool-result
+round trip, API-key transport execution or Codex context limits. The remaining
+pre-planning work is the explicit inherited-limit qualification against task
+265 and clarification of how the pre-planning full-session evidence gate is
+satisfied before the models become built-ins. Acceptance criterion 4 remains
+mandatory before closure.
