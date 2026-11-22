@@ -262,7 +262,7 @@
 (deftest execute-prepared-request-enumerated-openai-codex-models-pass-preflight-and-reach-provider-test
   ;; Positive counterpart to
   ;; execute-prepared-request-unsupported-runtime-model-preflights-before-provider-test:
-  ;; the OAuth/Codex-supported gpt-5.6 variants and GPT-6 Astra must NOT be
+  ;; the OAuth/Codex-supported gpt-5.6 variants and GPT-6/6.2 Astra and GPT-6.2 Sol must NOT be
   ;; preflight-rejected. The ids are a hardcoded literal, not the production
   ;; `openai-oauth-codex-model-ids` set (see Munera task 261,
   ;; derive-codex-model-id-test-coverage), so the claim is
@@ -289,7 +289,7 @@
   ;; regression probe): Munera task 266
   ;; (migrate-response-mode-test-to-provider-seam), design.md "Interaction
   ;; assertion (resolved upstream — do not regress it)".
-  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
     (let [[ctx session-id] (create-session-context {:persist? false
                                                     :oauth-ctx (test-support/oauth-openai-ctx)})
           _ (swap! (:state* ctx) assoc-in [:agent-session :sessions session-id :data]

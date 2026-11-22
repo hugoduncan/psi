@@ -55,3 +55,14 @@
   Next: request builder matrix and provider-seam dispatch proof, then four live
   turns and full bb test. Neither live acceptance nor full-suite success is
   claimed in this slice. No human blocker identified.
+
+- 2026-11-22 — Request/dispatch slice: new `psi.ai.providers.gpt-6-2-request-test`
+  covers 24 combinations (two ids × auth transports × off/high × text/tool/native
+  schema) through real registry/builders and nullable OAuth infrastructure. The
+  existing transport-keyed echo test now proves downstream Codex assistant text
+  and positive stop outcomes for both ids; no new logic mocks. No production,
+  API, schema or dependency change was needed. Focused Scry run across seven
+  AI/provider/turn-runtime namespaces passed 91 tests/946 assertions (exit 0,
+  empty .scry-results); changed-file clj-kondo has zero errors/warnings. Next
+  slice must collect four command-driven live turns and run bb test; neither
+  live acceptance nor full-suite success is claimed here. No human blocker.

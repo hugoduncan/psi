@@ -86,3 +86,10 @@ Reviewed in-process on 2026-11-22: the design gates are resolved, all six
 acceptance criteria map to checklist work, and no new policy decision is needed.
 The existing provider-seam test discriminates transport downstream of dispatch;
 selection tests alone do not. No delegated/independent plan review is claimed.
+
+## Current handoff
+
+Slices 1–3 are implemented. The request matrix uses real auth-aware registry
+resolution with nullable OAuth credentials and both production request builders;
+no request mechanism change was necessary. Next execute slice 4, preserving the
+distinction between deterministic request/dispatch proof and live acceptance.

@@ -194,5 +194,6 @@ mandatory before closure.
 - The exact-id, effort and production request-shape gates are satisfied;
   the inherited-limit qualification is now explicit. Design is ready for
   implementation under the reviewed plan/checklist. The catalog/routing/selection slice is implemented and deterministically
-  verified. Next is request-boundary and dispatch proof; no real agent-session
+  verified. Request-boundary and downstream dispatch proof now pass deterministic tests.
+  Next is live acceptance and full-suite verification; no real agent-session
   proof is claimed yet.

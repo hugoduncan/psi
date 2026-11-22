@@ -21,11 +21,11 @@
 
 ## Request and dispatch proof
 
-- [ ] Cover both ids on Chat Completions and Codex request boundaries for
+- [x] Cover both ids on Chat Completions and Codex request boundaries for
   text/tool/native structured mode and off/high effort using real logic.
-- [ ] Extend transport-keyed provider-seam dispatch proof for both ids; assert
+- [x] Extend transport-keyed provider-seam dispatch proof for both ids; assert
   downstream assistant content and positive stop outcome, without logic mocks.
-- [ ] Run focused AI/provider/turn-runtime tests and changed-file lint/format;
+- [x] Run focused AI/provider/turn-runtime tests and changed-file lint/format;
   record results and commit this slice.
 
 ## Live acceptance and final verification
