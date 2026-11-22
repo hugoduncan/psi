@@ -136,3 +136,19 @@ This is design-only, not yet ready for implementation planning.
   do not label a successful short prompt as proof of a 922K Codex window.
 
 Resolve these gates in this design before creating `plan.md` or `steps.md`.
+
+### OAuth probe evidence — 2026-11-22
+
+Direct streaming POSTs to `https://chatgpt.com/backend-api/codex/responses`
+using the local OpenAI OAuth credential, account claim and `originator: psi`
+completed successfully for both exact ids and the `gpt-5.6-sol` control.
+For each id, both omitted reasoning effort and explicit `high` returned HTTP
+200, `response.created` and `response.completed`, echoing the requested model
+id with no response error. Credentials were neither printed nor persisted.
+
+The minimal requests used text input, instructions and `store: false`.
+This establishes exact-id acceptance and basic effort compatibility, not
+full psi request compatibility, tool/structured-output support, real
+agent-session acceptance criterion 4, or Codex context limits. Those remaining
+evidence checks must precede planning; no Codex limit was established by
+these short prompts.
