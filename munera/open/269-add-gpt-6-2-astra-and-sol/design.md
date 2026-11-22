@@ -126,7 +126,7 @@ those separate defects are fixed.
 ## Evidence gates before planning
 
 The historical gates below are resolved by the evidence and prerequisite
-resolution recorded below. This remains design-only, ready for planning.
+resolution recorded below. The implementation plan and checklist now record the execution sequence.
 
 - Probe each exact id against the runtime-equivalent OAuth/Codex endpoint,
   with a known-good control, and record sanitized status/model evidence here.
@@ -193,5 +193,5 @@ mandatory before closure.
   boundary with credential headers or temporary production logic mocks.
 - The exact-id, effort and production request-shape gates are satisfied;
   the inherited-limit qualification is now explicit. Design is ready for
-  planning. The next slice must create and review a concrete plan/checklist
-  before implementation; no real agent-session proof is claimed yet.
+  implementation under the reviewed plan/checklist. The next slice is the
+  catalog/routing/selection addition; no real agent-session proof is claimed yet.

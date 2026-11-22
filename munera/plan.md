@@ -4,7 +4,7 @@
 
 Not yet started:
 
-- `munera/open/269-add-gpt-6-2-astra-and-sol/` — add GPT-6.2 Astra and Sol as selectable built-in OpenAI models. Official ids, API limits, capabilities and pricing verified; OAuth/Codex acceptance and effort compatibility remain pre-planning evidence gates. Design-only.
+- `munera/open/269-add-gpt-6-2-astra-and-sol/` — add GPT-6.2 Astra and Sol as selectable built-in OpenAI models. Evidence gates resolved; implementation plan/checklist reviewed in-process. Next: catalog, routing and selection. Full agent-session proof remains required.
 - `munera/open/268-add-claude-sonnet-5-5/` — add Claude Sonnet 5.5 (`claude-sonnet-5-5`) as a selectable built-in Anthropic model; id, limits, pricing and request shapes live-verified 2026-10-17 (no request-layer change, no client-version bump). Design-only.
 - `munera/open/260-workflow-review-prompt-contract-baseline/` — repair the drift between the simplified review follow-up prompts (`7fa6522b0`) and the contract tests still pinning their deleted wording; restores a green `bb test`. Blocks full-suite validation for every other task. Design-only.
 - `munera/open/261-derive-codex-model-id-test-coverage/` — derive the five hardcoded OAuth/Codex model-id test lists from the production set in `model_registry.clj` so new ids cannot silently miss coverage. Design-only; deferred from 259.

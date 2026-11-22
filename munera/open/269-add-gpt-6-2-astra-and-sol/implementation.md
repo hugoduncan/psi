@@ -30,3 +30,12 @@
   Verification: inspected registry routing, Codex composition, custom-model
   schema/docs and task 265; git diff --check passed. Documentation-only slice;
   no Clojure changes or deterministic/live tests run.
+
+- 2026-11-22 — Planning prerequisite slice: created and reviewed plan/checklist
+  in-process against the resolved design and existing catalog, routing and
+  provider-seam tests. No delegated review is claimed. Next slice is the
+  catalog/routing/selection addition, including docs and changelog. Selection
+  tests cannot establish transport; retain the downstream transport-keyed echo
+  proof. No production code, dependencies or schemas changed. Verification:
+  acceptance-to-step mapping reviewed and git diff --check passed; deterministic
+  and live tests were not run for this planning-only pass.
