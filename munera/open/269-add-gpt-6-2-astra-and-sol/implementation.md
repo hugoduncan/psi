@@ -18,3 +18,15 @@
   limit qualification and full-session prerequisite; do not mistake these direct
   requests for acceptance criterion 4. No deterministic suite was run for this
   evidence-only slice; no human blocker identified.
+
+- 2026-11-22 — Resolved the remaining planning prerequisites: explicitly retain
+  the API input limit under existing Codex composition, with unknown Codex
+  limits and late-compaction risk disclosed and still owned by task 265.
+  Corrected the circular full-session pre-planning gate to the existing
+  before-closure acceptance gate. Custom model configuration is not an
+  equivalent built-in OAuth proof (`:custom?` excludes built-in treatment).
+  Next slice: create/review plan.md and steps.md, then implement; neither file
+  existed on entry and no implementation checklist item is claimed complete.
+  Verification: inspected registry routing, Codex composition, custom-model
+  schema/docs and task 265; git diff --check passed. Documentation-only slice;
+  no Clojure changes or deterministic/live tests run.

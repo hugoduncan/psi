@@ -125,7 +125,8 @@ those separate defects are fixed.
 
 ## Evidence gates before planning
 
-This is design-only, not yet ready for implementation planning.
+The historical gates below are resolved by the evidence and prerequisite
+resolution recorded below. This remains design-only, ready for planning.
 
 - Probe each exact id against the runtime-equivalent OAuth/Codex endpoint,
   with a known-good control, and record sanitized status/model evidence here.
@@ -149,8 +150,7 @@ id with no response error. Credentials were neither printed nor persisted.
 The minimal requests used text input, instructions and `store: false`.
 This establishes exact-id acceptance and basic effort compatibility, not
 full psi request compatibility, tool/structured-output support, real
-agent-session acceptance criterion 4, or Codex context limits. Those remaining
-evidence checks must precede planning; no Codex limit was established by
+agent-session acceptance criterion 4, or Codex context limits. The production request-shape check must precede planning; no Codex limit was established by
 these short prompts.
 
 ### Runtime request-shape evidence — 2026-11-22
@@ -169,8 +169,29 @@ only in memory, never printed or persisted in probe results.
 
 This clears the tool/structured-output request-shape compatibility check for
 these short requests. It does not prove a full agent-session turn, tool-result
-round trip, API-key transport execution or Codex context limits. The remaining
-pre-planning work is the explicit inherited-limit qualification against task
-265 and clarification of how the pre-planning full-session evidence gate is
-satisfied before the models become built-ins. Acceptance criterion 4 remains
+round trip, API-key transport execution or Codex context limits. The subsequent prerequisite resolution below settles the inherited-limit
+qualification against task 265 and the timing of full-session evidence. Acceptance criterion 4 remains
 mandatory before closure.
+
+### Prerequisite resolution — 2026-11-22
+
+- Both exact ids use OAuth/Codex routing, based on the successful exact-id and
+  production request-shape evidence above. API-key routing remains unchanged.
+- Retain `922000` as the API-documented maximum input in each catalog entry.
+  The existing Codex composition inherits that value unchanged. This is an
+  explicit inherited limitation, **not a verified Codex input limit**: late
+  compaction remains possible if Codex accepts less. Do not invent a smaller
+  limit from sibling entries or run expensive near-window probes in this task.
+  Task 265 owns transport-aware limits; user documentation must disclose this
+  qualification alongside the flat-rate pricing limitation owned by task 264.
+- Full agent-session proof belongs after catalog/routing implementation and
+  before closure (acceptance criterion 4), not before planning. The earlier
+  pre-planning full-session wording created a circular dependency: user
+  selection requires the new built-in entries. A custom `models.edn` entry is
+  not equivalent evidence because it receives the `:custom?` origin marker
+  and does not receive built-in-only OAuth treatment. Do not bypass that
+  boundary with credential headers or temporary production logic mocks.
+- The exact-id, effort and production request-shape gates are satisfied;
+  the inherited-limit qualification is now explicit. Design is ready for
+  planning. The next slice must create and review a concrete plan/checklist
+  before implementation; no real agent-session proof is claimed yet.
