@@ -16,7 +16,8 @@ If production requests require one, revisit the design before proceeding.
 2. **Catalog, routing and selection.** Review `spec/ai-abstract-model.allium`
    and connected `spec/openai-provider.allium` contracts; refine only affected
    rules if needed (catalog contents are excluded from the provider protocol).
-   Add full-map assertions for both entries in `psi.ai.model-registry-test`,
+   Add full-map assertions for both entries in `psi.ai.gpt-6-2-catalog-test` (keeping the existing registry test file
+   below 800 lines),
    including independently pinned prices and effective capabilities. Add both
    maps to `components/ai/src/psi/ai/models.clj`, both native-capability keys,
    and both ids to `openai-oauth-codex-model-ids` in `model_registry.clj`.

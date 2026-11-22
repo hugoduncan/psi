@@ -121,7 +121,7 @@ OpenAI catalog exposure and OpenAI OAuth runtime support are distinct: bare
 `gpt-5.6` remains catalog-selectable for non-OAuth/API-key OpenAI use, but
 OpenAI OAuth-backed bare `gpt-5.6` is unsupported until an evidenced
 ChatGPT/Codex alias or alternate OAuth-compatible transport is added; `gpt-5.5`,
-the `gpt-5.6-sol`/`gpt-5.6-terra`/`gpt-5.6-luna` variants, and `gpt-6-astra`
+the `gpt-5.6-sol`/`gpt-5.6-terra`/`gpt-5.6-luna` variants, `gpt-6-astra`, `gpt-6.2-astra`, and `gpt-6.2-sol`
 remain on the OAuth/ChatGPT Codex path. Named session profiles bundle reusable
 model/thinking/speed/effort settings for interactive selection
 (`/session-profile`) and workflow steps (`:session-profile`). Custom providers

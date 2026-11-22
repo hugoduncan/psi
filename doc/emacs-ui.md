@@ -96,7 +96,7 @@ and is not persisted; `gpt-5.6` remains catalog-selectable for non-OAuth/API-key
 OpenAI use. Model cycling also skips OAuth-unsupported or unresolvable scoped
 candidates, so OpenAI OAuth-backed `gpt-5.6` is not selected or persisted by
 cycle commands. OpenAI OAuth-backed `gpt-5.5`, `gpt-5.6-sol`, `gpt-5.6-terra`,
-`gpt-5.6-luna`, and `gpt-6-astra` are OAuth/Codex-supported and remain on the
+`gpt-5.6-luna`, `gpt-6-astra`, `gpt-6.2-astra`, and `gpt-6.2-sol` are OAuth/Codex-supported and remain on the
 OAuth/ChatGPT Codex runtime path — they are selectable via `C-c m m` and are
 not skipped by the cycle commands.
 

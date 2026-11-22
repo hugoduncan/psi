@@ -29,7 +29,7 @@
   ;; unconditionally from the shared catalog join point, so this also guards
   ;; against a future picker filter dropping the enumerated ids.
   (let [offered (capture-model-picker-items)]
-    (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
+    (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
       (is (contains? offered ["openai" id])
           (str "/model picker should offer " id)))))
 
@@ -56,7 +56,7 @@
   ;; The list is a hardcoded literal, not the production
   ;; `openai-oauth-codex-model-ids` set — deriving it is tracked by Munera task
   ;; 261 (derive-codex-model-id-test-coverage).
-  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
     (let [[ctx sid] (support/create-session-context
                      {:oauth-ctx (agent-test-support/oauth-openai-ctx)})
           emitted   (atom [])

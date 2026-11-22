@@ -7,6 +7,7 @@ Version scheme: `MAJOR.MINOR.PATCH` where PATCH = `git rev-list HEAD --count` at
 ## [Unreleased]
 
 ### Added
+- Added GPT-6.2 Astra (`gpt-6.2-astra`) and Sol (`gpt-6.2-sol`) as selectable built-in OpenAI models, with native structured output, API-key Chat Completions and OAuth/Codex routing. API input limits are inherited on Codex but unverified there; displayed costs remain flat API estimates, not tier-aware or OAuth billing (see `doc/configuration.md`).
 - Added Claude Sonnet 5.5 (`claude-sonnet-5-5`) as a selectable built-in Anthropic model: adaptive-thinking, image + text input, 1M-token context, native JSON-Schema structured output, and mid-conversation system-message support. Select with `/model anthropic claude-sonnet-5-5`.
 - Added Claude Opus 5.5 (`claude-opus-5-5`) as a selectable built-in Anthropic model: adaptive-thinking, image + text input, native JSON-Schema structured output, and mid-conversation system-message support. Select with `/model anthropic claude-opus-5-5`.
 - Added OpenAI `gpt-6-astra` as a selectable built-in model via `/model openai gpt-6-astra`, with reasoning, image and text input, a 922K-token input context window (1.05M total, of which 128K is output), native JSON-Schema structured output, and OAuth/ChatGPT Codex routing.

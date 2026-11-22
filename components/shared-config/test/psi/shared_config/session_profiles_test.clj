@@ -220,3 +220,11 @@
         (is (= [:coding :review] (:available result)))
         (is (= [:no-concrete-settings]
                (mapv :reason (get-in result [:profile :diagnostics]))))))))
+(deftest gpt-6-2-profile-resolution-test
+  ;; Profiles materialize both new built-in identities through the real registry.
+  (doseq [id ["gpt-6.2-astra" "gpt-6.2-sol"]]
+    (let [resolved (session-profiles/resolve-profile
+                    :coding {:model-provider "openai" :model-id id})]
+      (is (:valid? resolved) id)
+      (is (= {:provider "openai" :id id}
+             (select-keys (get-in resolved [:settings :model]) [:provider :id])) id))))

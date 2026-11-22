@@ -8,16 +8,16 @@
 
 ## Catalog, routing and selection
 
-- [ ] Review connected AI/OpenAI Allium contracts; refine affected behavior only
+- [x] Review connected AI/OpenAI Allium contracts; refine affected behavior only
   if existing contracts do not describe the addition.
-- [ ] Add full catalog-map and effective-capability tests for both exact ids;
+- [x] Add full catalog-map and effective-capability tests for both exact ids;
   verify failure before adding catalog entries/native capability keys.
-- [ ] Add both entries and OAuth/Codex ids; test API-key and OAuth resolution,
+- [x] Add both entries and OAuth/Codex ids; test API-key and OAuth resolution,
   enumeration and unchanged unsupported/existing-model policy.
-- [ ] Cover both ids through explicit `/model`, RPC picker and profile resolution.
-- [ ] Synchronize definitive README/doc model lists and ramora policy statement;
+- [x] Cover both ids through explicit `/model`, RPC picker and profile resolution.
+- [x] Synchronize definitive README/doc model lists and ramora policy statement;
   disclose pricing and Codex-window qualifications; add Unreleased changelog.
-- [ ] Run focused affected tests, changed-file lint/format; commit this slice.
+- [x] Run focused affected tests, changed-file lint/format; commit this slice.
 
 ## Request and dispatch proof
 

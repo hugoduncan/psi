@@ -445,7 +445,7 @@
   ;; The list is a hardcoded literal, not the production
   ;; `openai-oauth-codex-model-ids` set — deriving it is tracked by Munera task
   ;; 261 (derive-codex-model-id-test-coverage).
-  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
     (let [[ctx session-id] (test-support/make-command-ctx)
           result  (commands/dispatch-in ctx session-id (str "/model openai " id)
                                         (assoc cmd-opts

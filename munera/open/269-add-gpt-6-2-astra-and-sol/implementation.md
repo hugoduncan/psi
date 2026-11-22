@@ -39,3 +39,19 @@
   proof. No production code, dependencies or schemas changed. Verification:
   acceptance-to-step mapping reviewed and git diff --check passed; deterministic
   and live tests were not run for this planning-only pass.
+
+- 2026-11-22 — Catalog/routing/selection slice: added both complete entries,
+  native-capability keys and evidenced OAuth ids; no defaults, schemas,
+  dependencies or request mechanisms changed. Catalog assertions live in
+  `psi.ai.gpt-6-2-catalog-test` to keep model_registry_test.clj below 800 lines.
+  Existing real registry, command, picker and profile paths cover both ids.
+  Reviewed connected ai-abstract-model/OpenAI contracts: generic Model fields,
+  transport dispatch and capability composition already describe the addition;
+  provider spec explicitly excludes catalog contents/prices, so no spec edit.
+  Definitive docs/changelog now disclose pricing and inherited-limit caveats.
+  Red phase produced the expected missing-map/capability/routing failures;
+  final Scry run across five affected namespaces passed 85 tests/658 assertions
+  (exit 0, empty .scry-results); changed-file clj-kondo: zero errors/warnings.
+  Next: request builder matrix and provider-seam dispatch proof, then four live
+  turns and full bb test. Neither live acceptance nor full-suite success is
+  claimed in this slice. No human blocker identified.

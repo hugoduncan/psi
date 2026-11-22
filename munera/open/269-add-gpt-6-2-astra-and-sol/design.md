@@ -193,5 +193,6 @@ mandatory before closure.
   boundary with credential headers or temporary production logic mocks.
 - The exact-id, effort and production request-shape gates are satisfied;
   the inherited-limit qualification is now explicit. Design is ready for
-  implementation under the reviewed plan/checklist. The next slice is the
-  catalog/routing/selection addition; no real agent-session proof is claimed yet.
+  implementation under the reviewed plan/checklist. The catalog/routing/selection slice is implemented and deterministically
+  verified. Next is request-boundary and dispatch proof; no real agent-session
+  proof is claimed yet.

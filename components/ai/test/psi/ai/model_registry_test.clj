@@ -103,7 +103,7 @@
 (deftest resolve-runtime-model-openai-no-oauth-stays-chat-completions-test
   (registry/init! {})
 
-  (doseq [id ["gpt-5.5" "gpt-5.6" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
+  (doseq [id ["gpt-5.5" "gpt-5.6" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
     (testing (str "openai " id " remains chat-completions without oauth context")
       (let [model (registry/resolve-runtime-model nil :openai id)]
         (is (= :openai-completions (:api model)) (str id " api"))
@@ -140,7 +140,7 @@
   ;; `psi.turn-runtime.response-mode-test`.
   (registry/init! {})
 
-  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
     (testing (str "openai " id " resolves to codex transport when oauth credential is present")
       (let [model (registry/resolve-runtime-model (oauth-openai-ctx) :openai id)]
         (is (= :openai-codex-responses (:api model)) (str id " api"))

@@ -73,7 +73,8 @@ repo-local startup.
 - `/model openai gpt-5.5` uses the OpenAI OAuth/ChatGPT Codex runtime path when
   the OpenAI provider is backed by stored OAuth credentials. `/model openai
   gpt-5.6-sol`, `/model openai gpt-5.6-terra`, `/model openai gpt-5.6-luna`,
-  and `/model openai gpt-6-astra` are also OAuth/Codex-supported and use the
+  `/model openai gpt-6-astra`, `/model openai gpt-6.2-astra`,
+  and `/model openai gpt-6.2-sol` are also OAuth/Codex-supported and use the
   same runtime path. `/model openai gpt-5.6` (the bare id) remains a
   catalog-selectable OpenAI model for non-OAuth/API-key use, but OpenAI
   OAuth-backed `gpt-5.6` is explicitly unsupported until a supported
