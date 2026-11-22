@@ -3,3 +3,4 @@
 - 2026-11-22 — no architectural review feedback (design reviewed against AGENTS.md, ramora/META.md and doc/architecture.md; scope unchanged).
 - 2026-11-22 — no new ambiguity review feedback; existing pre-planning evidence gates remain unresolved.
 - 2026-11-22 — no new inconsistency review feedback; scope unchanged and existing pre-planning evidence gates remain unresolved.
+- 2026-11-22 — Review handoff: `spec/openai-provider.allium` is the connected transport/reasoning contract. `components/ai/src/psi/ai/providers/openai/reasoning.clj` owns the shared `:off → nil` effort mapping; `components/ai/src/psi/ai/structured_output.clj` owns Codex transport/capability composition and leaves the catalog context window unchanged. Use these boundaries when evaluating evidence-gate results; none of these source checks establishes live backend acceptance or limits.
