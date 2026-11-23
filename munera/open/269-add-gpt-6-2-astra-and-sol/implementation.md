@@ -135,3 +135,5 @@
 - 2026-11-22 — Test-shaper review of extraction `7975e2711`: no new actionable
   issues; focused verification including the extracted Codex namespace passes
   105 tests/980 assertions.
+
+- 2026-11-22 — Documentation review: no new actionable issues.
