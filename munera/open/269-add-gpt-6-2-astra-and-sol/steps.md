@@ -33,6 +33,8 @@
 - [ ] Run four real OAuth agent-session turns via user commands/dispatch (both
   ids × high/off), preserving local configuration; record sanitized runtime,
   date, auth, selected/returned ids, non-empty replies and absence of errors.
+- [ ] Recover sanitized returned-id/auth evidence after the live capture query
+  raised StackOverflowError; four distinct console replies alone are insufficient.
 - [ ] Run relevant focused suites and `bb test`; inspect structured results and
   distinguish verified task-260 baseline failures from new regressions.
 - [ ] Review specification/test/code/doc coherence and unchanged defaults;

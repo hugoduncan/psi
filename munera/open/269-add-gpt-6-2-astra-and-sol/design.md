@@ -197,3 +197,12 @@ mandatory before closure.
   verified. Request-boundary and downstream dispatch proof now pass deterministic tests.
   Next is live acceptance and full-suite verification; no real agent-session
   proof is claimed yet.
+
+### Partial live verification — 2026-11-22
+
+Four command-driven source-console turns returned distinct expected text for
+both ids × high/off, with local configuration restored. Returned-id/auth capture
+verification remains outstanding because the EQL capture query raised
+StackOverflowError. Full `bb test` timed out without results; do not attribute
+this to task 260. Focused catalog/request tests pass (174 assertions). Resume
+capture diagnosis and full-suite verification before declaring acceptance.

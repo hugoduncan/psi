@@ -93,3 +93,12 @@ Slices 1–3 are implemented. The request matrix uses real auth-aware registry
 resolution with nullable OAuth credentials and both production request builders;
 no request mechanism change was necessary. Next execute slice 4, preserving the
 distinction between deterministic request/dispatch proof and live acceptance.
+
+### Partial live verification — 2026-11-22
+
+Four command-driven source-console turns returned distinct expected text for
+both ids × high/off, with local configuration restored. Returned-id/auth capture
+verification remains outstanding because the EQL capture query raised
+StackOverflowError. Full `bb test` timed out without results; do not attribute
+this to task 260. Focused catalog/request tests pass (174 assertions). Resume
+capture diagnosis and full-suite verification before declaring acceptance.

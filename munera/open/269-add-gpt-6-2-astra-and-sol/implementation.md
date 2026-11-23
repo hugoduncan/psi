@@ -66,3 +66,20 @@
   empty .scry-results); changed-file clj-kondo has zero errors/warnings. Next
   slice must collect four command-driven live turns and run bb test; neither
   live acceptance nor full-suite success is claimed here. No human blocker.
+
+- 2026-11-22 — Live/final-verification partial slice: source console
+  (`clojure -M:run --nrepl 53969`) accepted both `/model openai <id>` commands
+  and high/off commands. Four turns returned distinct non-empty text:
+  Astra high `ASTRA-HIGH-269`, off `ASTRA-OFF-269`; Sol high `SOL-HIGH-269`,
+  off `SOL-OFF-269`, with no surfaced turn errors. Original local configuration
+  restored. A pre-existing ramora extension-load warning appeared at startup.
+  These replies do not establish returned model ids or capture-level auth:
+  the post-turn EQL provider-replies query raised StackOverflowError, so AC4
+  remains unchecked. Next slice should diagnose the query shape/session scope
+  and collect sanitized completed-response model/transport evidence, not infer
+  returned ids from selection. No production code or tests changed.
+  Focused catalog/request Scry CLI: 2 tests, 174 assertions, exit 0, empty
+  .scry-results. `bb test` exceeded a 200-second execution timeout without
+  output/results; no full-suite pass or task-260 attribution is claimed.
+  Resume full-suite verification with a sufficiently long execution window.
+  These are autonomously diagnosable verification failures, not human blockers.
