@@ -128,3 +128,6 @@
   logic with nullable HTTP response data; reconciled plan. Wrong-transport
   mutation failed both content assertions, then removed. Focused Scry: 21
   tests/328 assertions pass; lint clean. Design and task 266 unchanged.
+
+- 2026-11-22 — Test re-review: no new actionable issues; focused Scry verification
+  passes 105 tests/980 assertions.
