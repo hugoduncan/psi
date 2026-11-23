@@ -137,3 +137,5 @@
   105 tests/980 assertions.
 
 - 2026-11-22 — Documentation review: no new actionable issues.
+
+- 2026-11-22 — Code-shaper review: no new actionable issues.
