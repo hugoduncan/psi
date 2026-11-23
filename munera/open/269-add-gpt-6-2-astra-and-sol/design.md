@@ -206,3 +206,17 @@ verification remains outstanding because the EQL capture query raised
 StackOverflowError. Full `bb test` timed out without results; do not attribute
 this to task 260. Focused catalog/request tests pass (174 assertions). Resume
 capture diagnosis and full-suite verification before declaring acceptance.
+
+### Completed full-suite attempt — 2026-11-22
+
+`bb test` completed with exit 1 (20,435 passing assertions, 50 failures,
+2 errors; 2,776 passing tests, 4 failing tests, 1 error). The reported failures
+are in `workflow-implementation-routing-test` and
+`workflow-task-lifecycle-implementation-gate-test`, not task 260's four named
+review-prompt tests. Structured failure evidence identifies an unexpected
+implementation prompt: the test matcher requires `for the task.` while the
+current authored prompt says `for the task based on steps.md` (with Markdown
+backticks). Do not classify this as the documented task-260 baseline or repair
+unrelated workflow contracts within task 269. Focused catalog, request and
+response-mode verification passed 20 tests/336 assertions (exit 0).
+Live returned-id/auth evidence and final coherence review remain outstanding.

@@ -83,3 +83,14 @@
   output/results; no full-suite pass or task-260 attribution is claimed.
   Resume full-suite verification with a sufficiently long execution window.
   These are autonomously diagnosable verification failures, not human blockers.
+
+- 2026-11-22 — Full-suite verification slice: completed `bb test` with exit 1;
+  counts and workflow prompt-matcher cause recorded in design/plan. This is
+  not the task-260 failure set. Focused catalog/request/response-mode Scry run
+  passed 20 tests/336 assertions, exit 0, empty failure directory. No code,
+  schema, dependencies or local configuration changed. Full-run failure files
+  also contained a dispatch trace assertion involving a background-jobs event;
+  directory contents changed between inspections, so do not attribute that
+  additional artifact to this run without isolated reproduction. Next pass:
+  isolate baseline verification and recover live returned-id/auth evidence;
+  neither AC4 nor green full-suite acceptance is claimed. No human blocker.
