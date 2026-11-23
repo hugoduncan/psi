@@ -141,7 +141,8 @@ changes. Coherence/default-preservation review passed. Focused Scry verification
 again passes 20 tests/336 assertions and all task-changed Clojure files lint
 clean. Full-suite failures are the already isolated pre-addition workflow
 failures, not a green suite or task-260 attribution. No implementation follow-up
-remains within task 269; ready for implementation review.
+remains within task 269. Subsequent reviews and knowledge extraction are
+complete; closed as completed on 2026-11-23 at the user's request.
 
 ### Test-review follow-up — 2026-11-22
 

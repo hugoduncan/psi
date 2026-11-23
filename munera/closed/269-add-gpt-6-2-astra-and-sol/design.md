@@ -266,4 +266,6 @@ are not claimed. Final focused Scry verification: 20 tests/336 assertions pass,
 exit 0, empty `.scry-results`; all task-changed Clojure files lint with zero
 errors/warnings. The completed full-suite attempt and isolated pre-addition
 workflow-failure attribution above remain applicable; no green full suite is
-claimed. Implementation acceptance is complete, ready for review.
+claimed. Implementation acceptance and subsequent reviews are complete. Closed as
+completed on 2026-11-23 at the user's request; see implementation.md for final
+review and closure evidence.
