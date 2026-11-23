@@ -43,3 +43,19 @@
 - [x] Review specification/test/code/doc coherence and unchanged defaults;
   record remaining limitations without claiming adjacent tasks are fixed.
 - [x] Append final handoff facts, synchronize checklist and commit.
+
+## Test review follow-up
+
+- [ ] Replace the test-local streaming stub used for the two new ids in
+  `components/turn-runtime/test/psi/turn_runtime/response_mode_test.clj`
+  (`execute-prepared-request-enumerated-openai-codex-models-pass-preflight-and-reach-provider-test`,
+  `echo-provider` at lines 298–306) with real provider logic and nullable
+  infrastructure configured with response data. The injected `:stream` function
+  fabricates events and echoes model arguments, contrary to task-test-review's
+  “inject state, not behaviour” and no-stub requirements. Preserve downstream
+  assistant-content/positive-stop assertions and prove that a regression to
+  Chat Completions fails; do not replace dispatch proof with prepared-model
+  assertions alone. Reconcile this task's plan endorsement of the echo pattern
+  with that requirement. Scope the repair to GPT-6.2 coverage, leaving task 266's
+  unrelated logic-redefinition migration separate; prefer the existing nullable
+  HTTP boundary over test-only production options or paths.

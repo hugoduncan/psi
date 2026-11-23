@@ -121,3 +121,5 @@
 
 - 2026-11-22 — Implementation review: no new actionable issues. Independent
   focused verification: 104 tests/988 assertions pass; changed Clojure lint clean.
+
+- 2026-11-22 — Test review: added 1 step to be addressed.
