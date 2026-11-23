@@ -38,7 +38,7 @@
 - [x] Run relevant focused suites and `bb test`; inspect structured results.
   Focused: 20 tests/336 assertions pass. Full run exits 1 with workflow prompt
   matcher failures distinct from task 260; see design/plan verification note.
-- [ ] Establish pre-addition baseline attribution for the workflow failures;
+- [x] Establish pre-addition baseline attribution for the workflow failures;
   do not claim a green full suite or conflate these with task 260.
 - [ ] Review specification/test/code/doc coherence and unchanged defaults;
   record remaining limitations without claiming adjacent tasks are fixed.

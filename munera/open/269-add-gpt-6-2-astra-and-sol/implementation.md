@@ -94,3 +94,15 @@
   additional artifact to this run without isolated reproduction. Next pass:
   isolate baseline verification and recover live returned-id/auth evidence;
   neither AC4 nor green full-suite acceptance is claimed. No human blocker.
+
+- 2026-11-22 — Baseline-attribution slice: isolated pre-addition commit
+  `b5bc7d8bf` reproduces all five workflow failure/error vars with identical
+  structured summaries to current `3c2f67a4a`; counts are recorded
+  in design/plan. Command: `bb clojure:test:scry --namespace
+  psi.agent-session.workflow-implementation-routing-test --namespace
+  psi.agent-session.workflow-task-lifecycle-implementation-gate-test`. No production/test changes or new mocks; no credentials or
+  local configuration touched. Next slice still needs sanitized live returned
+  model/auth evidence and final coherence review. Do not rerun baseline work
+  or repair the unrelated workflow matcher as part of this task. Verification:
+  both focused Scry runs exit 1 as expected; parsed EDN comparison is equal;
+  git diff --check passed. No human blocker identified.

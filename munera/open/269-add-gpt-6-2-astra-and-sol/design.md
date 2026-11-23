@@ -220,3 +220,16 @@ backticks). Do not classify this as the documented task-260 baseline or repair
 unrelated workflow contracts within task 269. Focused catalog, request and
 response-mode verification passed 20 tests/336 assertions (exit 0).
 Live returned-id/auth evidence and final coherence review remain outstanding.
+
+### Pre-addition baseline attribution — 2026-11-22
+
+Ran the two failing workflow namespaces in an isolated detached worktree at
+`b5bc7d8bf` (immediately before the catalog addition) and at `3c2f67a4a`.
+Both focused Scry CLI runs exited 1: 110 passing assertions, 50 failures,
+2 errors; 11 passing tests, 4 failing tests, 1 error. Parsed failure EDN maps
+match exactly on `:var`, `:status` and `:assertion-summary` for all five vars.
+The baseline also records the unexpected implementation prompt described above.
+This establishes these workflow failures predate the model addition, separately
+from task 260; it does not prove full-suite equivalence or attribute the earlier
+transient background-jobs trace artifact. No unrelated workflow fix was made.
+Live returned-id/auth evidence and final coherence review remain outstanding.
