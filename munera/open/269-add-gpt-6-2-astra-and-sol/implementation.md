@@ -123,3 +123,8 @@
   focused verification: 104 tests/988 assertions pass; changed Clojure lint clean.
 
 - 2026-11-22 — Test review: added 1 step to be addressed.
+
+- 2026-11-22 — addressed 1 review step: GPT-6.2 dispatch uses real provider
+  logic with nullable HTTP response data; reconciled plan. Wrong-transport
+  mutation failed both content assertions, then removed. Focused Scry: 21
+  tests/328 assertions pass; lint clean. Design and task 266 unchanged.

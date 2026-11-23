@@ -33,11 +33,13 @@ If production requests require one, revisit the design before proceeding.
    each id × off/high × text/tool/native structured mode. Assert omitted effort
    for off, explicit high, exact model id and transport-appropriate tool/schema
    fields; off does not mean model-internal reasoning is disabled. Use real
-   catalog/registry/capability logic. Extend the existing transport-keyed echo
-   provider test in `psi.turn-runtime.response-mode-test` to both ids, asserting
-   assistant content downstream of provider dispatch and a positive stop
-   outcome. Do not use logic redefinitions or broaden task 266. Where streaming
-   transport coverage is needed, use the existing nullable infrastructure seam.
+   catalog/registry/capability logic. Use the real OpenAI provider in `psi.turn-runtime.response-mode-test` for
+   both ids, with Codex SSE response data supplied through nullable HTTP and
+   a synthetic account-bearing token. Assert downstream assistant content and
+   positive stop outcomes. Verify that changing the dispatched transport to
+   Chat Completions fails the content assertion. Do not inject streaming
+   behavior, use logic redefinitions, or broaden task 266. The older models
+   retain their existing echo-provider coverage outside this repair scope.
 4. **Live proof and final verification.** For each id run the source console
    (`clojure -M:run`) with `/model openai <id>`, `/thinking high`, a distinct
    prompt, then `/thinking off` and another distinct prompt. Back up and restore
@@ -60,7 +62,7 @@ in the managed nREPL after code commits as required by project conventions.
   and profile resolution (slice 2).
 - AC2: API-key versus OAuth transport/capability assertions plus existing
   unsupported-model regression coverage (slice 2); downstream dispatch (slice 3).
-- AC3: both request builders and transport-keyed provider seam (slice 3).
+- AC3: both request builders and real-provider/nullable-HTTP dispatch (slice 3).
 - AC4: four real command-driven agent-session turns (slice 4).
 - AC5: connected specification review, local changes where warranted, definitive
   documentation and changelog (slice 2), final coherence review (slice 4).
@@ -140,3 +142,13 @@ again passes 20 tests/336 assertions and all task-changed Clojure files lint
 clean. Full-suite failures are the already isolated pre-addition workflow
 failures, not a green suite or task-260 attribution. No implementation follow-up
 remains within task 269; ready for implementation review.
+
+### Test-review follow-up — 2026-11-22
+
+The echo-pattern endorsement above is superseded for GPT-6.2 by real provider
+logic over nullable HTTP response data. Both new ids now have downstream
+content/positive-stop proof without a streaming stub. A temporary dispatched
+`:api` mutation to Chat Completions failed both content assertions (empty
+content); the mutation was removed. Focused Scry CLI: 21 tests/328 assertions
+pass, exit 0, empty `.scry-results`; changed-file lint clean. No production
+behavior, public docs, connected spec, or design change was required.

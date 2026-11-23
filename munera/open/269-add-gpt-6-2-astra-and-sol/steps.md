@@ -46,7 +46,7 @@
 
 ## Test review follow-up
 
-- [ ] Replace the test-local streaming stub used for the two new ids in
+- [x] Replace the test-local streaming stub used for the two new ids in
   `components/turn-runtime/test/psi/turn_runtime/response_mode_test.clj`
   (`execute-prepared-request-enumerated-openai-codex-models-pass-preflight-and-reach-provider-test`,
   `echo-provider` at lines 298–306) with real provider logic and nullable
@@ -59,3 +59,7 @@
   with that requirement. Scope the repair to GPT-6.2 coverage, leaving task 266's
   unrelated logic-redefinition migration separate; prefer the existing nullable
   HTTP boundary over test-only production options or paths.
+
+  Completed with dedicated real-provider/nullable-HTTP coverage for both new
+  ids. Wrong-transport mutation fails both downstream content assertions;
+  focused verification passes (21 tests/328 assertions).
