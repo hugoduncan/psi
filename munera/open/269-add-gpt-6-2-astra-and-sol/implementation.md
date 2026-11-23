@@ -106,3 +106,15 @@
   or repair the unrelated workflow matcher as part of this task. Verification:
   both focused Scry runs exit 1 as expected; parsed EDN comparison is equal;
   git diff --check passed. No human blocker identified.
+
+- 2026-11-22 — Final live/coherence slice: repeated four console-command OAuth
+  turns and recovered exact returned ids/completed status/nil errors (sanitized
+  table in design.md). The capture query needs explicit session identity in
+  query-in's third argument and nested reply fields, using app-runtime's actual
+  ctx; no provider/runtime patch was needed. Original config restored exactly.
+  Reviewed additive code, connected specs and definitive docs; defaults and
+  sibling models unchanged. Final focused Scry: 20 tests/336 assertions pass,
+  exit 0, empty failure directory; task-changed Clojure lint: zero warnings/errors.
+  Prior full-suite baseline attribution stands. No schema/dependency changes,
+  new mocks or remaining implementation work; ready for review, not a claim of
+  live API-key verification or verified Codex capacity.

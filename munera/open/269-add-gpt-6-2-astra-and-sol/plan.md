@@ -91,8 +91,8 @@ selection tests alone do not. No delegated/independent plan review is claimed.
 
 Slices 1–3 are implemented. The request matrix uses real auth-aware registry
 resolution with nullable OAuth credentials and both production request builders;
-no request mechanism change was necessary. Next execute slice 4, preserving the
-distinction between deterministic request/dispatch proof and live acceptance.
+no request mechanism change was necessary. Slice 4 is now complete as recorded in the final handoff below; deterministic
+request/dispatch proof and live acceptance remain separately documented.
 
 ### Partial live verification — 2026-11-22
 
@@ -129,3 +129,14 @@ This establishes these workflow failures predate the model addition, separately
 from task 260; it does not prove full-suite equivalence or attribute the earlier
 transient background-jobs trace artifact. No unrelated workflow fix was made.
 Live returned-id/auth evidence and final coherence review remain outstanding.
+
+### Final handoff — 2026-11-22
+
+Slice 4 is complete. Four repeated command-driven OAuth turns have exact returned
+model/status evidence; see the final live acceptance table in design.md.
+Explicit session-scoped nested EQL resolves capture inspection without code
+changes. Coherence/default-preservation review passed. Focused Scry verification
+again passes 20 tests/336 assertions and all task-changed Clojure files lint
+clean. Full-suite failures are the already isolated pre-addition workflow
+failures, not a green suite or task-260 attribution. No implementation follow-up
+remains within task 269; ready for implementation review.

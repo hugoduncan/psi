@@ -30,16 +30,16 @@
 
 ## Live acceptance and final verification
 
-- [ ] Run four real OAuth agent-session turns via user commands/dispatch (both
+- [x] Run four real OAuth agent-session turns via user commands/dispatch (both
   ids × high/off), preserving local configuration; record sanitized runtime,
   date, auth, selected/returned ids, non-empty replies and absence of errors.
-- [ ] Recover sanitized returned-id/auth evidence after the live capture query
+- [x] Recover sanitized returned-id/auth evidence after the live capture query
   raised StackOverflowError; four distinct console replies alone are insufficient.
 - [x] Run relevant focused suites and `bb test`; inspect structured results.
   Focused: 20 tests/336 assertions pass. Full run exits 1 with workflow prompt
   matcher failures distinct from task 260; see design/plan verification note.
 - [x] Establish pre-addition baseline attribution for the workflow failures;
   do not claim a green full suite or conflate these with task 260.
-- [ ] Review specification/test/code/doc coherence and unchanged defaults;
+- [x] Review specification/test/code/doc coherence and unchanged defaults;
   record remaining limitations without claiming adjacent tasks are fixed.
-- [ ] Append final handoff facts, synchronize checklist and commit.
+- [x] Append final handoff facts, synchronize checklist and commit.

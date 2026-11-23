@@ -233,3 +233,37 @@ This establishes these workflow failures predate the model addition, separately
 from task 260; it does not prove full-suite equivalence or attribute the earlier
 transient background-jobs trace artifact. No unrelated workflow fix was made.
 Live returned-id/auth evidence and final coherence review remain outstanding.
+
+### Final live acceptance and coherence — 2026-11-22
+
+Repeated all four turns in the source console (`clojure -M:run --nrepl
+53969`), using `/model openai <id>` and `/thinking high` then `/thinking off`.
+Normal local OpenAI OAuth discovery routed every turn to
+`https://chatgpt.com/backend-api/codex/responses` (`:openai-codex-responses`).
+Session `a5540ec0-5c0b-40ca-ae6f-6a6f78d36f95` retained all four completed
+response captures:
+
+| Selected and returned model | Effort | Reply | Turn id |
+|---|---|---|---|
+| `gpt-6.2-astra` | high | `ASTRA-HIGH-269` | `b6c838f3-af3c-4221-bf44-f7ff04dc6cb3` |
+| `gpt-6.2-astra` | off | `ASTRA-OFF-269` | `aa94b847-4241-4eae-9361-7b2e9274d81b` |
+| `gpt-6.2-sol` | high | `SOL-HIGH-269` | `54876f35-0b14-4426-a044-c21a33e3519a` |
+| `gpt-6.2-sol` | off | `SOL-OFF-269` | `acb5c249-d9ca-4ed2-a3a1-c0d2ad8bdcc5` |
+
+Each `response.completed` capture echoed the exact requested model, status
+`completed`, and nil response error; the console surfaced no turn errors.
+Original local configuration was restored byte-for-byte. No credentials were
+printed or recorded. Querying the actual app-runtime context with an explicit
+`:psi.agent-session/session-id` and nested reply fields recovered evidence
+without a runtime change; the earlier unscoped query failure is not a blocker.
+
+Final review confirms additive catalog/native-capability/OAuth membership only;
+existing entries, defaults, profiles and request mechanisms are unchanged.
+Connected AI/OpenAI contracts already describe these behaviors (the provider
+spec excludes catalog values). README, the four definitive guides, ramora and
+CHANGELOG agree. API-key live execution, Codex capacity and tier-aware pricing
+are not claimed. Final focused Scry verification: 20 tests/336 assertions pass,
+exit 0, empty `.scry-results`; all task-changed Clojure files lint with zero
+errors/warnings. The completed full-suite attempt and isolated pre-addition
+workflow-failure attribution above remain applicable; no green full suite is
+claimed. Implementation acceptance is complete, ready for review.
