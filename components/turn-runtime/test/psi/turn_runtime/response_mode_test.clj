@@ -1,49 +1,14 @@
 (ns psi.turn-runtime.response-mode-test
   (:require
-   [cheshire.core :as json]
    [clojure.test :refer [deftest is testing]]
    [psi.ai.core :as ai]
    [psi.agent-session.extensions :as ext]
    [psi.ai.models :as models]
-   [psi.ai.providers.http-boundary :as http-boundary]
-   [psi.ai.providers.openai :as openai]
    [psi.ai.structured-output :as structured-output]
-   [psi.agent-session.core :as session]
-   [psi.agent-session.prompt-request :as prompt-request]
    [psi.agent-session.test-support :as test-support]
    [psi.session-state.state :as ss]
-   [psi.turn-runtime.core :as turn-runtime]))
-
-(defn- create-session-context
-  ([] (create-session-context {}))
-  ([opts]
-   (let [ctx (session/create-context (test-support/safe-context-opts opts))
-         sd  (session/new-session-in! ctx nil {})]
-     [ctx (:session-id sd)])))
-
-(defn- prepared-request
-  ([ctx session-id]
-   (prepared-request ctx session-id "turn-1"))
-  ([ctx session-id turn-id]
-   (prepared-request ctx session-id turn-id {}))
-  ([ctx session-id turn-id {:keys [resolve-runtime-model?]}]
-   (let [augmentation-record {:session-id session-id
-                              :turn-id turn-id
-                              :workflow-run-id nil
-                              :status :no-op
-                              :replay? false
-                              :accepted-operation-count 0
-                              :operations []
-                              :providers []}]
-     (swap! (:state* ctx) assoc-in
-            [:agent-session :sessions session-id :data :turn-augmentations turn-id]
-            augmentation-record)
-     (prompt-request/build-prepared-request
-      ctx session-id (cond-> {:turn-id turn-id
-                              :user-message {:role "user"
-                                             :content [{:type :text :text "hello"}]}}
-                       (not resolve-runtime-model?)
-                       (assoc :runtime-model (:model (ss/get-session-data-in ctx session-id))))))))
+   [psi.turn-runtime.core :as turn-runtime]
+   [psi.turn-runtime.response-mode-test-support :refer [create-session-context prepared-request]]))
 
 (defn- provider-events
   [ctx session-id]
@@ -339,52 +304,6 @@
                :text (str id "|openai-codex-responses|https://chatgpt.com/backend-api")}]
              (get-in result [:execution-result/assistant-message :content]))
           (str id " provider received codex-resolved model")))))
-
-(deftest execute-prepared-request-gpt-6-2-reaches-real-codex-provider-test
-  ;; Real dispatch and SSE parsing must produce assistant content, not merely
-  ;; preserve the prepared model. Chat Completions cannot parse this Codex data.
-  (doseq [id ["gpt-6.2-astra" "gpt-6.2-sol"]]
-    (testing id
-      (let [[ctx session-id] (create-session-context
-                              {:persist? false
-                               :oauth-ctx (test-support/oauth-openai-ctx)})
-            _ (swap! (:state* ctx) assoc-in
-                     [:agent-session :sessions session-id :data :model]
-                     {:provider "openai" :id id})
-            reply "Codex response through real provider"
-            events [{:type "response.output_item.added"
-                     :item {:type "message" :id "msg_269" :role "assistant"
-                            :status "in_progress" :content []}}
-                    {:type "response.content_part.added"
-                     :part {:type "output_text" :text ""}}
-                    {:type "response.output_text.delta" :delta reply}
-                    {:type "response.output_item.done"
-                     :item {:type "message" :id "msg_269" :role "assistant"
-                            :status "completed"
-                            :content [{:type "output_text" :text reply}]}}
-                    {:type "response.completed"
-                     :response {:model id :status "completed"
-                                :usage {:input_tokens 5 :output_tokens 3
-                                        :total_tokens 8}}}]
-            body (apply str (mapv #(str "data: " (json/generate-string %) "\n\n") events))
-            http-client (http-boundary/nullable
-                         [{:status 200
-                           :body (java.io.ByteArrayInputStream.
-                                  (.getBytes body java.nio.charset.StandardCharsets/UTF_8))}])
-            prepared (update (prepared-request ctx session-id "turn-gpt-6-2"
-                                               {:resolve-runtime-model? true})
-                             :prepared-request/ai-options assoc
-                             :http-boundary http-client
-                             :api-key "aaa.eyJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiYWNjX3Rlc3QifX0.bbb")
-            result (turn-runtime/execute-prepared-request!
-                    (ai/create-context {:providers {:openai openai/provider}})
-                    ctx session-id prepared nil)]
-        (is (= id (:id (:prepared-request/model prepared))))
-        (is (= :turn.outcome/stop (:execution-result/turn-outcome result)))
-        (is (= :stop (:execution-result/stop-reason result)))
-        (is (nil? (:execution-result/runtime-unsupported-reason result)))
-        (is (= [{:type :text :text reply}]
-               (get-in result [:execution-result/assistant-message :content])))))))
 
 (deftest execute-prepared-request-unsupported-structured-output-preflights-before-provider-test
   (testing "fallback-forbidden unsupported strategy fails before streaming provider request"
