@@ -40,3 +40,4 @@
 - addressed 1 test review step (:path-winner symlink dedupe test); 94 assertions pass
 - test review (test-shaper, third pass): added 2 steps (built-in isolation in new tests, split disabled/missing block)
 - addressed 2 test review steps (isolated-opts helper w/ temp built-in cache dir via with-dirs*; split disabled/missing blocks); 94 assertions pass
+- test review (test-shaper, fourth pass): no new feedback
