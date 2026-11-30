@@ -36,3 +36,4 @@
 - test review: no new feedback
 - test review (test-shaper): added 3 steps (symlink-winner/three-candidate coverage, symlink-safe cleanup, disabled/missing assertions)
 - addressed 3 test review steps (symlink-winner/three-candidate tests, symlink-safe cleanup, non-vacuous disabled/missing assertions); 90 assertions pass
+- test review (test-shaper, second pass): added 1 step (decision 4 untested for :path source)

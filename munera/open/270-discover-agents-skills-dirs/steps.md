@@ -103,3 +103,10 @@
       filters diagnostics on a `"/missing/"` substring; assert no
       `:user`/`:project`-dir diagnostics more directly (e.g. empty
       diagnostics for the missing dirs alone with built-in root isolated).
+
+- [ ] `symlinked-duplicate-dedupe-test`: design decision 4 says the
+      canonical-path drop applies to every source class (`:path`,
+      `:project`, `:user`, `:built-in`), but tests cover only
+      `:project`/`:user` pairs. Add a case where a `:path` (`:extra-paths`)
+      winner has a same-name symlink candidate in a project/user dir
+      (winner = extra-path raw `:file-path`, no collision diagnostic).
