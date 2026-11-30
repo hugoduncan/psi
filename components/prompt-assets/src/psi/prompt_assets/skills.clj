@@ -11,8 +11,8 @@
    ────────────
    Discovery loads skills from explicit precedence classes:
      1. Additional paths: CLI --skill <path>
-     2. Project skills: .psi/skills/
-     3. Global skills:  ~/.psi/agent/skills/
+     2. Project skills: .psi/skills/, .agents/skills/ (in order)
+     3. Global skills:  ~/.psi/agent/skills/, ~/.agents/skills/ (in order)
      4. Built-in packaged skills: psi jar resources materialized under ~/.psi/agent/
 
    Discovery rules within each directory:
@@ -46,8 +46,9 @@
 ;; ============================================================
 
 (def default-config
-  {:global-skills-dirs  [(str (System/getProperty "user.home") "/.psi/agent/skills")]
-   :project-skills-dirs [".psi/skills"]
+  {:global-skills-dirs  [(str (System/getProperty "user.home") "/.psi/agent/skills")
+                         (str (System/getProperty "user.home") "/.agents/skills")]
+   :project-skills-dirs [".psi/skills" ".agents/skills"]
    :built-in-cache-dir  (str (System/getProperty "user.home") "/.psi/agent/built-in-skills")
    :built-in-resource-root "psi/skills"
    :name-max-length     64
@@ -434,6 +435,8 @@
    :path > :project > :user > :built-in.
    Within the same source class, earlier configured source-container order wins,
    then lexicographically earlier canonical absolute skill file path.
+   Candidates resolving to the winner's canonical file (e.g. symlinks) are
+   dropped silently, without a collision diagnostic.
 
    `opts` keys:
      :global-skills-dirs  — seq of global skill directories
@@ -483,7 +486,8 @@
                          (mapcat (fn [candidates]
                                    (let [winner (winning-candidate candidates)]
                                      (for [candidate candidates
-                                           :when (not= (:file-path candidate) (:file-path winner))]
+                                           :when (not= (canonical-file-path (:file-path candidate))
+                                                       (canonical-file-path (:file-path winner)))]
                                        (collision-diagnostic winner candidate)))))
                          vec)]
      {:skills winners

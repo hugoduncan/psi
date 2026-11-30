@@ -24,3 +24,9 @@
   - `discover-skills` reads dirs from `(:global-skills-dirs opts)`/`(:project-skills-dirs opts)` or `default-config` directly — `:config` overrides are merged into `config` but do NOT affect dirs. Tests must pass dirs via top-level opts; the acceptance-6 test reads `default-config` itself.
   - `:disabled` also skips built-in discovery (not only user/project); only `:extra-paths` remain. Acceptance 5 should assert on `:user`/`:project` sources specifically.
   - Test runner: design acceptance 7 names `bb clojure:test:unit`, steps use `bb test --focus psi.prompt-assets.skills-discovery-test`; both valid, either is fine.
+- 2026-11-30 implementation pass (all slices):
+  - `default-config` now lists `.psi` then `.agents` dirs; spec config types are `List<String>` with `[...]` literals.
+  - Collision filter compares `canonical-file-path`; same-file candidates (symlinks) silently dropped, winner keeps raw `:file-path`. Docstring of `discover-skills` notes this.
+  - New tests: `agents-skills-dirs-discovery-test`, `symlinked-duplicate-dedupe-test` (temp dirs passed via top-level opts).
+  - Docs: `doc/configuration.md` "## Where skills are discovered" (before Precedence summary); CHANGELOG Added; context-manager prompt names `.agents/skills`.
+  - Verified: focused tests 80 assertions pass; clj-kondo clean.

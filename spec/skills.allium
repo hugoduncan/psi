@@ -42,8 +42,8 @@ entity Skill {
 }
 
 config {
-    global_skills_dirs: Set<String> = {"~/.psi/agent/skills", "~/.agents/skills"}
-    project_skills_dirs: Set<String> = {".psi/skills", ".agents/skills"}
+    global_skills_dirs: List<String> = ["~/.psi/agent/skills", "~/.agents/skills"]
+    project_skills_dirs: List<String> = [".psi/skills", ".agents/skills"]
     name_max_length: Integer = 64
     description_max_length: Integer = 1024
     compatibility_max_length: Integer = 500

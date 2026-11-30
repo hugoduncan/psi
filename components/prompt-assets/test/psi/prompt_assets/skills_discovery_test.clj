@@ -292,3 +292,130 @@
           (let [result (skills/invoke-skill skills "/skill:coding apply to my project")]
             (is (str/includes? (:content result) "Follow these practices"))
             (is (str/includes? (:content result) "apply to my project"))))))))
+
+;; ============================================================
+;; .agents/skills discovery (task 270)
+;; ============================================================
+
+(defn- skill-md [n desc]
+  (str "---\nname: " n "\ndescription: " desc "\n---\nBody"))
+
+(defn- by-name [skills n]
+  (some #(when (= n (:name %)) %) skills))
+
+(defn- collisions-for [diagnostics n]
+  (filter #(and (= :collision (:type %)) (= n (get-in % [:winner :name])))
+          diagnostics))
+
+(defn- with-dirs*
+  "Call (f d1 d2 ...) with `n` fresh temp dirs, cleaning up afterwards."
+  [n f]
+  (let [dirs (vec (repeatedly n #(make-temp-dir "psi-agents-skills")))]
+    (try (apply f dirs)
+         (finally (run! cleanup-dir! dirs)))))
+
+(deftest agents-skills-dirs-discovery-test
+  (testing "skills only in second project/global dirs are discovered"
+    (with-dirs* 4
+      (fn [p1 p2 g1 g2]
+        (write-skill! p2 "proj-agents" (skill-md "proj-agents" "P"))
+        (write-skill! g2 "glob-agents" (skill-md "glob-agents" "G"))
+        (let [{:keys [skills diagnostics]}
+              (skills/discover-skills
+               {:global-skills-dirs  [(str g1) (str g2)]
+                :project-skills-dirs [(str p1) (str p2)]})]
+          (is (= :project (:source (by-name skills "proj-agents"))))
+          (is (= :user (:source (by-name skills "glob-agents"))))
+          (is (empty? (filter #(= :collision (:type %)) diagnostics)))))))
+
+  (testing "first dir wins within a class, with one collision diagnostic"
+    (with-dirs* 4
+      (fn [p1 p2 g1 g2]
+        (write-skill! p1 "ps" (skill-md "ps" "first-project"))
+        (write-skill! p2 "ps" (skill-md "ps" "second-project"))
+        (write-skill! g1 "gs" (skill-md "gs" "first-global"))
+        (write-skill! g2 "gs" (skill-md "gs" "second-global"))
+        (let [{:keys [skills diagnostics]}
+              (skills/discover-skills
+               {:global-skills-dirs  [(str g1) (str g2)]
+                :project-skills-dirs [(str p1) (str p2)]})
+              [pc :as pcs] (collisions-for diagnostics "ps")
+              [gc :as gcs] (collisions-for diagnostics "gs")]
+          (is (= "first-project" (:description (by-name skills "ps"))))
+          (is (= "first-global" (:description (by-name skills "gs"))))
+          (is (= 1 (count pcs)))
+          (is (= 1 (count gcs)))
+          (is (= [(str p1 "/ps/SKILL.md") (str p2 "/ps/SKILL.md")]
+                 [(get-in pc [:winner :path]) (get-in pc [:shadowed :path])]))
+          (is (= [(str g1 "/gs/SKILL.md") (str g2 "/gs/SKILL.md")]
+                 [(get-in gc [:winner :path]) (get-in gc [:shadowed :path])]))))))
+
+  (testing "project skill in second project dir beats same-name global skill"
+    (with-dirs* 3
+      (fn [p1 p2 g1]
+        (write-skill! p2 "s" (skill-md "s" "project"))
+        (write-skill! g1 "s" (skill-md "s" "global"))
+        (let [{:keys [skills]}
+              (skills/discover-skills
+               {:global-skills-dirs  [(str g1)]
+                :project-skills-dirs [(str p1) (str p2)]})]
+          (is (= :project (:source (by-name skills "s"))))
+          (is (= "project" (:description (by-name skills "s"))))))))
+
+  (testing "disabled loads nothing from either dir; missing dirs are silent"
+    (with-dirs* 2
+      (fn [p2 g2]
+        (write-skill! p2 "a" (skill-md "a" "A"))
+        (write-skill! g2 "b" (skill-md "b" "B"))
+        (let [{:keys [skills]}
+              (skills/discover-skills
+               {:global-skills-dirs  [(str g2)]
+                :project-skills-dirs [(str p2)]
+                :disabled true})]
+          (is (empty? (filter #(#{:user :project} (:source %)) skills))))
+        (let [{:keys [diagnostics]}
+              (skills/discover-skills
+               {:global-skills-dirs  [(str g2 "/missing/.agents/skills")]
+                :project-skills-dirs [(str p2 "/missing/.agents/skills")]
+                :config {:built-in-resource-root "psi/test-built-in-skills"}})]
+          (is (empty? (filter #(some-> (:path %) (str/includes? "/missing/"))
+                              diagnostics)))))))
+
+  (testing "default-config dirs match spec lists in order"
+    (let [home (System/getProperty "user.home")]
+      (is (= [(str home "/.psi/agent/skills") (str home "/.agents/skills")]
+             (:global-skills-dirs skills/default-config)))
+      (is (= [".psi/skills" ".agents/skills"]
+             (:project-skills-dirs skills/default-config))))))
+
+(defn- symlink! [link target]
+  (.mkdirs (.getParentFile (io/file link)))
+  (java.nio.file.Files/createSymbolicLink
+   (.toPath (io/file link)) (.toPath (io/file target))
+   (make-array java.nio.file.attribute.FileAttribute 0)))
+
+(deftest symlinked-duplicate-dedupe-test
+  (testing "symlinked skill dir in second project dir is dropped silently"
+    (with-dirs* 2
+      (fn [p1 p2]
+        (write-skill! p1 "linked" (skill-md "linked" "L"))
+        (symlink! (io/file p2 "linked") (io/file p1 "linked"))
+        (let [{:keys [skills diagnostics]}
+              (skills/discover-skills
+               {:global-skills-dirs  []
+                :project-skills-dirs [(str p1) (str p2)]})]
+          (is (= 1 (count (filter #(= "linked" (:name %)) skills))))
+          (is (= (str p1 "/linked/SKILL.md") (:file-path (by-name skills "linked"))))
+          (is (empty? (collisions-for diagnostics "linked")))))))
+
+  (testing "symlinked duplicate across source classes is dropped silently"
+    (with-dirs* 2
+      (fn [p1 g1]
+        (write-skill! p1 "x" (skill-md "x" "X"))
+        (symlink! (io/file g1 "x") (io/file p1 "x"))
+        (let [{:keys [skills diagnostics]}
+              (skills/discover-skills
+               {:global-skills-dirs  [(str g1)]
+                :project-skills-dirs [(str p1)]})]
+          (is (= :project (:source (by-name skills "x"))))
+          (is (empty? (collisions-for diagnostics "x"))))))))
