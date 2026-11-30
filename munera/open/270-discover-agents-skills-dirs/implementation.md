@@ -43,3 +43,4 @@
 - test review (test-shaper, fourth pass): no new feedback
 - docs review: added 1 step (documented --skill/--no-skills flags don't exist in CLI)
 - addressed 1 docs review step (removed nonexistent --skill/--no-skills CLI flag docs; reworded to three runtime classes + library options)
+- docs review (second pass): no new feedback
