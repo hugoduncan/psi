@@ -1,1 +1,2 @@
 - architectural review added 1 new design step (skills.clj ns docstring coherence)
+- ambiguity review added 3 new design steps (decision 4 reach, doc target file, spec/code path equivalence)
