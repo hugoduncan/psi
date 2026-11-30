@@ -72,3 +72,12 @@
 - [x] Verify coherence: spec, code, docstring, docs, changelog all list
       the same ordered dirs; acceptance criteria 1–7 all covered.
 - [x] Final commit if anything changed in verification.
+
+## Review follow-ups
+
+- [ ] `doc/configuration.md` "## Where skills are discovered": the table
+      lists only project and user classes though the text says "four source
+      classes" and design scope says "listing all four sources"; add
+      `--skill <path>` and built-in rows (built-in location:
+      `~/.psi/agent/built-in-skills`), and add a `---` separator before
+      `## Precedence summary` to match the file's section convention.
