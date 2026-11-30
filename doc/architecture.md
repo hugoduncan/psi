@@ -27,6 +27,64 @@ Emacs       (rpc client)  → editor adapter over app-runtime
 | `tui`           | JLine3 + charm.clj terminal adapter               |
 | `emacs-ui`      | Emacs RPC client adapter                          |
 
+## Metara architecture model
+
+`.project-model/` is psi's canonical, revisioned Metara architecture record.
+Its manifest selects one head, and its UUID-named transaction files are
+append-only canonical source. The initial revision deliberately contains only
+the thirteen component/boundary statements in the operational evidence ledger
+at `doc/architecture-model-evidence.md`; it is not an inventory of every
+namespace or historical decision.
+
+Every statement has its source-grounded responsibility or boundary text, a
+project-owned epistemic status, and one or more canonical repository evidence
+references. Each active evidence reference also records the immutable Git
+revision against which its path and inclusive line range resolve; line ranges
+are never interpreted against an arbitrary later checkout.
+`observed-implementation` is reserved for directly inspected implementation
+(or runtime observation); documentation-only claims retain their
+documented-current/migration, documented-intent, or inference status. In
+particular, the adapter convergence material below is intent, not evidence that
+the target has been implemented.
+
+Validate and retrieve the model through a local Metara checkout with no tracked
+changes that contains the pinned commit
+`298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`.
+Set `METARA_ROOT` to that checkout; the launcher constructs its portable file
+URI, rejects staged or unstaged tracked changes, reports untracked files as
+excluded from the pinned dependency, and injects only the immutable public API
+coordinate. Untracked files do not block verification. Metara remains opt-in so
+a clean psi checkout's normal test aliases do not depend on any developer-local
+path.
+
+```bash
+# Generic source plus model.view and architecture.reasoning semantics.
+METARA_ROOT=/path/to/metara bb dev/run-architecture-model.clj verify
+
+# Fast parser, contract, command-routing, and CLI-boundary tests.
+METARA_ROOT=/path/to/metara bb dev/run-architecture-model.clj test
+
+# Explicit slow boundary tests using real pinned-checkout and verifier subprocesses.
+METARA_ROOT=/path/to/metara bb dev/run-architecture-model.clj smoke
+```
+
+The fast `test` operation excludes full Metara verification subprocesses. Run
+`smoke` when changing launcher process execution, pinned-checkout handling, or
+child exit propagation; it intentionally takes substantially longer.
+
+The verification workflow must validate source first, rebuild only a disposable
+copy, then issue bounded read-only queries for the thirteen statement identities
+and their canonical text in `:psi.architecture/revision-r1`, and every
+statement-to-evidence locator/repository-revision row recorded in the evidence
+ledger. A query never creates, refreshes, or repairs a projection. Do not commit
+`.project-model/generated/` or any other rebuilt Datahike state.
+
+To evolve the record, preserve every existing transaction byte, construct a new
+UUID-v7 transaction based on the manifest's selected head, validate it and a
+disposable rebuild/query, then advance only the manifest's singular head. New
+claims need source locators and an explicit status; do not edit old transaction
+content or promote documentation into an observed fact.
+
 ## Adapter convergence target
 
 The architecture target is:

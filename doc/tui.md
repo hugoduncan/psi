@@ -65,18 +65,21 @@ repo-local startup.
 
 ### Model, speed, and effort commands
 
-- `/model anthropic claude-opus-5` selects Claude Opus 5, the latest
-  Anthropic adaptive-thinking model with native JSON Schema structured output
-  and mid-conversation system-message support. (`/model anthropic
-  claude-opus-4-8` selects the prior Opus 4.8 with the same capabilities.)
+- `/model anthropic claude-opus-5-5` selects Claude Opus 5.5, the latest
+  Anthropic Opus model with native JSON Schema structured output
+  and mid-conversation system-message support. (`/model anthropic claude-opus-5`
+  and `/model anthropic claude-opus-4-8` select prior Opus models with the same
+  capabilities.)
 - `/model openai gpt-5.5` uses the OpenAI OAuth/ChatGPT Codex runtime path when
   the OpenAI provider is backed by stored OAuth credentials. `/model openai
-  gpt-5.6-sol`, `/model openai gpt-5.6-terra`, and `/model openai gpt-5.6-luna`
-  are also OAuth/Codex-supported and use the same runtime path. `/model openai
-  gpt-5.6` (the bare id) remains a catalog-selectable OpenAI model for
-  non-OAuth/API-key use, but OpenAI OAuth-backed `gpt-5.6` is explicitly
-  unsupported until a supported ChatGPT/Codex alias or alternate
-  OAuth-compatible transport is evidenced and encoded as runtime policy.
+  gpt-5.6-sol`, `/model openai gpt-5.6-terra`, `/model openai gpt-5.6-luna`,
+  `/model openai gpt-6-astra`, `/model openai gpt-6.2-astra`,
+  and `/model openai gpt-6.2-sol` are also OAuth/Codex-supported and use the
+  same runtime path. `/model openai gpt-5.6` (the bare id) remains a
+  catalog-selectable OpenAI model for non-OAuth/API-key use, but OpenAI
+  OAuth-backed `gpt-5.6` is explicitly unsupported until a supported
+  ChatGPT/Codex alias or alternate OAuth-compatible transport is evidenced and
+  encoded as runtime policy.
 - Bare `/model` opens the interactive model picker. Selecting an unsupported
   runtime model from the picker — such as OpenAI OAuth-backed `gpt-5.6` when the
   OpenAI provider is backed by stored OAuth credentials — is rejected the same

@@ -70,7 +70,7 @@
     (= "PASS_STATUS: REVIEW_COMPLETE" prompt) :review
     (= "plan created" prompt) :plan
     (= "knowledge extracted" prompt) :knowledge-extraction
-    (.contains prompt "Execute the next concrete implementation slice for the task.") :implementation-pass
+    (.contains prompt "Execute the next concrete implementation slice for the task") :implementation-pass
     (.contains prompt "Produce the user-facing blocked handback for the specific Munera task") :implementation-blocked-summary
     (.contains prompt "Produce the user-facing final result for the specific Munera task") :implementation-complete-summary
     (.contains prompt "Produce the user-facing blocked handback for the Munera task lifecycle") :lifecycle-blocked-summary

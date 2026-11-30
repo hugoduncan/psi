@@ -1,0 +1,115 @@
+(ns psi.architecture-model-launcher-smoke-test
+  (:require [clojure.java.shell :as shell]
+            [clojure.string :as string]
+            [clojure.test :refer [deftest is testing]]
+            [psi.architecture-model-launcher :as launcher]
+            [psi.architecture-model-test-support :as support]))
+
+(defn require-metara-root!
+  "Returns the configured Metara checkout or fails before Git fixture setup."
+  []
+  (let [root (System/getenv "METARA_ROOT")]
+    (when (string/blank? root)
+      (throw (ex-info
+              "Architecture-model smoke tests require a non-blank METARA_ROOT."
+              {})))
+    root))
+
+(defn run-launcher-cli-in [root environment & arguments]
+  (apply shell/sh
+         (concat ["bb" "dev/run-architecture-model.clj"]
+                 arguments
+                 [:dir (str root)
+                  :env environment])))
+
+(deftest pinned-coordinate-test
+  ;; Requires the immutable commit and emits its exact portable tools.deps coordinate.
+  (let [source-root (require-metara-root!)
+        missing-root (java.nio.file.Files/createTempDirectory
+                      "architecture-launcher-missing-commit-"
+                      (make-array java.nio.file.attribute.FileAttribute 0))
+        accepted-root (java.nio.file.Files/createTempDirectory
+                       "architecture-launcher-pinned-commit-"
+                       (make-array java.nio.file.attribute.FileAttribute 0))]
+    (support/run-with-cleanup!
+     (fn []
+       (support/run-git! missing-root "init" "--quiet")
+       (spit (.toFile (.resolve missing-root "README.md")) "fixture\n")
+       (support/run-git! missing-root "add" "README.md")
+       (support/run-git! missing-root "commit" "--quiet" "-m" "unpinned fixture")
+       (testing "clean checkout without the pinned commit is rejected"
+         (is (string/starts-with?
+              (support/exception-message
+               #(launcher/metara-coordinate-for-root (str missing-root)))
+              "Metara checkout inspection failed:")))
+       (testing "accepted checkout produces the exact pinned portable coordinate"
+         (support/run-git! accepted-root "init" "--quiet")
+         (support/run-git! accepted-root "fetch" "--quiet" source-root launcher/metara-sha)
+         (support/run-git! accepted-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
+         (is (= {'org.hugoduncan/metara
+                 {:git/url (str (.toUri (.toRealPath
+                                         accepted-root
+                                         (make-array
+                                          java.nio.file.LinkOption 0))))
+                  :git/sha launcher/metara-sha
+                  :deps/root "projects/model-platform-api"}}
+                (launcher/metara-coordinate-for-root (str accepted-root))))))
+     [#(support/delete-tree! missing-root)
+      #(support/delete-tree! accepted-root)])))
+
+(deftest launcher-verify-smoke-test
+  ;; Runs the public verify operation through a real clean pinned checkout.
+  (let [source-root (require-metara-root!)
+        checkout-root (java.nio.file.Files/createTempDirectory
+                       "architecture-launcher-verify-"
+                       (make-array java.nio.file.attribute.FileAttribute 0))]
+    (support/run-with-cleanup!
+     (fn []
+       (support/run-git! checkout-root "init" "--quiet")
+       (support/run-git! checkout-root "fetch" "--quiet" source-root launcher/metara-sha)
+       (support/run-git! checkout-root "checkout" "--quiet" "--detach" "FETCH_HEAD")
+       (let [environment (assoc (into {} (System/getenv))
+                                "METARA_ROOT" (str checkout-root))
+             {:keys [exit err]} (run-launcher-cli-in
+                                 (System/getProperty "user.dir")
+                                 environment "verify")]
+         (is (zero? exit)
+             (str "Public architecture-model verification failed: " err))))
+     [#(support/delete-tree! checkout-root)])))
+
+(deftest launcher-child-failure-propagation-test
+  ;; Propagates the exact status of a distinguishable real Clojure child failure.
+  (let [project-root (System/getProperty "user.dir")
+        source-root (require-metara-root!)
+        fixture-root (java.nio.file.Files/createTempDirectory
+                      "architecture-launcher-child-failure-"
+                      (make-array java.nio.file.attribute.FileAttribute 0))
+        checkout-root (.resolve fixture-root "project")
+        worktree-created? (atom false)]
+    (support/run-with-cleanup!
+     (fn []
+       (support/run-git! project-root "worktree" "add" "--quiet" "--detach"
+                         (str checkout-root) "HEAD")
+       (reset! worktree-created? true)
+       (let [coordinate (launcher/metara-coordinate-for-root source-root)
+             environment (assoc (into {} (System/getenv))
+                                "METARA_ROOT" source-root
+                                "JAVA_TOOL_OPTIONS"
+                                "-Xmx8m -XX:+CrashOnOutOfMemoryError")
+             child-result (apply shell/sh
+                                 (concat
+                                  (launcher/clojure-command coordinate "verify")
+                                  [:dir (str checkout-root)
+                                   :env environment]))
+             launcher-result (run-launcher-cli-in
+                              checkout-root environment "verify")]
+         (is (pos? (:exit child-result))
+             "The independently run real child must fail")
+         (is (not= 1 (:exit child-result))
+             "The real child failure must distinguish propagation from exit 1")
+         (is (= (:exit child-result) (:exit launcher-result))
+             "The launcher must return the real child's exact exit status")))
+     [#(when @worktree-created?
+         (support/run-git! project-root "worktree" "remove" "--force"
+                           (str checkout-root)))
+      #(support/delete-tree! fixture-root)])))

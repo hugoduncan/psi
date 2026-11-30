@@ -633,3 +633,26 @@
    ctx
    (conj (ss/session-data-path session-id) :turn-augmentations turn-id)
    (turn-augmentation/terminal-record session-id turn-id nil [])))
+
+(defn create-command-session-context
+  "Create a session context from raw context opts and open an initial session.
+   Returns [ctx session-id]."
+  [opts]
+  (let [ctx (session-core/create-context (safe-context-opts opts))
+        sd  (session-core/new-session-in! ctx nil {})]
+    [ctx (:session-id sd)]))
+
+(defn make-command-ctx
+  "Create a minimal session context for command dispatch/format tests.
+   Session-default overrides are merged over a baseline anthropic test model.
+   Returns [ctx session-id]."
+  ([] (make-command-ctx {}))
+  ([opts]
+   (create-command-session-context
+    {:session-defaults (merge {:model {:provider "anthropic"
+                                       :id       "test-model"
+                                       :reasoning false}
+                               :system-prompt "test prompt"}
+                              opts)
+     :cwd (temp-cwd)
+     :persist? false})))

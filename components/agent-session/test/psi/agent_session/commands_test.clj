@@ -12,7 +12,6 @@
    [psi.session-state.state :as ss]
    [psi.agent-session.mutations :as mutations]
    [psi.agent-session.extensions :as ext]
-   [psi.agent-core.core :as agent]
    [psi.ai.model-registry :as model-registry]
    [psi.memory.core :as memory]
    [psi.memory.store :as store]
@@ -20,28 +19,6 @@
    [psi.query.core :as query]))
 
 ;; ── Test helper ─────────────────────────────────────────────
-(defn- create-session-context
-  ([]
-   (create-session-context {}))
-  ([opts]
-   (let [ctx (session/create-context (test-support/safe-context-opts opts))
-         sd  (session/new-session-in! ctx nil {})]
-     [ctx (:session-id sd)])))
-
-(defn- make-test-ctx
-  "Create a minimal session context for testing commands.
-   Returns [ctx session-id]."
-  ([] (make-test-ctx {}))
-  ([opts]
-   (create-session-context
-    {:session-defaults (merge {:model {:provider "anthropic"
-                                       :id       "test-model"
-                                       :reasoning false}
-                               :system-prompt "test prompt"}
-                              opts)
-     :cwd (test-support/temp-cwd)
-     :persist? false})))
-
 (def ^:private test-ai-model
   {:provider :anthropic :id "test-model" :name "Test"})
 
@@ -63,12 +40,12 @@
 ;; ── dispatch tests ──────────────────────────────────────────
 
 (deftest dispatch-quit-test
-  (let [[ctx session-id] (make-test-ctx)]
+  (let [[ctx session-id] (test-support/make-command-ctx)]
     (is (= {:type :quit} (commands/dispatch-in ctx session-id "/quit" cmd-opts)))
     (is (= {:type :quit} (commands/dispatch-in ctx session-id "/exit" cmd-opts)))))
 
 (deftest dispatch-new-session-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         current-id session-id
         sd-old     (session/new-session-in! ctx current-id {})
         ctx        ctx
@@ -79,7 +56,7 @@
     (is (not= old-id (get-in result [:rehydrate :session-id])))))
 
 (deftest dispatch-new-session-uses-callback-when-provided-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         called?    (atom 0)
         result     (commands/dispatch-in ctx
                                          session-id
@@ -99,21 +76,21 @@
            (get-in result [:rehydrate :tool-order])))))
 
 (deftest dispatch-resume-test
-  (let [[ctx session-id] (make-test-ctx)]
+  (let [[ctx session-id] (test-support/make-command-ctx)]
     (is (= {:type :resume} (commands/dispatch-in ctx session-id "/resume" cmd-opts)))))
 
 (deftest dispatch-tree-open-test
-  (let [[ctx session-id] (make-test-ctx)]
+  (let [[ctx session-id] (test-support/make-command-ctx)]
     (is (= {:type :tree-open} (commands/dispatch-in ctx session-id "/tree" cmd-opts)))))
 
 (deftest dispatch-tree-not-supported-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/tree" (assoc cmd-opts :supports-session-tree? false))]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "only available in TUI mode"))))
 
 (deftest dispatch-tree-switch-by-id-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         sd         (session/new-session-in! ctx session-id {})
         ctx        ctx
         active-id  (:session-id sd)
@@ -122,7 +99,7 @@
     (is (not= :tree-open (:type result)))))
 
 (deftest dispatch-tree-active-session-id-is-noop-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         active-id session-id
         result    (commands/dispatch-in ctx active-id (str "/tree " active-id) cmd-opts)]
     (is (string? active-id))
@@ -130,7 +107,7 @@
     (is (str/includes? (:message result) "Already active session"))))
 
 (deftest dispatch-tree-name-session-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result (commands/dispatch-in ctx session-id (str "/tree name " session-id " Focus on prompt lifecycle") cmd-opts)]
     (is (= :tree-rename (:type result)))
     (is (= session-id (:session-id result)))
@@ -138,34 +115,34 @@
     (is (= "Focus on prompt lifecycle" (:session-name (ss/get-session-data-in ctx session-id))))))
 
 (deftest dispatch-tree-name-session-usage-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result (commands/dispatch-in ctx session-id "/tree name" cmd-opts)]
     (is (= :text (:type result)))
     (is (= "Usage: /tree name <session-id|prefix> <name>" (:message result)))))
 
 (deftest dispatch-project-repl-routing-test
   (testing "/project-repl routes through the higher-level command dispatcher"
-    (let [[ctx session-id] (make-test-ctx)
+    (let [[ctx session-id] (test-support/make-command-ctx)
           result           (commands/dispatch-in ctx session-id "/project-repl" cmd-opts)]
       (is (= :text (:type result)))
       (is (str/includes? (:message result) "Project nREPL")))))
 
 (deftest dispatch-status-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/status" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Session status"))
     (is (str/includes? (:message result) "Phase"))))
 
 (deftest dispatch-history-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/history" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Message history"))
     (is (str/includes? (:message result) "(empty)"))))
 
 (deftest dispatch-help-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/help" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "/quit"))
@@ -178,7 +155,7 @@
           a-skill {:name "a-skill"
                    :description "A skill"
                    :source :user}
-          [ctx session-id] (make-test-ctx {:skills [z-skill a-skill]})
+          [ctx session-id] (test-support/make-command-ctx {:skills [z-skill a-skill]})
           result (commands/dispatch-in ctx session-id "/help" cmd-opts)
           message (:message result)
           a-entry "  /skill:a-skill — A skill"
@@ -190,17 +167,17 @@
       (is (< (str/index-of message a-entry)
              (str/index-of message z-entry)))))
   (testing "/? is an alias for /help"
-    (let [[ctx session-id] (make-test-ctx)]
+    (let [[ctx session-id] (test-support/make-command-ctx)]
       (is (= :text (:type (commands/dispatch-in ctx session-id "/?" cmd-opts)))))))
 
 (deftest dispatch-prompts-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/prompts" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Prompt Templates"))))
 
 (deftest dispatch-skills-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/skills" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Skills")))
@@ -211,7 +188,7 @@
           a-skill {:name "a-skill"
                    :description "A skill"
                    :source :user}
-          [ctx session-id] (make-test-ctx {:skills [z-skill a-skill]})
+          [ctx session-id] (test-support/make-command-ctx {:skills [z-skill a-skill]})
           result (commands/dispatch-in ctx session-id "/skills" cmd-opts)
           message (:message result)
           a-entry "  /skill:a-skill — A skill [user]"
@@ -224,7 +201,7 @@
   (testing "lists built-in extension-development as a built-in skill"
     (let [built-ins (:skills (prompt-skills/built-in-skills-discovery
                               {:config {:built-in-resource-root "psi/skills"}}))
-          [ctx session-id] (make-test-ctx {:skills built-ins})
+          [ctx session-id] (test-support/make-command-ctx {:skills built-ins})
           result (commands/dispatch-in ctx session-id "/skills" cmd-opts)
           message (:message result)
           entry "  /skill:extension-development — Repository-specific guidance for creating, modifying, and debugging psi extensions. [built-in]"]
@@ -233,7 +210,7 @@
   (testing "lists built-in workflow as a built-in skill"
     (let [built-ins (:skills (prompt-skills/built-in-skills-discovery
                               {:config {:built-in-resource-root "psi/skills"}}))
-          [ctx session-id] (make-test-ctx {:skills built-ins})
+          [ctx session-id] (test-support/make-command-ctx {:skills built-ins})
           result (commands/dispatch-in ctx session-id "/skills" cmd-opts)
           message (:message result)
           entry "  /skill:workflow — Repository-specific guidance for understanding, creating, and updating psi workflows. [built-in]"]
@@ -241,14 +218,14 @@
       (is (str/includes? message entry)))))
 
 (deftest dispatch-worktree-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/worktree" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Git worktrees"))
     (is (str/includes? (:message result) "worktrees:"))))
 
 (deftest dispatch-background-jobs-commands-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         thread-id session-id]
     (session/dispatch-in! ctx :session/update-background-jobs-state
                           {:update-fn (fn [store]
@@ -311,7 +288,7 @@
       (is (= "Usage: /cancel-job <job-id>" (:message cancel-usage))))))
 
 (deftest dispatch-scheduled-background-job-cancel-command-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         _ (session/dispatch-in! ctx :scheduler/create
                                 {:session-id session-id
                                  :schedule-id "sch-cancel-1"
@@ -333,14 +310,14 @@
     (is (= :cancelled (:psi.scheduler/status schedule)))))
 
 (deftest dispatch-model-no-arg-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/model" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Current model:"))))
 
 (deftest workflow-send-event-tracked-job-visible-via-commands-test
   (testing "workflow send-event tracked job is visible via /jobs and /job"
-    (let [[ctx session-id] (make-test-ctx)
+    (let [[ctx session-id] (test-support/make-command-ctx)
           thread-id session-id
           qctx      (query/create-query-context)
           chart     (chart/statechart {:id :cmd-wf}
@@ -390,7 +367,7 @@
           (is (some #(= job-id (:job-id %)) listed)))))))
 
 (deftest dispatch-model-set-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/model openai gpt-5.3-codex" cmd-opts)]
     (is (= :text (:type result)))
     (is (= (model-registry/model-set-message {:provider "openai" :id "gpt-5.3-codex"})
@@ -399,7 +376,7 @@
     (is (= "gpt-5.3-codex" (get-in (ss/get-session-data-in ctx session-id) [:model :id])))))
 
 (deftest dispatch-model-set-with-explicit-scope-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/model openai gpt-5.3-codex session" cmd-opts)]
     (is (= :text (:type result)))
     (is (= (model-registry/model-set-message {:provider "openai" :id "gpt-5.3-codex"} :session)
@@ -408,7 +385,7 @@
     (is (= "gpt-5.3-codex" (get-in (ss/get-session-data-in ctx session-id) [:model :id])))))
 
 (deftest dispatch-model-set-claude-sonnet-5-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/model anthropic claude-sonnet-5" cmd-opts)
         session    (ss/get-session-data-in ctx session-id)]
     (is (= :text (:type result)))
@@ -417,10 +394,30 @@
     (is (= "anthropic" (get-in session [:model :provider])))
     (is (= "claude-sonnet-5" (get-in session [:model :id])))))
 
+(deftest dispatch-model-set-claude-opus-5-5-test
+  (let [[ctx session-id] (test-support/make-command-ctx)
+        result     (commands/dispatch-in ctx session-id "/model anthropic claude-opus-5-5" cmd-opts)
+        session    (ss/get-session-data-in ctx session-id)]
+    (is (= :text (:type result)))
+    (is (= (model-registry/model-set-message {:provider "anthropic" :id "claude-opus-5-5"})
+           (:message result)))
+    (is (= "anthropic" (get-in session [:model :provider])))
+    (is (= "claude-opus-5-5" (get-in session [:model :id])))))
+
+(deftest dispatch-model-set-claude-sonnet-5-5-test
+  (let [[ctx session-id] (test-support/make-command-ctx)
+        result     (commands/dispatch-in ctx session-id "/model anthropic claude-sonnet-5-5" cmd-opts)
+        session    (ss/get-session-data-in ctx session-id)]
+    (is (= :text (:type result)))
+    (is (= (model-registry/model-set-message {:provider "anthropic" :id "claude-sonnet-5-5"})
+           (:message result)))
+    (is (= "anthropic" (get-in session [:model :provider])))
+    (is (= "claude-sonnet-5-5" (get-in session [:model :id])))))
+
 (deftest dispatch-model-openai-oauth-unsupported-test
   ;; Tests OAuth-backed unsupported model selection reports a command error
   ;; instead of throwing or falling back to catalog chat-completions.
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result (commands/dispatch-in ctx session-id "/model openai gpt-5.6"
                                      (assoc cmd-opts :oauth-ctx (test-support/oauth-openai-ctx)))]
     (is (= :text (:type result)))
@@ -428,32 +425,66 @@
     (is (= {:provider "anthropic" :id "test-model" :reasoning false}
            (:model (ss/get-session-data-in ctx session-id))))))
 
+(deftest dispatch-model-openai-oauth-enumerated-codex-models-test
+  ;; Direct-args command-surface coverage: `/model <provider> <id>` is
+  ;; dispatched by `dispatch-model-command`, a different site from the
+  ;; interactive picker (`command-pickers/handle-model-selection!`), so the
+  ;; picker tests do not cover it. Each id must take the `model-set-message`
+  ;; branch, not the `unsupported-runtime-model-message` branch that bare
+  ;; `gpt-5.6` takes in `dispatch-model-openai-oauth-unsupported-test`.
+  ;;
+  ;; Scope, stated so it is not over-read: this does NOT prove OAuth/Codex
+  ;; routing — a nil codex resolution in the private
+  ;; `psi.agent-session.commands/resolve-runtime-model` is indistinguishable at
+  ;; this surface. Full derivation lives beside the test that does prove
+  ;; routing: `psi.ai.model-registry-test`,
+  ;; `resolve-runtime-model-openai-oauth-enumerated-codex-models-test`.
+  ;; Dispatch-side proof: `psi.turn-runtime.response-mode-test` (preflight +
+  ;; provider-seam dispatch).
+  ;;
+  ;; The list is a hardcoded literal, not the production
+  ;; `openai-oauth-codex-model-ids` set — deriving it is tracked by Munera task
+  ;; 261 (derive-codex-model-id-test-coverage).
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
+    (let [[ctx session-id] (test-support/make-command-ctx)
+          result  (commands/dispatch-in ctx session-id (str "/model openai " id)
+                                        (assoc cmd-opts
+                                               :oauth-ctx
+                                               (test-support/oauth-openai-ctx)))
+          session (ss/get-session-data-in ctx session-id)]
+      (is (= :text (:type result)))
+      (is (= (model-registry/model-set-message {:provider "openai" :id id})
+             (:message result))
+          (str "/model openai " id " should report a successful selection"))
+      (is (= {:provider "openai" :id id :reasoning true} (:model session))
+          (str "/model openai " id " should persist the selection")))))
+
 (deftest dispatch-model-invalid-arity-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/model openai" cmd-opts)]
     (is (= :text (:type result)))
     (is (= "Usage: /model OR /model <provider> <model-id> [session|project|user]" (:message result)))))
 
 (deftest dispatch-model-invalid-scope-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/model openai gpt-5.3-codex bogus" cmd-opts)]
     (is (= :text (:type result)))
     (is (= "Unknown model scope: bogus. Allowed: session, project, user" (:message result)))))
 
 (deftest dispatch-model-unknown-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/model openai no-such-model" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Unknown model:"))))
 
 (deftest dispatch-thinking-no-arg-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/thinking" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Current thinking level:"))))
 
 (deftest dispatch-thinking-set-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/thinking high" cmd-opts)]
     (is (= :text (:type result)))
     ;; test model in fixture has reasoning false, so level clamps to :off
@@ -461,32 +492,32 @@
     (is (= :off (:thinking-level (ss/get-session-data-in ctx session-id))))))
 
 (deftest dispatch-thinking-unknown-level-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/thinking turbo" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Unknown thinking level: turbo"))
     (is (str/includes? (:message result) "Allowed:"))))
 
 (deftest dispatch-thinking-invalid-arity-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/thinking high extra" cmd-opts)]
     (is (= :text (:type result)))
     (is (= "Usage: /thinking OR /thinking <level>" (:message result)))))
 
 (deftest dispatch-logprobs-command-removed-test
-  (let [[ctx session-id] (make-test-ctx)]
+  (let [[ctx session-id] (test-support/make-command-ctx)]
     (is (nil? (commands/dispatch-in ctx session-id "/logprobs" cmd-opts)))
     (is (= {:kind :unknown}
            (commands/slash-resolution-in ctx session-id "/logprobs" cmd-opts)))))
 
 (deftest dispatch-remember-without-memory-ctx-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/remember" cmd-opts)]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "Memory context not configured"))))
 
 (deftest dispatch-remember-accepted-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         ctx          (with-ready-memory-ctx ctx)
         before-count (count (:records (memory/get-state-in (:memory-ctx ctx))))
         result       (commands/dispatch-in ctx session-id "/remember verify runtime" cmd-opts)
@@ -512,7 +543,7 @@
     (is (= (:timestamp rec) (:psi.memory.remember/last-capture-at telemetry)))))
 
 (deftest dispatch-remember-blocked-when-memory-not-ready-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         ctx        (with-unready-memory-ctx ctx)
         result     (commands/dispatch-in ctx session-id "/remember check live readiness" cmd-opts)]
     (is (= :text (:type result)))
@@ -520,7 +551,7 @@
     (is (str/includes? (:message result) "memory_capture_prerequisites_not_ready"))))
 
 (deftest dispatch-remember-store-write-failure-surfaces-fallback-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         ctx         (with-ready-memory-ctx ctx)
         status-atom (atom :ready)
         provider    (reify store/StoreProvider
@@ -552,13 +583,13 @@
 
 (deftest dispatch-not-a-command-test
   (testing "plain text returns nil"
-    (let [[ctx session-id] (make-test-ctx)]
+    (let [[ctx session-id] (test-support/make-command-ctx)]
       (is (nil? (commands/dispatch-in ctx session-id "hello world" cmd-opts)))))
   (testing "skill invocation returns nil (handled by agent)"
-    (let [[ctx session-id] (make-test-ctx)]
+    (let [[ctx session-id] (test-support/make-command-ctx)]
       (is (nil? (commands/dispatch-in ctx session-id "/skill:foo" cmd-opts)))))
   (testing "prompt template returns nil (handled by agent)"
-    (let [[ctx session-id] (make-test-ctx)]
+    (let [[ctx session-id] (test-support/make-command-ctx)]
       (swap! (:state* ctx) update-in [:agent-session :sessions session-id :data]
              assoc :prompt-templates [{:name "my-template"
                                        :description "Template"
@@ -566,12 +597,12 @@
                                        :source :project}])
       (is (nil? (commands/dispatch-in ctx session-id "/my-template" cmd-opts)))))
   (testing "unknown slash input resolves as unknown"
-    (let [[ctx session-id] (make-test-ctx)]
+    (let [[ctx session-id] (test-support/make-command-ctx)]
       (is (= {:kind :unknown}
              (commands/slash-resolution-in ctx session-id "/no-such-command" cmd-opts))))))
 
 (deftest slash-resolution-prefers-commands-over-templates-test
-  (let [[ctx session-id] (make-test-ctx)]
+  (let [[ctx session-id] (test-support/make-command-ctx)]
     (swap! (:state* ctx) update-in [:agent-session :sessions session-id :data]
            assoc :prompt-templates [{:name "history"
                                      :description "Shadow history"
@@ -597,18 +628,18 @@
                (get-in resolution [:template-match :content])))))))
 
 (deftest dispatch-login-no-oauth-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/login" {:oauth-ctx nil :ai-model test-ai-model})]
     (is (= :login-error (:type result)))))
 
 (deftest dispatch-logout-no-oauth-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         result     (commands/dispatch-in ctx session-id "/logout" {:oauth-ctx nil :ai-model test-ai-model})]
     (is (= :text (:type result)))
     (is (str/includes? (:message result) "not available"))))
 
 (deftest dispatch-extension-cmd-test
-  (let [[ctx session-id] (make-test-ctx)
+  (let [[ctx session-id] (test-support/make-command-ctx)
         reg        (:extension-registry ctx)
         called     (atom nil)
         handler    (fn [args] (reset! called args))
@@ -624,89 +655,11 @@
     (is (= "some args" (:args result)))
     (is (fn? (:handler result)))))
 
-;; ── format-* tests ──────────────────────────────────────────
-
-(deftest format-status-test
-  (let [[ctx session-id] (make-test-ctx)
-        s          (commands/format-status ctx session-id)]
-    (is (str/includes? s "Phase"))
-    (is (str/includes? s "idle"))
-    (is (str/includes? s "Roots"))
-    (is (str/includes? s "agent-session-ctx"))))
-
-(deftest format-status-includes-effective-reasoning-effort-test
-  (let [[ctx session-id] (make-test-ctx {:model {:provider "openai"
-                                                 :id "gpt-5.3-codex"
-                                                 :reasoning true}
-                                         :thinking-level :high})
-        s          (commands/format-status ctx session-id)]
-    (is (str/includes? s "thinking high"))))
-
-(deftest format-worktree-test
-  (let [[ctx session-id] (make-test-ctx)
-        s          (commands/format-worktree ctx session-id)]
-    (is (str/includes? s "Git worktrees"))
-    (is (str/includes? s "cwd"))
-    (is (str/includes? s "worktrees:"))))
-
-(deftest format-history-empty-test
-  (let [[ctx session-id] (make-test-ctx)
-        s          (commands/format-history ctx session-id)]
-    (is (str/includes? s "(empty)"))))
-
-(deftest format-history-with-messages-test
-  (let [[ctx session-id] (make-test-ctx)]
-    (agent/append-message-in! (ss/agent-ctx-in ctx session-id)
-                              {:role "user" :content [{:type :text :text "hello"}]})
-    (let [s (commands/format-history ctx session-id)]
-      (is (str/includes? s "[user]"))
-      (is (str/includes? s "hello")))))
-
-(deftest format-help-includes-all-commands-test
-  (let [[ctx session-id] (make-test-ctx)
-        s          (commands/format-help ctx session-id)]
-    (doseq [cmd ["/quit" "/status" "/history" "/new" "/resume" "/tree"
-                 "/login" "/logout" "/remember" "/worktree"
-                 "/reload-models" "/reload-prompts"
-                 "/jobs" "/job" "/cancel-job"
-                 "/help" "/prompts" "/skills"]]
-      (is (str/includes? s cmd) (str "help should mention " cmd)))
-    (is (str/includes? s "/model [provider model-id [session|project|user]]"))
-    (is (str/includes? s "~/.psi/agent/models.edn"))
-    (is (str/includes? s ".psi/models.edn"))
-    (is (not (str/includes? s "/logprobs"))))
-  (testing "lists built-in extension-development in the Skills section"
-    (let [built-ins (:skills (prompt-skills/built-in-skills-discovery
-                              {:config {:built-in-resource-root "psi/skills"}}))
-          [ctx session-id] (make-test-ctx {:skills built-ins})
-          s (commands/format-help ctx session-id)
-          entry "  /skill:extension-development — Repository-specific guidance for creating, modifying, and debugging psi extensions."]
-      (is (str/includes? s "── Skills"))
-      (is (str/includes? s entry))))
-  (testing "lists built-in workflow in the Skills section"
-    (let [built-ins (:skills (prompt-skills/built-in-skills-discovery
-                              {:config {:built-in-resource-root "psi/skills"}}))
-          [ctx session-id] (make-test-ctx {:skills built-ins})
-          s (commands/format-help ctx session-id)
-          entry "  /skill:workflow — Repository-specific guidance for understanding, creating, and updating psi workflows."]
-      (is (str/includes? s "── Skills"))
-      (is (str/includes? s entry)))))
-
-(deftest format-prompts-none-test
-  (let [[ctx session-id] (make-test-ctx)
-        s          (commands/format-prompts ctx session-id)]
-    (is (str/includes? s "(none discovered)"))))
-
-(deftest format-skills-none-test
-  (let [[ctx session-id] (make-test-ctx)
-        s          (commands/format-skills ctx session-id)]
-    (is (str/includes? s "(none discovered)"))))
-
 ;; ── /reload-models ──────────────────────────────────────────
 
 (deftest reload-models-command-test
   (testing "/reload-models returns :text result with count"
-    (let [[ctx session-id] (make-test-ctx)
+    (let [[ctx session-id] (test-support/make-command-ctx)
           result (commands/dispatch-in ctx session-id "/reload-models" cmd-opts)]
       (is (= :text (:type result)))
       (is (str/includes? (:message result) "Models reloaded"))
@@ -721,7 +674,7 @@
                                        :api      :openai-completions
                                        :models   [{:id   "test-llm"
                                                    :name "Test LLM"}]}}}))
-          [ctx session-id] (create-session-context {:cwd cwd :persist? false})
+          [ctx session-id] (test-support/create-command-session-context {:cwd cwd :persist? false})
           result (commands/dispatch-in ctx session-id "/reload-models" cmd-opts)]
       (is (= :text (:type result)))
       (is (str/includes? (:message result) "Models reloaded"))
@@ -738,7 +691,7 @@
           _   (.mkdirs (java.io.File. (str cwd "/.psi/prompts")))
           _   (spit (str cwd "/.psi/prompts/foo.md") "foo body")
           _   (spit (str cwd "/.psi/prompts/bar.md") "bar body")
-          [ctx session-id] (create-session-context
+          [ctx session-id] (test-support/create-command-session-context
                             {:session-defaults {:worktree-path cwd}
                              :cwd cwd
                              :persist? false})
@@ -752,7 +705,7 @@
 
 (deftest reload-extension-installs-command-test
   (testing "/reload-extension-installs returns :text result with apply summary"
-    (let [[ctx session-id] (make-test-ctx)]
+    (let [[ctx session-id] (test-support/make-command-ctx)]
       (with-redefs [session/reload-extension-installs-in!
                     (fn [_ctx _sid]
                       {:install-state

@@ -7,3 +7,5 @@ Rules:
 - A quota/billing error on a *different* surface proves nothing about routing policy.
 - No silent fallback to another model/transport without equivalent structured probe evidence + explicit encoded policy + regression tests.
 - Diagnostic probes should print structured status/body, not assert via `clojure.test`; keep them as `/tmp` diagnostics, pin the resolved policy in deterministic unit tests. (task 245)
+
+**Recipe — verifying an OpenAI model id under psi's own credentials.** There is no OpenAI API key in `~/.psi/agent/auth.json` (the credential is an OAuth token), so `GET /v1/models/{id}` is unavailable. `POST https://chatgpt.com/backend-api/codex/responses` with `authorization: Bearer <access>`, `chatgpt-account-id` (from the token's `https://api.openai.com/auth` claim), `originator: psi`, and `"stream": true` — a non-streaming body is rejected with `{:detail "Stream must be set to true"}` (tasks 188, 245). Read the echoed `"model"` from the `response.created` SSE event, and repeat with a known-good sibling id as control. (task 259: `gpt-6-astra` and a `gpt-5.6-sol` control both returned HTTP 200.)

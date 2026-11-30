@@ -500,6 +500,18 @@
         (is (= :ok (:outcome result)))
         (is (boolean? (:ambiguous? result)))))))
 
+(deftest built-in-helper-and-auto-session-name-selection-test
+  ;; A new built-in must not displace the established least-cost selections.
+  (registry/init! {})
+
+  (doseq [role [:helper :auto-session-name]]
+    (testing (str (name role) " selects gpt-5-nano without ambiguity")
+      (let [result (sut/resolve-selection {:request {:mode :resolve :role role}})]
+        (is (= :ok (:outcome result)))
+        (is (= {:provider :openai :id "gpt-5-nano"}
+               (select-keys (:candidate result) [:provider :id])))
+        (is (false? (:ambiguous? result)))))))
+
 (deftest trace-projection-test
   (registry/init! {:user-models-path (write-temp-models! no-auth-provider-config)})
   (let [catalog (sut/catalog-view)]

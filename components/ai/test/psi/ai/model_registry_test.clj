@@ -76,12 +76,16 @@
       (is (some? (registry/find-model :anthropic "claude-opus-4-7")))
       (is (some? (registry/find-model :anthropic "claude-opus-4-8")))
       (is (some? (registry/find-model :anthropic "claude-opus-5")))
+      (is (some? (registry/find-model :anthropic "claude-opus-5-5")))
       (is (some? (registry/find-model :anthropic "claude-fable-5")))
       (is (some? (registry/find-model :anthropic "claude-sonnet-5")))
       (is (contains? built-in/all-models :fable-5))
       (is (contains? built-in/all-models :sonnet-5))
+      (is (some? (registry/find-model :anthropic "claude-sonnet-5-5")))
+      (is (contains? built-in/all-models :sonnet-5.5))
       (is (some? (registry/find-model :openai "gpt-5.5")))
       (is (some? (registry/find-model :openai "gpt-5.6")))
+      (is (some? (registry/find-model :openai "gpt-6-astra")))
       (is (some? (registry/find-model :openai "gpt-5.4-mini")))))
 
   (testing "no auth for built-in providers"
@@ -99,7 +103,7 @@
 (deftest resolve-runtime-model-openai-no-oauth-stays-chat-completions-test
   (registry/init! {})
 
-  (doseq [id ["gpt-5.5" "gpt-5.6" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna"]]
+  (doseq [id ["gpt-5.5" "gpt-5.6" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
     (testing (str "openai " id " remains chat-completions without oauth context")
       (let [model (registry/resolve-runtime-model nil :openai id)]
         (is (= :openai-completions (:api model)) (str id " api"))
@@ -114,10 +118,29 @@
       (is (= "https://chatgpt.com/backend-api" (:base-url model)))
       (is (= "gpt-5.5" (:id model))))))
 
-(deftest resolve-runtime-model-openai-oauth-gpt-5-6-variants-codex-test
+(deftest resolve-runtime-model-openai-oauth-enumerated-codex-models-test
+  ;; The ids below are a hardcoded literal, not the production
+  ;; `openai-oauth-codex-model-ids` set (private in model_registry.clj), so this
+  ;; proves codex resolution only for the ids named here. Deriving the list from
+  ;; the production set is tracked by Munera task 261
+  ;; (derive-codex-model-id-test-coverage).
+  ;;
+  ;; This is where OAuth/Codex *routing* is proven, and no model-selection
+  ;; surface can prove it. Both surface resolvers —
+  ;; `psi.agent-session.commands/resolve-runtime-model` and
+  ;; `psi.rpc.session/resolve-model` — fall back to a linear
+  ;; `psi.ai.models/all-models` scan when `resolve-runtime-model` returns nil,
+  ;; and `psi.ai.model-registry/persistable-model` keeps only
+  ;; `{:provider :id :reasoning}`. So a regressed codex resolution would find
+  ;; the plain `:openai-completions` catalog entry and yield a byte-identical
+  ;; message and persisted map. `psi.agent-session.commands-test` and
+  ;; `psi.rpc.session.command-pickers-test` therefore carry a scope disclaimer
+  ;; and point here rather than repeating this derivation. The other half of
+  ;; the proof — that the resolved transport reaches provider dispatch — is
+  ;; `psi.turn-runtime.response-mode-test`.
   (registry/init! {})
 
-  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna"]]
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
     (testing (str "openai " id " resolves to codex transport when oauth credential is present")
       (let [model (registry/resolve-runtime-model (oauth-openai-ctx) :openai id)]
         (is (= :openai-codex-responses (:api model)) (str id " api"))
@@ -233,6 +256,14 @@
              (:native-mechanism capability)))
       (is (contains? (set (:strategies capability)) :provider-native))))
 
+  (testing "GPT-6 Astra declares native JSON Schema support"
+    (let [capability (-> (registry/find-model :openai "gpt-6-astra")
+                         structured-output/effective-capability)]
+      (is (= true (:supported? capability)))
+      (is (= :openai/chat-completions-json-schema-response-format
+             (:native-mechanism capability)))
+      (is (contains? (set (:strategies capability)) :provider-native))))
+
   (testing "unverified OpenAI chat-completions models normalize to unsupported"
     (let [capability (-> (registry/find-model :openai "o1-preview")
                          structured-output/effective-capability)]
@@ -280,6 +311,13 @@
       (is (= :anthropic/json-schema-output (:native-mechanism capability)))
       (is (contains? (set (:strategies capability)) :provider-native))))
 
+  (testing "Claude Opus 5.5 declares native Anthropic JSON Schema output"
+    (let [capability (-> (registry/find-model :anthropic "claude-opus-5-5")
+                         structured-output/effective-capability)]
+      (is (= true (:supported? capability)))
+      (is (= :anthropic/json-schema-output (:native-mechanism capability)))
+      (is (contains? (set (:strategies capability)) :provider-native))))
+
   (testing "Claude Fable 5 declares native Anthropic JSON Schema output"
     (let [capability (-> (registry/find-model :anthropic "claude-fable-5")
                          structured-output/effective-capability)]
@@ -289,6 +327,13 @@
 
   (testing "Claude Sonnet 5 declares native Anthropic JSON Schema output"
     (let [capability (-> (registry/find-model :anthropic "claude-sonnet-5")
+                         structured-output/effective-capability)]
+      (is (= true (:supported? capability)))
+      (is (= :anthropic/json-schema-output (:native-mechanism capability)))
+      (is (contains? (set (:strategies capability)) :provider-native))))
+
+  (testing "Claude Sonnet 5.5 declares native Anthropic JSON Schema output"
+    (let [capability (-> (registry/find-model :anthropic "claude-sonnet-5-5")
                          structured-output/effective-capability)]
       (is (= true (:supported? capability)))
       (is (= :anthropic/json-schema-output (:native-mechanism capability)))
@@ -364,6 +409,60 @@
     (is (contains? (set (map :id (vals (registry/models-for-provider :anthropic))))
                    "claude-opus-5"))))
 
+(deftest opus-5-5-catalog-entry-test
+  (registry/init! {})
+
+  (testing "Claude Opus 5.5 catalog entry carries the agreed metadata, capability, and pricing values"
+    (let [model (registry/find-model :anthropic "claude-opus-5-5")]
+      (is (some? model))
+      (is (= "claude-opus-5-5" (:id model)))
+      (is (= "Claude Opus 5.5" (:name model)))
+      (is (= :anthropic (:provider model)))
+      (is (= :anthropic-messages (:api model)))
+      (is (= "https://api.anthropic.com" (:base-url model)))
+      (is (= true (:adaptive-thinking model)))
+      (is (= true (:supports-mid-conversation-system-messages model)))
+      (is (= true (:supports-reasoning model)))
+      (is (= true (:supports-images model)))
+      (is (= true (:supports-text model)))
+      (is (= 1000000 (:context-window model)))
+      (is (= 128000 (:max-tokens model)))
+      (is (= 4.0 (:input-cost model)))
+      (is (= 20.0 (:output-cost model)))
+      (is (= 0.2 (:cache-read-cost model)))
+      (is (= 5.0 (:cache-write-cost model)))))
+
+  (testing "Claude Opus 5.5 is enumerated by models-for-provider :anthropic"
+    (is (contains? (set (map :id (vals (registry/models-for-provider :anthropic))))
+                   "claude-opus-5-5"))))
+
+(deftest sonnet-5-5-catalog-entry-test
+  (registry/init! {})
+
+  (testing "Claude Sonnet 5.5 catalog entry carries the agreed metadata, capability, and pricing values"
+    (let [model (registry/find-model :anthropic "claude-sonnet-5-5")]
+      (is (some? model))
+      (is (= "claude-sonnet-5-5" (:id model)))
+      (is (= "Claude Sonnet 5.5" (:name model)))
+      (is (= :anthropic (:provider model)))
+      (is (= :anthropic-messages (:api model)))
+      (is (= "https://api.anthropic.com" (:base-url model)))
+      (is (= true (:adaptive-thinking model)))
+      (is (= true (:supports-mid-conversation-system-messages model)))
+      (is (= true (:supports-reasoning model)))
+      (is (= true (:supports-images model)))
+      (is (= true (:supports-text model)))
+      (is (= 1000000 (:context-window model)))
+      (is (= 128000 (:max-tokens model)))
+      (is (= 2.0 (:input-cost model)))
+      (is (= 10.0 (:output-cost model)))
+      (is (= 0.1 (:cache-read-cost model)))
+      (is (= 2.5 (:cache-write-cost model)))))
+
+  (testing "Claude Sonnet 5.5 is enumerated by models-for-provider :anthropic"
+    (is (contains? (set (map :id (vals (registry/models-for-provider :anthropic))))
+                   "claude-sonnet-5-5"))))
+
 (deftest gpt-5-6-catalog-entry-test
   (registry/init! {})
 
@@ -409,6 +508,44 @@
         (is (= output (:output-cost model)))
         (is (= cache-read (:cache-read-cost model)))
         (is (= cache-write (:cache-write-cost model)))))))
+
+(deftest gpt-6-astra-catalog-entry-test
+  (registry/init! {})
+
+  (testing "GPT-6 Astra catalog entry carries exactly the agreed metadata and pricing values"
+    (let [model (registry/find-model :openai "gpt-6-astra")]
+      (is (some? model))
+      (is (= "gpt-6-astra" (:id model)))
+      (is (= "GPT-6 Astra" (:name model)))
+      (is (= :openai (:provider model)))
+      (is (= :openai-completions (:api model)))
+      (is (= "https://api.openai.com/v1" (:base-url model)))
+      (is (= true (:supports-reasoning model)))
+      (is (= true (:supports-images model)))
+      (is (= true (:supports-text model)))
+      ;; Input budget (max input tokens), not the 1,050,000 total advertised
+      ;; window. Pinned against the fixed-reserve auto-compaction gate
+      ;; (window - :auto-compaction-reserve-tokens, default 16384): 922000
+      ;; gates at 905616, inside the model's max input, whereas 1050000 gates
+      ;; at 1033616 and would never fire before the API refuses the request.
+      ;; Other consumers read this key under conflicting conventions; that
+      ;; inventory lives in Munera task 263 (catalog-context-window-semantics),
+      ;; design.md Context -- deliberately not duplicated here. Decision
+      ;; rationale: task 259 (add-gpt-6-astra-model), design.md
+      ;; ":context-window semantics (resolved)".
+      (is (= 922000 (:context-window model)))
+      (is (= 128000 (:max-tokens model)))
+      (is (= 10.0 (:input-cost model)))
+      (is (= 50.0 (:output-cost model)))
+      (is (= 1.0 (:cache-read-cost model)))
+      (is (= 12.5 (:cache-write-cost model)))))
+
+  (testing "GPT-6 Astra authors no catalog keys beyond the resolved table"
+    (is (= #{:id :name :provider :api :base-url
+             :supports-reasoning :supports-images :supports-text
+             :context-window :max-tokens
+             :input-cost :output-cost :cache-read-cost :cache-write-cost}
+           (set (keys (:gpt-6-astra built-in/openai-models)))))))
 
 (deftest codex-catalog-transport-matches-shared-constants-test
   ;; Drift guard: the codex catalog entries author their transport as data

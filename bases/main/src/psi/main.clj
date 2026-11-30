@@ -137,18 +137,24 @@
     (cond-> {}
       (some? idle-timeout-ms) (assoc :llm-stream-idle-timeout-ms idle-timeout-ms))))
 
+(defn- startup-cwd
+  []
+  (some-> (get-env "PSI_CWD") str/trim not-empty))
+
 (defn run-console-session!
   [args]
   (let [model-key            (model-key-from-args args)
         thinking-level       (thinking-level-from-args args)
         memory-runtime-opts  (memory-runtime-opts-from-args args)
         session-runtime-opts (session-runtime-config-from-args args)
+        cwd                  (startup-cwd)
         nrepl-port           (nrepl-port-from-args args)
         nrepl-srv            (when nrepl-port
                                (app-runtime/start-nrepl! nrepl-port))]
     (try
       (app-runtime/run-session model-key memory-runtime-opts session-runtime-opts
-                               {:thinking-level-override thinking-level})
+                               (cond-> {:thinking-level-override thinking-level}
+                                 cwd (assoc :cwd cwd)))
       (finally
         (app-runtime/stop-nrepl! nrepl-srv)))))
 
@@ -160,6 +166,7 @@
         memory-runtime-opts  (memory-runtime-opts-from-args args)
         session-runtime-opts (session-runtime-config-from-args args)
         rpc-trace-file       (rpc-trace-file-from-args args)
+        cwd                  (startup-cwd)
         nrepl-port           (nrepl-port-from-args args)
         nrepl-srv            (when nrepl-port
                                (binding [*out* *err*]
@@ -178,11 +185,12 @@
                                                                                      :session-config          session-config
                                                                                      :ui-type                 :emacs
                                                                                      :install-default-ui-capability-provider? false
-                                                                                     :thinking-level-override thinking-level}))
+                                                                                     :thinking-level-override thinking-level
+                                                                                     :cwd                     cwd}))
         :bootstrap-fn!       (fn [ctx session-id ai-model memory-runtime-opts]
                                (app-runtime/bootstrap-runtime-session! ctx ai-model {:memory-runtime-opts memory-runtime-opts
                                                                                      :session-id          session-id
-                                                                                     :cwd                 (:cwd ctx)}))
+                                                                                     :cwd                 cwd}))
         :on-new-session!     (fn [source-session-id]
                                (app-runtime/start-new-session-with-startup! (:ctx @app-runtime/session-state)
                                                                             source-session-id

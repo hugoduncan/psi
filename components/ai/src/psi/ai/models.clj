@@ -436,7 +436,55 @@
     :input-cost 1.0
     :output-cost 6.0
     :cache-read-cost 0.1
-    :cache-write-cost 1.25}})
+    :cache-write-cost 1.25}
+
+   :gpt-6-astra
+   {:id "gpt-6-astra"
+    :name "GPT-6 Astra"
+    :provider :openai
+    :api :openai-completions
+    :base-url "https://api.openai.com/v1"
+    :supports-reasoning true
+    :supports-images true
+    :supports-text true
+    :context-window 922000
+    :max-tokens 128000
+    :input-cost 10.0
+    :output-cost 50.0
+    :cache-read-cost 1.0
+    :cache-write-cost 12.5}
+
+   :gpt-6.2-astra
+   {:id "gpt-6.2-astra"
+    :name "GPT-6.2 Astra"
+    :provider :openai
+    :api :openai-completions
+    :base-url "https://api.openai.com/v1"
+    :supports-reasoning true
+    :supports-images true
+    :supports-text true
+    :context-window 922000
+    :max-tokens 128000
+    :input-cost 8.0
+    :output-cost 40.0
+    :cache-read-cost 0.4
+    :cache-write-cost 10.0}
+
+   :gpt-6.2-sol
+   {:id "gpt-6.2-sol"
+    :name "GPT-6.2 Sol"
+    :provider :openai
+    :api :openai-completions
+    :base-url "https://api.openai.com/v1"
+    :supports-reasoning true
+    :supports-images true
+    :supports-text true
+    :context-window 922000
+    :max-tokens 128000
+    :input-cost 2.0
+    :output-cost 10.0
+    :cache-read-cost 0.1
+    :cache-write-cost 2.5}})
 
 (def ^:private provider-defaults
   {:anthropic {:locality :cloud
@@ -471,7 +519,10 @@
     :gpt-5.6
     :gpt-5.6-sol
     :gpt-5.6-terra
-    :gpt-5.6-luna})
+    :gpt-5.6-luna
+    :gpt-6-astra
+    :gpt-6.2-astra
+    :gpt-6.2-sol})
 
 (def ^:private anthropic-json-schema-native-model-keys
   #{:sonnet-4.5
@@ -482,8 +533,10 @@
     :opus-4.7
     :opus-4.8
     :opus-5
+    :opus-5.5
     :fable-5
-    :sonnet-5})
+    :sonnet-5
+    :sonnet-5.5})
 
 (defn- built-in-structured-output-capability
   [model-key model]

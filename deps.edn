@@ -61,6 +61,14 @@
         psi/main                                      {:local/root "bases/main"}}
  :aliases
  {:dev   {:extra-paths ["dev"]}
+  :architecture-model
+  {:extra-paths ["dev"]
+   :extra-deps {danlentz/clj-uuid {:mvn/version "0.2.5"}
+                org.replikativ/datahike {:mvn/version "0.8.1865"}}}
+  :architecture-model:test-paths
+  {:extra-paths ["dev"]
+   :extra-deps {org.hugoduncan/scry {:mvn/version "0.1.48"}
+                org.replikativ/datahike {:mvn/version "0.8.1865"}}}
   :run   {:extra-paths ["bases/main/src"
                         "bases/main/resources"
                         "components/app-runtime/src"

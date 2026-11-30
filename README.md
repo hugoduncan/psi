@@ -120,9 +120,9 @@ throughput-tier selection, and `/effort` for provider reasoning-effort override.
 OpenAI catalog exposure and OpenAI OAuth runtime support are distinct: bare
 `gpt-5.6` remains catalog-selectable for non-OAuth/API-key OpenAI use, but
 OpenAI OAuth-backed bare `gpt-5.6` is unsupported until an evidenced
-ChatGPT/Codex alias or alternate OAuth-compatible transport is added; `gpt-5.5`
-and the `gpt-5.6-sol`/`gpt-5.6-terra`/`gpt-5.6-luna` variants remain on the
-OAuth/ChatGPT Codex path. Named session profiles bundle reusable
+ChatGPT/Codex alias or alternate OAuth-compatible transport is added; `gpt-5.5`,
+the `gpt-5.6-sol`/`gpt-5.6-terra`/`gpt-5.6-luna` variants, `gpt-6-astra`, `gpt-6.2-astra`, and `gpt-6.2-sol`
+remain on the OAuth/ChatGPT Codex path. Named session profiles bundle reusable
 model/thinking/speed/effort settings for interactive selection
 (`/session-profile`) and workflow steps (`:session-profile`). Custom providers
 are configured through `models.edn`; the documented examples include
@@ -256,8 +256,9 @@ Project-local extension/config examples in this repo include:
 
 ### Architecture
 
-For architecture overview, components, EQL introspection guidance, and
-roadmap, see:
+`.project-model/` is psi's canonical, revisioned Metara architecture record.
+For the architecture overview, model evidence/status discipline, and the
+maintainer validation and retrieval workflow, see:
 - [`doc/architecture.md`](doc/architecture.md)
 
 ### Graph discovery

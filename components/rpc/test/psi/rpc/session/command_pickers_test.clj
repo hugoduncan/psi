@@ -19,25 +19,44 @@
          (mapv :ui.item/id)
          (into #{}))))
 
-(deftest model-picker-offers-gpt-5-6-codex-variants-test
+(deftest model-picker-offers-enumerated-openai-codex-models-test
   ;; Surface-level acceptance coverage: the /model picker (one of the named
-  ;; model-selection surfaces) must actually offer each OAuth/Codex GPT-5.6
-  ;; variant. The picker derives unconditionally from the shared catalog join
-  ;; point, so this also guards against a future picker filter dropping them.
+  ;; model-selection surfaces) must offer each of the OAuth/Codex ids
+  ;; enumerated below. The list is a hardcoded literal, so this proves nothing
+  ;; about ids added to the production `openai-oauth-codex-model-ids` set
+  ;; without also being added here; deriving it from that set is tracked by
+  ;; Munera task 261 (derive-codex-model-id-test-coverage). The picker derives
+  ;; unconditionally from the shared catalog join point, so this also guards
+  ;; against a future picker filter dropping the enumerated ids.
   (let [offered (capture-model-picker-items)]
-    (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna"]]
+    (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
       (is (contains? offered ["openai" id])
           (str "/model picker should offer " id)))))
 
-(deftest model-selection-accepts-gpt-5-6-codex-variants-under-oauth-test
-  ;; Surface-level *accept*-path coverage: driving each OAuth/Codex GPT-5.6
-  ;; variant through the picker-backed selection accept boundary
-  ;; (`handle-model-selection!` + `resolve-model`) under an OpenAI OAuth context
-  ;; must resolve as *supported* (codex) and persist the selection with a
-  ;; success `command-result` — not the `unsupported_model` reject path that
-  ;; bare `gpt-5.6` takes. Complements the offer-path picker-enumeration test
-  ;; and the `resolve-runtime-model` verbatim-codex resolution test.
-  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna"]]
+(deftest model-selection-accepts-enumerated-openai-codex-models-under-oauth-test
+  ;; Surface-level *accept*-path coverage: driving each of the enumerated
+  ;; OAuth/Codex ids below through the picker-backed selection accept boundary
+  ;; (`handle-model-selection!` + `resolve-model`) under an OpenAI OAuth
+  ;; context must be accepted and persisted with a success `command-result`,
+  ;; and must not take the `unsupported_model` reject branch that bare
+  ;; `gpt-5.6` takes. That second half is falsifiable: the reject branch keys
+  ;; off `openai-oauth-unsupported-model-ids`, so adding any of these ids to
+  ;; that set fails this test.
+  ;;
+  ;; Scope, stated so it is not over-read: this does NOT prove OAuth/Codex
+  ;; routing — a nil codex resolution in `psi.rpc.session/resolve-model` is
+  ;; indistinguishable at this surface. Verified by probe, not argued: removing
+  ;; an id from `openai-oauth-codex-model-ids` leaves this namespace green while
+  ;; failing `psi.ai.model-registry-test`. Full derivation lives beside the test
+  ;; that does prove routing: `psi.ai.model-registry-test`,
+  ;; `resolve-runtime-model-openai-oauth-enumerated-codex-models-test`.
+  ;; Dispatch-side proof: `psi.turn-runtime.response-mode-test` (preflight +
+  ;; provider-seam dispatch).
+  ;;
+  ;; The list is a hardcoded literal, not the production
+  ;; `openai-oauth-codex-model-ids` set — deriving it is tracked by Munera task
+  ;; 261 (derive-codex-model-id-test-coverage).
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.2-sol"]]
     (let [[ctx sid] (support/create-session-context
                      {:oauth-ctx (agent-test-support/oauth-openai-ctx)})
           emitted   (atom [])

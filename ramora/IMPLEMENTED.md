@@ -46,6 +46,12 @@
   to both TUI and Emacs autocomplete.
 - Gordian (`bb gordian`) provides architecture/coupling/complexity analysis used
   by the simplification workflows.
+- `.project-model/` is psi's canonical, revisioned Metara architecture record.
+  Its bounded statements distinguish observed implementation from documented
+  current/migration state, intent, and inference, with immutable-revision source
+  evidence. Validate and query it through
+  `METARA_ROOT=/path/to/metara bb dev/run-architecture-model.clj verify`; see
+  `doc/architecture.md` for the evidence discipline and maintenance workflow.
 - Project nREPL management (`/project-repl`, psi-tool `project-repl`).
 - **dev-http** dev-time extension: localhost HTTP side channel (`/dev-http`,
   `dev-present` tool) presenting markdown/table/vega/mermaid/file/hiccup/choices

@@ -64,7 +64,7 @@
 
 (defn- implementation-pass-prompt?
   [prompt]
-  (.contains prompt "Execute the next concrete implementation slice for the task."))
+  (.contains prompt "Execute the next concrete implementation slice for the task"))
 
 (defn- complete-summary-prompt?
   [prompt]

@@ -1,46 +1,14 @@
 (ns psi.turn-runtime.response-mode-test
   (:require
    [clojure.test :refer [deftest is testing]]
-   [psi.ai.core]
+   [psi.ai.core :as ai]
    [psi.agent-session.extensions :as ext]
    [psi.ai.models :as models]
    [psi.ai.structured-output :as structured-output]
-   [psi.agent-session.core :as session]
-   [psi.agent-session.prompt-request :as prompt-request]
    [psi.agent-session.test-support :as test-support]
    [psi.session-state.state :as ss]
-   [psi.turn-runtime.core :as turn-runtime]))
-
-(defn- create-session-context
-  ([] (create-session-context {}))
-  ([opts]
-   (let [ctx (session/create-context (test-support/safe-context-opts opts))
-         sd  (session/new-session-in! ctx nil {})]
-     [ctx (:session-id sd)])))
-
-(defn- prepared-request
-  ([ctx session-id]
-   (prepared-request ctx session-id "turn-1"))
-  ([ctx session-id turn-id]
-   (prepared-request ctx session-id turn-id {}))
-  ([ctx session-id turn-id {:keys [resolve-runtime-model?]}]
-   (let [augmentation-record {:session-id session-id
-                              :turn-id turn-id
-                              :workflow-run-id nil
-                              :status :no-op
-                              :replay? false
-                              :accepted-operation-count 0
-                              :operations []
-                              :providers []}]
-     (swap! (:state* ctx) assoc-in
-            [:agent-session :sessions session-id :data :turn-augmentations turn-id]
-            augmentation-record)
-     (prompt-request/build-prepared-request
-      ctx session-id (cond-> {:turn-id turn-id
-                              :user-message {:role "user"
-                                             :content [{:type :text :text "hello"}]}}
-                       (not resolve-runtime-model?)
-                       (assoc :runtime-model (:model (ss/get-session-data-in ctx session-id))))))))
+   [psi.turn-runtime.core :as turn-runtime]
+   [psi.turn-runtime.response-mode-test-support :refer [create-session-context prepared-request]]))
 
 (defn- provider-events
   [ctx session-id]
@@ -259,16 +227,37 @@
            (:execution-result/provider-captures result)))
     (is (empty? (provider-events ctx session-id)))))
 
-(deftest execute-prepared-request-gpt-5-6-variants-pass-preflight-and-reach-provider-test
+(deftest execute-prepared-request-enumerated-openai-codex-models-pass-preflight-and-reach-provider-test
   ;; Positive counterpart to
   ;; execute-prepared-request-unsupported-runtime-model-preflights-before-provider-test:
-  ;; the OAuth/Codex-supported gpt-5.6 variants (sol/terra/luna) must NOT be
-  ;; preflight-rejected. Each persisted/startup-selected variant, resolved
+  ;; the OAuth/Codex-supported gpt-5.6 variants and GPT-6 Astra must NOT be
+  ;; preflight-rejected. The ids are a hardcoded literal, not the production
+  ;; `openai-oauth-codex-model-ids` set (see Munera task 261,
+  ;; derive-codex-model-id-test-coverage), so the claim is
+  ;; scoped to the ids enumerated here. Each persisted/startup-selected variant, resolved
   ;; through the same runtime path (:resolve-runtime-model? true) under OpenAI
   ;; OAuth, is codex-resolved (verbatim id, codex :api/:base-url), carries no
   ;; :runtime/unsupported? marker, is not error-shaped at preflight, and reaches
-  ;; provider dispatch (execute-live-turn! called with the codex-resolved model).
-  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna"]]
+  ;; provider dispatch on the codex transport.
+  ;;
+  ;; Dispatch is observed *downstream* of dispatch, through the
+  ;; provider-registry seam. Three facts to preserve when changing this test:
+  ;;   1. The echo provider is registered under the *transport* keys (:api),
+  ;;      because psi.ai.core/resolve-provider tries (:provider model) first —
+  ;;      registering under :openai would be selected whatever transport
+  ;;      dispatched, discarding the discrimination.
+  ;;   2. Both transports are registered, so a regression to the unresolved
+  ;;      :openai-completions entry fails with a content diff rather than an
+  ;;      "Unknown provider" throw.
+  ;;   3. :id alone cannot discriminate — with-openai-codex-transport rewrites
+  ;;      :api/:base-url and leaves :id byte-identical — so the transport keys
+  ;;      are what prove the codex-resolved model reached the provider.
+  ;; Why the observation is not taken on :execution-result/model or a capture
+  ;; atom (both restate assertions made upstream and survive the transport
+  ;; regression probe): Munera task 266
+  ;; (migrate-response-mode-test-to-provider-seam), design.md "Interaction
+  ;; assertion (resolved upstream — do not regress it)".
+  (doseq [id ["gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-astra"]]
     (let [[ctx session-id] (create-session-context {:persist? false
                                                     :oauth-ctx (test-support/oauth-openai-ctx)})
           _ (swap! (:state* ctx) assoc-in [:agent-session :sessions session-id :data]
@@ -276,22 +265,19 @@
                           {:model {:provider "openai" :id id}}))
           prepared (prepared-request ctx session-id "turn-variant-preflight"
                                      {:resolve-runtime-model? true})
-          seen-model* (atom nil)
-          result (with-redefs [psi.turn-runtime.core/execute-live-turn!
-                               (fn [_ai-ctx _ctx _session-id {:keys [turn-id ai-model]}]
-                                 (reset! seen-model* ai-model)
-                                 {:turn-id turn-id
-                                  :model ai-model
-                                  :ai-options {}
-                                  :turn-ctx nil
-                                  :assistant-message {:role "assistant"
-                                                      :content [{:type :text :text "streamed"}]
-                                                      :stop-reason :stop
-                                                      :timestamp (java.time.Instant/now)}
-                                  :logprobs nil})]
-                   (turn-runtime/execute-prepared-request!
-                    {:provider-registry (atom {})}
-                    ctx session-id prepared nil))]
+          echo-provider {:name :echo-transport-provider
+                         :stream (fn [_conversation model _options consume-fn]
+                                   (consume-fn {:type :start})
+                                   (consume-fn {:type :text-delta
+                                                :content-index 0
+                                                :delta (str (:id model) "|"
+                                                            (name (:api model)) "|"
+                                                            (:base-url model))})
+                                   (consume-fn {:type :done :reason :stop}))}
+          result (turn-runtime/execute-prepared-request!
+                  (ai/create-context {:providers {:openai-codex-responses echo-provider
+                                                  :openai-completions echo-provider}})
+                  ctx session-id prepared nil)]
       ;; Preflight resolved the variant to the codex transport, verbatim id, and
       ;; did NOT mark it runtime-unsupported (contrast bare gpt-5.6).
       (is (= :openai (:provider (:prepared-request/model prepared))) (str id " provider"))
@@ -302,13 +288,22 @@
           (str id " codex base-url"))
       (is (not (:runtime/unsupported? (:prepared-request/model prepared)))
           (str id " not runtime-unsupported"))
-      ;; Not error-shaped at preflight; reached provider dispatch.
-      (is (not= :turn.outcome/error (:execution-result/turn-outcome result))
-          (str id " not error-shaped"))
+      ;; Not error-shaped at preflight; reached provider dispatch. Asserted
+      ;; positively (not `not=`): a `not=` form also passes on nil, so it would
+      ;; survive `execution-result` ceasing to populate the key. The negative
+      ;; sibling asserts `= :turn.outcome/error` on the same key.
+      (is (= :turn.outcome/stop (:execution-result/turn-outcome result))
+          (str id " stop-shaped outcome"))
       (is (nil? (:execution-result/runtime-unsupported-reason result))
           (str id " no unsupported reason"))
       (is (= :stop (:execution-result/stop-reason result)) (str id " reached provider"))
-      (is (= id (:id @seen-model*)) (str id " provider dispatch received codex-resolved variant")))))
+      ;; Observed downstream of dispatch: the provider that ran is the one
+      ;; registered under the codex transport, and the model it was handed
+      ;; carries the verbatim id and codex :api/:base-url.
+      (is (= [{:type :text
+               :text (str id "|openai-codex-responses|https://chatgpt.com/backend-api")}]
+             (get-in result [:execution-result/assistant-message :content]))
+          (str id " provider received codex-resolved model")))))
 
 (deftest execute-prepared-request-unsupported-structured-output-preflights-before-provider-test
   (testing "fallback-forbidden unsupported strategy fails before streaming provider request"

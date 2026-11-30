@@ -157,9 +157,24 @@ OpenAI OAuth-backed bare `gpt-5.6` is unsupported until an evidenced ChatGPT/Cod
 alias or alternate OAuth-compatible transport is added. When OpenAI is backed by
 stored OAuth credentials, configured or profiled bare `gpt-5.6` is rejected at
 selection surfaces or fails turn preflight with an unsupported-model error rather
-than silently falling back; OAuth-backed `gpt-5.5` and the
-`gpt-5.6-sol`/`gpt-5.6-terra`/`gpt-5.6-luna` variants remain on the
-OAuth/ChatGPT Codex path.
+than silently falling back; OAuth-backed `gpt-5.5`, the
+`gpt-5.6-sol`/`gpt-5.6-terra`/`gpt-5.6-luna` variants, `gpt-6-astra`, `gpt-6.2-astra`, and `gpt-6.2-sol` remain
+on the OAuth/ChatGPT Codex path.
+
+GPT-6.2 Astra and Sol use Chat Completions with API keys and Codex with stored
+OpenAI OAuth. Their catalog window is the API-documented 922,000 maximum input
+tokens (128,000 maximum output), inherited unchanged by Codex routing. The Codex
+limit is **not verified**; late compaction remains possible if that backend
+accepts less (transport-aware limits are tracked separately).
+
+Displayed costs are flat Standard short-context API estimates: Astra input/output
+$8/$40 and Sol $2/$10 per million tokens; cached reads are $0.40/$0.10 and
+30-minute cache writes $10/$2.50 respectively. Above 272K input, input/cache
+rates double and output rates multiply by 1.5 for the whole request. Retention
+and processing tiers can also change prices. These estimates do not model those
+tiers and are not OAuth charges: Codex OAuth usage bills against the ChatGPT
+plan, not these per-token API rates. `/thinking off` omits reasoning effort;
+it does not promise to disable model-internal reasoning.
 
 ## Session profiles
 
@@ -205,8 +220,8 @@ Credential-specific runtime policy is checked when the profile is applied or a
 turn is prepared, so a catalog-known OpenAI bare `gpt-5.6` profile is not
 credential-agnostically supported: with stored OpenAI OAuth credentials it is
 unsupported and is rejected or fails preflight rather than falling back. A
-profile targeting `gpt-5.6-sol`, `gpt-5.6-terra`, or `gpt-5.6-luna` is
-OAuth/Codex-supported, the same as `gpt-5.5`.
+profile targeting `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`,
+`gpt-6-astra`, `gpt-6.2-astra`, or `gpt-6.2-sol` is OAuth/Codex-supported, the same as `gpt-5.5`.
 Selectable names
 match the `/session-profile` command token grammar: the first character must be
 a letter or digit, and later characters may be letters, digits, `.`, `_`, or

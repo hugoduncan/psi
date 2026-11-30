@@ -79,7 +79,9 @@
       (when-not (fs/exists? basis-file)
         (spit basis-file basis-edn))
       @(apply deps/clojure
-              {:inherit true :dir (:cwd plan)}
+              {:inherit true
+               :dir (:cwd plan)
+               :extra-env {"PSI_CWD" (:cwd plan)}}
               (launcher/build-deps-clj-args
                {:basis-file (str basis-file)
                 :psi-args   (:psi-args plan)})))))

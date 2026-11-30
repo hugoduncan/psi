@@ -20,6 +20,7 @@ Comprehensive Clojure coding standards for maintainable, readable code.
 - **Doc strings** always come **before** the argument vector
 - **File size limit**: 800 lines maximum per file
 - **No lazy sequences** unless explicitly required
+- prefer transducers for transformations
 
 ```clojure
 (defn process-data
@@ -88,8 +89,9 @@ clojure -T:deps git-resolve-tags :lib io.github.user/repo
 - **Deterministic**: tests should be deterministic and repeatable. no sleeps.
 - No test only code paths in production.
 - Test boundary contracts. Testing implementation details makes tests brittle, and production code harder to change.
-
+- Do not create tests that read source code and make assertions on the source
 Prefer testing-without-mocks.
+- Test contracts at implementation sites.  Rely on contracts when testing contract usage.
 
 ## REPL Workflow
 

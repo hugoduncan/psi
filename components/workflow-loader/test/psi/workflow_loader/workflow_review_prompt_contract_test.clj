@@ -59,37 +59,30 @@
             (str label " prompt must end with the contiguous two-line PASS_STATUS menu"))))))
 
 (deftest review-follow-up-design-prompt-contract-test
-  ;; Locks AC3's batch-follow-up evidence rule for the merged design-review
-  ;; workflow. These assertions intentionally name the git/task-file mechanics so
-  ;; the prompt cannot regress to broad "new unchecked item" selection.
+  ;; Locks the design follow-up profile: it executes unchecked design-step items
+  ;; from design-steps.md against design.md, records carry-forward context, and
+  ;; defers SCOPE_QUESTION items to the user. The earlier batch-baseline git
+  ;; mechanics were deliberately removed in 7fa6522b0 and are not asserted.
   (let [content (slurp-workflow-file "review-follow-up-design.md")]
-    (testing "defines the preceding pass as the whole merged review batch"
-      (doseq [needle ["immediately preceding whole `design-review` batch"
-                      "architecture, ambiguity, and inconsistency review prompts run back-to-back"
-                      "spanning all three review prompts in that immediately preceding batch"]]
+    (testing "executes unchecked design-step items as a design profile"
+      (doseq [needle ["execute the unchecked,\nactionable design-review follow-up items in design-steps.md"
+                      "with updates to\ndesign.md"
+                      "Work independently."
+                      "If a design-step is completed, mark it done in design-steps.md."]]
         (is (.contains content needle) needle)))
-    (testing "identifies the contiguous review-batch segment and parent baseline"
-      (doseq [needle ["Identify the contiguous latest task-scoped review-batch segment"
-                      "since the previous design-follow-up completion"
-                      "Use the parent of the oldest commit in that segment as the batch baseline"
-                      "git diff <baseline>..HEAD -- <task>/design-steps.md"]]
+    (testing "introduces no new ambiguity or inconsistency"
+      (is (.contains content "Be careful not to introduce new ambiguity or inconsistencies.")))
+    (testing "records carry-forward context and commits"
+      (doseq [needle ["Append a minimalist entry to\nimplementation.md"
+                      "Avoid adding duplicate information already in the task files."
+                      "Commit when done."]]
         (is (.contains content needle) needle)))
-    (testing "limits candidates to current unchecked design-step checklist lines added by that diff"
-      (doseq [needle ["candidate work set is exactly the checklist lines added by that diff"
-                      "match unchecked design-step items"
-                      "still exist unchecked in design-steps.md at follow-up start"]]
-        (is (.contains content needle) needle)))
-    (testing "excludes stale, pre-existing, checked, and non-design-step items"
-      (doseq [needle ["Do not execute unchecked items that predate the preceding review pass"
-                      "edited stale items whose addition cannot be attributed to the just-finished batch"
-                      "checked items"
-                      "items from steps.md"]]
-        (is (.contains content needle) needle)))
-    (testing "blocks rather than guessing when evidence is ambiguous or unattributable"
-      (doseq [needle ["If the review-batch segment or baseline cannot be identified confidently"
-                      "cannot be matched unambiguously to a current unchecked item"
-                      "leave the item unchecked"
-                      "record the blocking reason tersely in implementation.md rather than guessing"]]
+    (testing "defers SCOPE_QUESTION items to the user"
+      (doseq [needle ["**Do not execute `SCOPE_QUESTION:` items.**"
+                      "only a human may decide"
+                      "Leave every such item unchecked"
+                      "do not change\nthe design's scope boundary in response to it"
+                      "the scope question is deferred to the user"]]
         (is (.contains content needle) needle)))))
 
 (deftest review-task-plan-prompt-contract-test
@@ -117,41 +110,29 @@
             (str label " prompt must end with the contiguous two-line PASS_STATUS menu"))))))
 
 (deftest review-follow-up-plan-prompt-contract-test
-  ;; Locks the batch-follow-up evidence rule for the merged plan-review
-  ;; workflow. These assertions name the git/task-file mechanics so the prompt
-  ;; cannot regress to broad "new unchecked item" selection, and confirm it
-  ;; stays a plan/steps profile (steps.md items, design.md read-only).
+  ;; Locks the plan follow-up profile: 7fa6522b0 deliberately repointed it to
+  ;; read follow-up items from design-steps.md while keeping plan.md/steps.md as
+  ;; its write surface and design.md read-only. The earlier batch-baseline git
+  ;; mechanics were removed in that same commit and are not asserted.
   (let [content (slurp-workflow-file "review-follow-up-plan.md")]
-    (testing "defines the preceding pass as the whole merged review batch"
-      (doseq [needle ["immediately preceding whole `plan-review` batch"
-                      "ambiguity and inconsistency review prompts run back-to-back"
-                      "spanning both review prompts in that immediately preceding batch"]]
+    (testing "reads plan-review follow-up items from design-steps.md"
+      (doseq [needle ["execute the unchecked,\nactionable plan-review follow-up items in design-steps.md"
+                      "with updates to plan.md and\nsteps.md"
+                      "Work independently."]]
         (is (.contains content needle) needle)))
-    (testing "identifies the contiguous review-batch segment and parent baseline"
-      (doseq [needle ["Identify the contiguous latest task-scoped review-batch segment"
-                      "since the previous plan-follow-up completion"
-                      "Use the parent of the oldest commit in that segment as the batch baseline"
-                      "git diff <baseline>..HEAD -- <task>/steps.md"]]
+    (testing "stays a plan/steps profile: design.md read-only, code/tests/docs writable"
+      (doseq [needle ["design.md as read-only context"
+                      "may update plan.md, steps.md, implementation.md"
+                      "code, tests, and docs"
+                      "If a step is completed, mark it done in steps.md."]]
         (is (.contains content needle) needle)))
-    (testing "limits candidates to current unchecked step checklist lines added by that diff"
-      (doseq [needle ["candidate work set is exactly the checklist lines added by that diff"
-                      "match unchecked step items"
-                      "still exist unchecked in steps.md at follow-up start"]]
-        (is (.contains content needle) needle)))
-    (testing "excludes stale, pre-existing, and checked items"
-      (doseq [needle ["Do not execute unchecked items that predate the preceding review pass"
-                      "edited stale items whose addition cannot be attributed to the just-finished batch"
-                      "checked items"]]
-        (is (.contains content needle) needle)))
-    (testing "stays a plan/steps profile: steps.md items, design.md read-only, code/tests/docs writable"
-      (is (.contains content "design.md as read-only context"))
-      (is (.contains content "code, tests, and docs"))
-      (is (not (.contains content "design-steps.md"))))
-    (testing "blocks rather than guessing when evidence is ambiguous or unattributable"
-      (doseq [needle ["If the review-batch segment or baseline cannot be identified confidently"
-                      "cannot be matched unambiguously to a current unchecked item"
-                      "leave the item unchecked"
-                      "record the blocking reason tersely in implementation.md rather than guessing"]]
+    (testing "introduces no new ambiguity or inconsistency"
+      (is (.contains content "Be careful not to introduce new ambiguity or inconsistencies.")))
+    (testing "records carry-forward context and commits"
+      (doseq [needle ["Append a minimalist entry to\nimplementation.md"
+                      "paths to relevant project (non-task) files"
+                      "Avoid adding duplicate information already in the task files."
+                      "Commit when done."]]
         (is (.contains content needle) needle)))))
 
 (deftest create-task-plan-create-plan-prompt-contract-test

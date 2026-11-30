@@ -1,0 +1,200 @@
+- no architectural review feedback
+- no ambiguity review feedback
+- no ambiguity review feedback
+- no inconsistency review feedback
+- Design-step handoff: resolve provenance cardinality from the source ledger before transaction construction—retain every independently authoritative locator when a statement needs more than one, but do not manufacture redundant evidence solely to exercise the many-valued relation. Keep the ledger, encoded evidence identities, and bounded query assertion aligned. Public vocabulary/query authority: `.psi/skills/metara-project-recording/SKILL.md`.
+- no ambiguity review feedback
+- 2026-09-03 — Resolved the UUID-v7 gate: `deps.edn` now declares direct `danlentz/clj-uuid` `0.2.5` in the existing `:dev` alias, next to the unchanged pinned Metara coordinate. `clj-uuid.core/v7` resolves under `clojure -Srepro -M:dev`; use it for the format-v1 transaction ID. The pinned SHA remains `298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`, although the local Metara checkout HEAD is newer and has only ignored/generated state.
+- Design-step resolution principle: treat status representation, publication authority, and UUID-v7 availability as independent gates; resolve them explicitly before construction, without private APIs, invented vocabulary fields, or ad hoc dependency/generator substitutions. Relevant authorities: `.psi/skills/metara-project-recording/SKILL.md` and `deps.edn`.
+- design review added no follow-up steps; no additional review context for later slices
+- ambiguity review added 1 new design step
+- no inconsistency review feedback
+- inconsistency review added 1 new design step
+- Design-step resolution: use the pinned public Metara API/vocabulary authorities at `.psi/skills/metara-project-recording/SKILL.md` and `deps.edn`; do not invent status fields. Treat model publication/commit authority as a separate explicit decision before implementation, rather than inferring it from staging mechanics.
+- Follow-up outcome: canonical provenance alone could not satisfy the required general model-level status distinction. The user revised the design to permit the smallest project-owned Metara vocabulary extension for that distinction; resume by validating the supported public workflow for defining it, without modifying or shadowing imported library vocabulary. Model/documentation output remains for human commit, not automatic publication.
+- ambiguity review added 1 new design step
+- The required UUID-v7 generator (`danlentz/clj-uuid`) is absent from psi's pinned Metara `:dev` alias, while the plan prohibits changing Metara dependency configuration; transaction construction needs an explicit dependency/configuration decision rather than an improvised generator.
+- no inconsistency review feedback
+- no new inconsistency review feedback
+- 2026-09-03 — Resolved canonical provenance representation. Import `architecture.reasoning` v1 solely for its canonical `:architecture.reasoning/evidence` entity; its dependency includes `model.view`. Every `:psi.architecture-statement/provenance` ref targets one evidence entity with required `:architecture.reasoning/evidence-source`, `:architecture.reasoning/recorded-at`, and `:architecture.reasoning/shared-entity-owner` facts. `:psi.evidence-source/repository-location` is an open source-classification value, not a statement-status value. Stable evidence identities encode the repository-relative path and inclusive range reversibly as `:psi.evidence/<encoded-path>%40L<start>-L<end>` (UTF-8 percent encoding, uppercase hex), avoiding untyped scalar locator attributes. Relevant authorities: pinned Metara `.psi/skills/metara-project-recording/references/architecture-reasoning-{entities,descriptors-1}.md` and the runnable `architecture_reasoning_recording` example.
+- Design-step handoff: resolve provenance references before encoding facts: retain exact repository path/location as canonical evidence entities, reference them only through the project-owned statement provenance relation, and validate the chosen representation against the pinned public Metara API rather than introducing scalar/source fields. Relevant authority: `.psi/skills/metara-project-recording/SKILL.md`.
+- no inconsistency review feedback
+- ambiguity review added 1 new design step
+- Follow-up invariant: resolve the completed design-step gates through the pinned public Metara workflow and `deps.edn`; do not substitute private APIs or unpinned local-checkout behavior.
+- Subsequent gate-resolution work should use `AGENTS.md`, `ramora/META.md`, and `doc/architecture.md` as the architecture evidence set only after the status/acceptance decision; retain their intent/current-state distinctions rather than collapsing them into implementation facts.
+- 2026-09-03 — Slice-1 preflight confirms the pinned consumer coordinate targets `298ada17b8cc72f5c9755772cd8cdbffdbb4ea14`; its checkout has no tracked changes (only ignored/generated files). Public APIs and `clj-uuid.core/v7` resolve under `clojure -Srepro -M:dev`. The public vocabulary gate remains unchanged: neither `model.view` nor `architecture.reasoning` provides a canonical general epistemic status for arbitrary architecture statements, so evidence provenance cannot meet the current required per-statement status distinction.
+
+- 2026-09-03 — Human design revision: project-specific vocabulary creation is now in scope. The initial extension may define only the minimum canonical, project-owned status concept and values needed to classify arbitrary architecture statements as observed implementation, documented current/migration state, documented intent, or inference. It must preserve statement provenance, use Metara's supported public workflow, and neither modify, shadow, copy, nor re-declare imported immutable library vocabulary. This supersedes the previous implementation blocker.
+- architectural review added 1 new design step
+- Architecture-review context: the three named architecture sources mix target/intent, documented migration state, and observed implementation. The model must retain the individual evidence reference and classify source-only claims as documented status; only runtime/source evidence supports observed implementation. This safeguards the VSM single-source-of-truth, partial-dispatch, and adapter-convergence boundaries without expanding the frozen model scope.
+- 2026-09-03 — Pinned Metara public model-view supports a project-owned content language: model languages are `:meta.model/model`s, and model elements may declare them through `:model.view/uses-language`. Encode status/provenance only on a project-owned architecture-statement model-element type; imported status shapes do not apply to arbitrary facts. The user’s explicit completion instruction authorizes committing only validated task-owned artifacts.
+- no new architectural review feedback
+- no new ambiguity review feedback
+- no new inconsistency review feedback
+- ambiguity review added 1 new design step
+- Retrieval-proof ambiguity: Slice 3 requires a bounded public query but leaves its EQL/query shape, projection target, and exact expected identities/row assertions unspecified. Define these before transaction construction so query success proves the bounded view rather than a post-hoc-selected subset.
+- inconsistency review added 1 new design step
+- Evidence-reference follow-up is stale: it describes fields now resolved in `plan.md`/`steps.md` (architecture.reasoning evidence entities and reversible source locators). Reconcile or complete it before implementation so the open design-step list remains an accurate gate set.
+- Design-step handoff: preserve the selected-head, read-only retrieval invariant when fixing the query-proof gap; use `.psi/skills/metara-project-recording/SKILL.md` and its runnable `examples/architecture_reasoning_recording.clj` to establish the public query/report contract. Reconcile the stale provenance item against the already committed `plan.md` evidence-entity decision rather than redesigning provenance.
+- 2026-09-03 — Plan-review follow-ups resolved: `architecture.reasoning` v1 is required only for canonical `:architecture.reasoning/evidence` provenance (and transitively imports `model.view`); do not add a direct `model.view` import. Slice 3 must query the rebuilt disposable selected-head root through public `query-project`, bind `:psi.architecture/revision-r1`, and require exactly the fixed thirteen statement identities recorded in `plan.md`; query is read-only and cannot repair projection state. Authorities: `.psi/skills/metara-project-recording/examples/src/metara_project_recording/architecture_reasoning_recording.clj` and `references/{model-view-v1,architecture-reasoning-v1}.md`.
+- ambiguity review added 1 new design step
+
+- 2026-09-03 — Resolved provenance cardinality: model each statement with all independently authoritative evidence locators identified by the evidence ledger (minimum one), not an arbitrarily singular reference and not redundant duplicates. The fixed read-only query keeps its thirteen distinct statement identities with an existential provenance join; it proves evidence presence while transaction facts retain the complete source set.
+- 2026-09-03 — ambiguity review: no new actionable feedback.
+- 2026-09-03 — inconsistency review: no new actionable feedback.
+- Design-step execution handoff: use the runnable public workflow at `.psi/skills/metara-project-recording/examples/src/metara_project_recording/architecture_reasoning_recording.clj` as the API/control-flow authority; keep project-owned status facts confined to the extension and source locators confined to evidence identities, then validate before any disposable rebuild or query.
+- 2026-09-03 — Completed Slice 1 evidence/vocabulary gate. `evidence-ledger.md` fixes thirteen source-grounded statements: twelve observed implementation claims cite direct component source, while adapter convergence is documented intent from `doc/architecture.md` and `AGENTS.md`. `architecture.reasoning` v1 is the sole import because it supplies evidence and transitively imports `model.view`; the extension is limited to `:psi.architecture-statement/{model,statement,status,provenance}` and four status types. Next slice must encode only this ledger in a disposable two-transaction project before publishing.
+- 2026-09-03 — Slice-2 preflight constructed the two UUID-v7 format-v1 transactions with public hashing/serialization. Generic and `model.view` validation accept the project-owned type/attribute shapes (status values must explicitly carry the project status entity type; Metara does not apply `subtype-of` to value conformance). `architecture.reasoning` then rejected the untyped project subject as shared evidence owner.
+- 2026-09-03 — Resolved the ownership gate in the disposable preflight. The architecture view must also be `:architecture.reasoning/architecture-model` with `:model.purpose/change-reasoning`; its r1 view revision must be `:architecture.reasoning/architecture-revision`, own the evidence/instants, and carry a minimal architecture definition plus owned effective-from instant. Generic, model-view, and architecture-reasoning public validations then pass. A configuration is unnecessary unless a further architecture-reasoning concern needs one.
+- 2026-09-03 — Published the validated two-transaction canonical source under `.project-model/`: an extension basis and an architecture-view head. `dev/verify-architecture-model.clj` validates generic/model-view/architecture-reasoning layers, rebuilds only a disposable copy, and requires exactly the thirteen evidence-ledger statement identities with existential provenance. `doc/architecture.md` records the source, status boundary, verification, generated-state exclusion, and append-only evolution rule. Datahike emits a post-close writer warning after the successful verified rebuild; the public rebuild and query reports remain valid.
+- added 1 step to be addressed
+- added 1 step to be addressed
+- blocked 1 review step: pinned Datahike 0.8.1760 emits `Connection has been released` after its supported release lifecycle; pinned Metara documents this upstream writer defect, and this task cannot alter or bypass the pinned dependency.
+- addressed 1 review step
+- blocked 1 review step: pinned Datahike writer still emits `Connection has been released` after Metara's supported rebuild lifecycle; no supported consumer-side cleanup sequence suppresses it.
+- addressed 1 review step
+- added 1 step to be addressed
+- added 1 test-shaping follow-up
+- addressed 1 review step
+- added 1 step to be addressed
+- addressed 1 review step
+- added 1 step to be addressed
+- addressed 1 review step
+- addressed 1 review step
+- addressed 2 review steps
+- added 2 steps to be addressed
+- added 1 step to be addressed
+
+- addressed 1 review step
+- added 1 step to be addressed
+- added 1 follow-up step
+- addressed 1 review step
+- addressed 1 review step
+- added 1 test-shaping follow-up
+- addressed 1 review step
+- added 1 test-shaping follow-up
+- addressed 1 review step
+- added 1 step to be addressed
+- addressed 1 step to be addressed
+- addressed 1 review step
+- addressed 1 review step
+- addressed 1 review step
+- added 1 test-shaping follow-up
+- addressed 1 review step
+- addressed 1 review step: added lower-bound and inverted source-range contract coverage; focused tests, lint, and full validation/rebuild/query proof pass (with the recorded pinned-Datahike supervisor error).
+- added 1 test-shaping follow-up
+- addressed 1 review step
+- added 1 test-shaping follow-up
+- no architectural review feedback
+- no inconsistency review feedback
+- Review-slice handoff: subsequent design-step work must preserve the existing evidence/status boundary—direct source/runtime evidence alone supports observed implementation; `doc/architecture.md`, `AGENTS.md`, and `ramora/META.md` remain documented-state/intent authorities. Re-run `dev/verify-architecture-model.clj` after changes; do not treat its disposable projection as canonical source.
+- 2026-09-03 — plan-review inconsistency: no new actionable feedback.
+- Follow-up handoff: keep the verifier driver at `dev/verify-architecture-model.clj` thin and put nominal range/lifecycle behavior in `dev/psi/architecture_model_verifier.clj` with coverage in `dev/psi/architecture_model_verifier_test.clj`; preserve public Metara/Datahike APIs and disposable-only projection cleanup.
+- 2026-09-03 — Added `evidence-range-revision-resolution-test`: it builds and commits a disposable three-line Git fixture, then verifies `require-evidence-ranges-at-revision!` accepts the real inclusive `L2-L3` range through its public Git-backed path. This complements injected invalid-range tests without changing model source or projection lifecycle. Focused Scry test and clj-kondo pass.
+- 2026-09-03 — Lifecycle trace confirms the post-rebuild supervisor exception is not caused by deleting the disposable root: public Metara `rebuild-project` releases its private Datahike connection before it returns, while pinned Datahike `0.8.1760`'s asynchronous local writer later dereferences that released connection. No public consumer API exposes either connection or writer completion, so the verifier remains unchanged rather than adding a private/suppressive workaround. Focused verifier tests (25 assertions) and lint pass; generic/semantic validation, verified rebuild, and three retrieval contracts pass before the asynchronous error.
+
+- 2026-09-03 — Human authorized a Datahike upgrade if it resolves the blocker. A direct consumer override to `org.replikativ/datahike` `0.8.1865` in psi's `:dev`, `:test`, and test-run aliases preserves pinned Metara `298ada17b8cc72f5c9755772cd8cdbffdbb4ea14` while replacing its transitive `0.8.1760`. The complete public verifier now exits cleanly after valid generic/model-view/architecture-reasoning validation, verified disposable rebuild, and all bounded retrieval contracts; the asynchronous `Connection has been released` supervisor exception no longer occurs. Focused verifier tests remain 6 tests / 25 assertions passing, and lint is clean.
+- 2026-09-04 — Final verification confirms the direct Datahike override is sufficient: the focused sociable verifier suite, Clojure lint, and complete public Metara validation/rebuild/read-only retrieval proof pass cleanly. The only verifier output beyond the valid report is Datahike's non-failing value-cap configuration warning; no generated projection was retained.
+- added 1 step to be addressed
+- addressed 1 review step
+- no new actionable implementation-review feedback
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 2 test-review steps to be addressed
+- added 2 parser test-review steps
+- addressed 2 review steps
+- added 2 test-review steps to be addressed
+- addressed 2 review steps
+- added 2 test-review steps to be addressed
+- addressed 2 review steps
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- addressed 1 review step
+- addressed 2 review steps
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- no new actionable test-review feedback
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 3 test-review steps to be addressed
+- addressed 3 review steps
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- added 1 step to be addressed
+- addressed 1 review step
+- added 1 step to be addressed
+- addressed 1 review step
+- added 1 step to be addressed
+- addressed 1 review step
+- added 1 step to be addressed
+- addressed 1 review step
+- review found no non-compliance
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- test review added 1 new follow-up step
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- test review added no follow-up steps
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- added 2 test-review steps to be addressed
+- addressed 2 review steps
+- added 1 step to be addressed
+- addressed 1 review step
+- added 1 step to be addressed
+- added 0 steps to be addressed
+- added 1 test-review step to be addressed
+- addressed 1 review step
+- addressed 1 code-shaper re-review step
+- addressed 1 code-shaper re-review step
+- current test review found no new actionable issue
+- documentation review added 3 steps to be addressed
+- addressed 3 review steps
+- documentation review added 0 follow-up steps
+- code-shaper review added 3 steps to be addressed
+- addressed 3 review steps
+- code-shaper re-review added 2 steps to be addressed
+- code-shaper final review added 1 step to be addressed
+- addressed 1 review step
+- added 1 step to be addressed
+- addressed 1 review step
+- code-shaper review added 0 follow-up steps

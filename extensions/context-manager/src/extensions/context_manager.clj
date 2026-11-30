@@ -686,6 +686,9 @@
        (blank? cwd)
        (no-op-envelope "no effective cwd")
 
+       (blank? user-text)
+       (no-op-envelope "no user text")
+
        (friction/slash-command-only? user-text)
        (no-op-envelope "slash-command-only prompt")
 

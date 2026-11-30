@@ -539,6 +539,30 @@
           "blank-cwd no-op names its reason")
       (is (nil? (:run @calls))))))
 
+(deftest entity-resolution-blank-user-text-no-op-test
+  (testing "absent user text (non-textual user message) yields no-op without helper"
+    ;; `first-user-text` returns nil when the submitted user message carries no
+    ;; :text content part. Such a turn has nothing to resolve, so it must not
+    ;; spend a local-model helper round-trip.
+    (let [calls (atom {})
+          env (context-manager/entity-resolution-augmentation
+               {} (assoc base-tp :turn-augmentation/user-text nil)
+               (stub {:text "x → y (e; c)" :calls calls}))]
+      (is (= :no-op (:turn-augmentation/status env)))
+      (is (= [] (:turn-augmentation/operations env)) "well-formed no-op: no operations")
+      (is (= "no user text" (:turn-augmentation/diagnostic env))
+          "blank-user-text no-op names its reason")
+      (is (nil? (:select @calls)) "no model selected for textless turn")
+      (is (nil? (:run @calls)) "helper session never created")))
+  (testing "whitespace-only user text is pre-filtered on the same branch"
+    (let [calls (atom {})
+          env (context-manager/entity-resolution-augmentation
+               {} (assoc base-tp :turn-augmentation/user-text "   \n  ")
+               (stub {:text "x → y (e; c)" :calls calls}))]
+      (is (= :no-op (:turn-augmentation/status env)))
+      (is (= "no user text" (:turn-augmentation/diagnostic env)))
+      (is (nil? (:run @calls)) "helper session never created"))))
+
 (deftest entity-resolution-slash-command-only-no-op-test
   (testing "slash-command-only prompt is pre-filtered before any helper run"
     (let [calls (atom {})
