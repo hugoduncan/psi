@@ -138,3 +138,19 @@
       `:disabled` are library options only). Remove or reword to match
       runtime reality, and keep the "four source classes" wording
       consistent with what remains.
+
+## Code review follow-ups
+
+- [ ] `skills.clj` ns docstring "Architecture" (L13) and `discover-skills`
+      docstring (`:disabled … (--no-skills)`, L445) still name `CLI --skill
+      <path>` / `--no-skills`, but no such flags are parsed (docs review
+      already removed them from `doc/configuration.md`). Reword to
+      `:extra-paths` / `:disabled` library options so docstrings agree with
+      the docs and runtime.
+- [ ] `discover-skills` collision loop: `(canonical-file-path (:file-path
+      winner))` is recomputed (filesystem IO) for every candidate, and
+      `winning-candidate` is evaluated twice per name (once for `winners`,
+      once for `collisions`). Derive winner + canonical path once per name
+      (e.g. a single `let`/helper returning `{:winner … :shadowed [...]}`)
+      and compute `winners` and `collisions` from it, keeping winner
+      selection and diagnostics unchanged.
