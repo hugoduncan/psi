@@ -448,10 +448,12 @@ class wins:
 
 `--skill <path>` > project > user (global) > built-in
 
-| Class   | Directories (in order)                          |
-|---------|-------------------------------------------------|
-| project | `.psi/skills/`, `.agents/skills/`               |
-| user    | `~/.psi/agent/skills/`, `~/.agents/skills/`     |
+| Class     | Location (in order)                             |
+|-----------|-------------------------------------------------|
+| `--skill` | each `--skill <path>` given on the command line |
+| project   | `.psi/skills/`, `.agents/skills/`               |
+| user      | `~/.psi/agent/skills/`, `~/.agents/skills/`     |
+| built-in  | `~/.psi/agent/built-in-skills`                  |
 
 Within a class, the earlier directory wins (`.psi` before `.agents`); a
 collision diagnostic names both files. `npx skills add` installs into
@@ -463,6 +465,8 @@ loaded once and no collision is reported. Missing directories are ignored.
 Each skills directory loads `SKILL.md` files from subdirectories and also any
 root-level `*.md` file as a skill. `--no-skills` disables all of these
 directories (and built-ins); only `--skill` paths remain.
+
+---
 
 ## Precedence summary
 

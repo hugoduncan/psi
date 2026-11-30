@@ -75,7 +75,7 @@
 
 ## Review follow-ups
 
-- [ ] `doc/configuration.md` "## Where skills are discovered": the table
+- [x] `doc/configuration.md` "## Where skills are discovered": the table
       lists only project and user classes though the text says "four source
       classes" and design scope says "listing all four sources"; add
       `--skill <path>` and built-in rows (built-in location:

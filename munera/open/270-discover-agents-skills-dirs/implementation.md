@@ -31,3 +31,4 @@
   - Docs: `doc/configuration.md` "## Where skills are discovered" (before Precedence summary); CHANGELOG Added; context-manager prompt names `.agents/skills`.
   - Verified: focused tests 80 assertions pass; clj-kondo clean.
 - implementation review: added 1 step (docs completeness)
+- addressed 1 review step (docs table rows + separator)
