@@ -309,12 +309,27 @@
   (filter #(and (= :collision (:type %)) (= n (get-in % [:winner :name])))
           diagnostics))
 
+(def ^:dynamic *built-in-cache-dir*
+  "Temp built-in cache dir bound by `with-dirs*`."
+  nil)
+
+(defn- isolated-opts
+  "Merge `opts` with config routing built-in discovery to the test
+   resource root and a temp cache dir, so tests never touch the real
+   home directory or production built-in skills."
+  [opts]
+  (assoc opts :config {:built-in-resource-root "psi/test-built-in-skills"
+                       :built-in-cache-dir     (str *built-in-cache-dir*)}))
+
 (defn- with-dirs*
-  "Call (f d1 d2 ...) with `n` fresh temp dirs, cleaning up afterwards."
+  "Call (f d1 d2 ...) with `n` fresh temp dirs, cleaning up afterwards.
+   Also binds `*built-in-cache-dir*` to a fresh temp dir."
   [n f]
-  (let [dirs (vec (repeatedly n #(make-temp-dir "psi-agents-skills")))]
-    (try (apply f dirs)
-         (finally (run! cleanup-dir! dirs)))))
+  (let [dirs  (vec (repeatedly n #(make-temp-dir "psi-agents-skills")))
+        cache (make-temp-dir "psi-agents-cache")]
+    (try (binding [*built-in-cache-dir* cache]
+           (apply f dirs))
+         (finally (run! cleanup-dir! (conj dirs cache))))))
 
 (deftest agents-skills-dirs-discovery-test
   (testing "skills only in second project/global dirs are discovered"
@@ -324,8 +339,9 @@
         (write-skill! g2 "glob-agents" (skill-md "glob-agents" "G"))
         (let [{:keys [skills diagnostics]}
               (skills/discover-skills
-               {:global-skills-dirs  [(str g1) (str g2)]
-                :project-skills-dirs [(str p1) (str p2)]})]
+               (isolated-opts
+                {:global-skills-dirs  [(str g1) (str g2)]
+                 :project-skills-dirs [(str p1) (str p2)]}))]
           (is (= :project (:source (by-name skills "proj-agents"))))
           (is (= :user (:source (by-name skills "glob-agents"))))
           (is (empty? (filter #(= :collision (:type %)) diagnostics)))))))
@@ -339,8 +355,9 @@
         (write-skill! g2 "gs" (skill-md "gs" "second-global"))
         (let [{:keys [skills diagnostics]}
               (skills/discover-skills
-               {:global-skills-dirs  [(str g1) (str g2)]
-                :project-skills-dirs [(str p1) (str p2)]})
+               (isolated-opts
+                {:global-skills-dirs  [(str g1) (str g2)]
+                 :project-skills-dirs [(str p1) (str p2)]}))
               [pc :as pcs] (collisions-for diagnostics "ps")
               [gc :as gcs] (collisions-for diagnostics "gs")]
           (is (= "first-project" (:description (by-name skills "ps"))))
@@ -359,30 +376,36 @@
         (write-skill! g1 "s" (skill-md "s" "global"))
         (let [{:keys [skills]}
               (skills/discover-skills
-               {:global-skills-dirs  [(str g1)]
-                :project-skills-dirs [(str p1) (str p2)]})]
+               (isolated-opts
+                {:global-skills-dirs  [(str g1)]
+                 :project-skills-dirs [(str p1) (str p2)]}))]
           (is (= :project (:source (by-name skills "s"))))
           (is (= "project" (:description (by-name skills "s"))))))))
 
-  (testing "disabled loads nothing from either dir; missing dirs are silent"
+  (testing ":disabled loads nothing from either dir"
     (with-dirs* 2
-      (fn [p2 g2]
-        (write-skill! p2 "a" (skill-md "a" "A"))
-        (write-skill! g2 "b" (skill-md "b" "B"))
-        (let [opts {:global-skills-dirs  [(str g2)]
-                    :project-skills-dirs [(str p2)]
-                    :config {:built-in-resource-root "psi/test-built-in-skills"}}
-              enabled  (skills/discover-skills opts)
-              disabled (skills/discover-skills (assoc opts :disabled true))]
+      (fn [project-dir global-dir]
+        (write-skill! project-dir "a" (skill-md "a" "A"))
+        (write-skill! global-dir "b" (skill-md "b" "B"))
+        (let [opts     {:global-skills-dirs  [(str global-dir)]
+                        :project-skills-dirs [(str project-dir)]}
+              enabled  (skills/discover-skills (isolated-opts opts))
+              disabled (skills/discover-skills
+                        (isolated-opts (assoc opts :disabled true)))]
           ;; positive control: same dirs load when not disabled
           (is (= :project (:source (by-name (:skills enabled) "a"))))
           (is (= :user (:source (by-name (:skills enabled) "b"))))
-          (is (empty? (filter #(#{:user :project} (:source %)) (:skills disabled)))))
+          (is (empty? (filter #(#{:user :project} (:source %))
+                              (:skills disabled))))))))
+
+  (testing "missing dirs are silent"
+    (with-dirs* 2
+      (fn [project-dir global-dir]
         (let [{:keys [skills diagnostics]}
               (skills/discover-skills
-               {:global-skills-dirs  [(str g2 "/missing/.agents/skills")]
-                :project-skills-dirs [(str p2 "/missing/.agents/skills")]
-                :config {:built-in-resource-root "psi/test-built-in-skills"}})]
+               (isolated-opts
+                {:global-skills-dirs  [(str global-dir "/missing/.agents/skills")]
+                 :project-skills-dirs [(str project-dir "/missing/.agents/skills")]}))]
           (is (empty? (filter #(#{:user :project} (:source %)) skills)))
           (is (empty? diagnostics))))))
 
@@ -407,8 +430,9 @@
         (symlink! (io/file p2 "linked") (io/file p1 "linked"))
         (let [{:keys [skills diagnostics]}
               (skills/discover-skills
-               {:global-skills-dirs  []
-                :project-skills-dirs [(str p1) (str p2)]})]
+               (isolated-opts
+                {:global-skills-dirs  []
+                 :project-skills-dirs [(str p1) (str p2)]}))]
           (is (= 1 (count (filter #(= "linked" (:name %)) skills))))
           (is (= (str p1 "/linked/SKILL.md") (:file-path (by-name skills "linked"))))
           (is (empty? (collisions-for diagnostics "linked")))))))
@@ -420,8 +444,9 @@
         (symlink! (io/file g1 "x") (io/file p1 "x"))
         (let [{:keys [skills diagnostics]}
               (skills/discover-skills
-               {:global-skills-dirs  [(str g1)]
-                :project-skills-dirs [(str p1)]})]
+               (isolated-opts
+                {:global-skills-dirs  [(str g1)]
+                 :project-skills-dirs [(str p1)]}))]
           (is (= :project (:source (by-name skills "x"))))
           (is (empty? (collisions-for diagnostics "x")))))))
 
@@ -432,8 +457,9 @@
         (symlink! (io/file p1 "w") (io/file p2 "w"))
         (let [{:keys [skills diagnostics]}
               (skills/discover-skills
-               {:global-skills-dirs  []
-                :project-skills-dirs [(str p1) (str p2)]})]
+               (isolated-opts
+                {:global-skills-dirs  []
+                 :project-skills-dirs [(str p1) (str p2)]}))]
           (is (= 1 (count (filter #(= "w" (:name %)) skills))))
           (is (= (str p1 "/w/SKILL.md") (:file-path (by-name skills "w"))))
           (is (empty? (collisions-for diagnostics "w")))))))
@@ -446,8 +472,9 @@
         (write-skill! p3 "t" (skill-md "t" "other"))
         (let [{:keys [skills diagnostics]}
               (skills/discover-skills
-               {:global-skills-dirs  []
-                :project-skills-dirs [(str p1) (str p2) (str p3)]})
+               (isolated-opts
+                {:global-skills-dirs  []
+                 :project-skills-dirs [(str p1) (str p2) (str p3)]}))
               cs (collisions-for diagnostics "t")]
           (is (= "real" (:description (by-name skills "t"))))
           (is (= 1 (count cs)))
@@ -462,10 +489,10 @@
         (symlink! (io/file g "ep") (io/file e "ep"))
         (let [{:keys [skills diagnostics]}
               (skills/discover-skills
-               {:global-skills-dirs  [(str g)]
-                :project-skills-dirs [(str p)]
-                :extra-paths         [(str e)]
-                :config {:built-in-resource-root "psi/test-built-in-skills"}})
+               (isolated-opts
+                {:global-skills-dirs  [(str g)]
+                 :project-skills-dirs [(str p)]
+                 :extra-paths         [(str e)]}))
               s (by-name skills "ep")]
           (is (= 1 (count (filter #(= "ep" (:name %)) skills))))
           (is (= :path (:source s)))
