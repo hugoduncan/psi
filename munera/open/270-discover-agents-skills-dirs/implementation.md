@@ -38,3 +38,4 @@
 - addressed 3 test review steps (symlink-winner/three-candidate tests, symlink-safe cleanup, non-vacuous disabled/missing assertions); 90 assertions pass
 - test review (test-shaper, second pass): added 1 step (decision 4 untested for :path source)
 - addressed 1 test review step (:path-winner symlink dedupe test); 94 assertions pass
+- test review (test-shaper, third pass): added 2 steps (built-in isolation in new tests, split disabled/missing block)

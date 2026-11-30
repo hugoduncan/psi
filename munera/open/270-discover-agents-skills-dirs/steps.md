@@ -110,3 +110,20 @@
       `:project`/`:user` pairs. Add a case where a `:path` (`:extra-paths`)
       winner has a same-name symlink candidate in a project/user dir
       (winner = extra-path raw `:file-path`, no collision diagnostic).
+
+- [ ] `skills_discovery_test.clj` `agents-skills-dirs-discovery-test`
+      (first three `testing` blocks) and `symlinked-duplicate-dedupe-test`
+      (first four blocks) call `discover-skills` without
+      `:config {:built-in-resource-root "psi/test-built-in-skills"}`, so
+      they materialize production built-in skills into the real
+      `~/.psi/agent/built-in-skills` (IO outside the temp tree, violates
+      design invariant "no reliance on the real home directory", slower,
+      and lets real built-in names intrude on `by-name` lookups). Route all
+      new tests through one shared opts helper (e.g. `isolated-opts`
+      merging the test built-in root and a temp `:built-in-cache-dir`),
+      replacing the per-test repeated `:config` literal.
+- [ ] `agents-skills-dirs-discovery-test` "disabled loads nothing from
+      either dir; missing dirs are silent" bundles two distinct behaviours
+      (acceptance 5 disabled, design decision 6 missing-dir silence) in one
+      `testing` block with opaque bindings `p2`/`g2`; split into two
+      blocks (single concern) so a failure names the violated contract.
