@@ -4,7 +4,6 @@
 
 Not yet started:
 
-- `munera/open/270-discover-agents-skills-dirs/` — discover skills from `.agents/skills` and `~/.agents/skills` (where `npx skills add` installs) alongside `.psi/skills`; code catches up to `spec/skills.allium`, which already lists them. Design-only.
 - `munera/open/260-workflow-review-prompt-contract-baseline/` — repair the drift between the simplified review follow-up prompts (`7fa6522b0`) and the contract tests still pinning their deleted wording; restores a green `bb test`. Blocks full-suite validation for every other task. Design-only.
 - `munera/open/261-derive-codex-model-id-test-coverage/` — derive the five hardcoded OAuth/Codex model-id test lists from the production set in `model_registry.clj` so new ids cannot silently miss coverage. Design-only; deferred from 259.
 - `munera/open/262-full-suite-assertion-count-variance/` — attribute the ~709-assertion swing `bb test` reports across runs on an unchanged tree. Design-only; deferred from 259.
