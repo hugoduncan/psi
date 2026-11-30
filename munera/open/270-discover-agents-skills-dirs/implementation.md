@@ -19,3 +19,4 @@
   - `spec/skills.allium` `config` (L44-49) already has the `.agents` entries as `Set<String>`; only the type changes to `List<String>`.
   - `doc/configuration.md` has no skills section (nearest `## Precedence summary` ~L444 is settings, not skills); add new section rather than extend.
 - ambiguity review (third pass): no ambiguity review feedback
+- inconsistency review (third pass): no inconsistency review feedback
