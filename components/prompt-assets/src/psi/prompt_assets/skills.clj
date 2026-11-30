@@ -10,7 +10,7 @@
    Architecture
    ────────────
    Discovery loads skills from explicit precedence classes:
-     1. Additional paths: CLI --skill <path>
+     1. Additional paths: :extra-paths library option
      2. Project skills: .psi/skills/, .agents/skills/ (in order)
      3. Global skills:  ~/.psi/agent/skills/, ~/.agents/skills/ (in order)
      4. Built-in packaged skills: psi jar resources materialized under ~/.psi/agent/
@@ -395,6 +395,17 @@
   [candidates]
   (first (sort-by candidate-sort-key candidates)))
 
+(defn- resolve-name-candidates
+  "Pick the winner among same-name candidates and the candidates it shadows.
+   Candidates resolving to the winner's canonical file are dropped silently.
+   Canonical paths are computed once per candidate."
+  [candidates]
+  (let [winner (winning-candidate candidates)
+        winner-canonical (canonical-file-path (:file-path winner))]
+    {:winner winner
+     :shadowed (vec (remove #(= winner-canonical (canonical-file-path (:file-path %)))
+                            candidates))}))
+
 (defn- collision-diagnostic
   [winner shadowed]
   {:type :collision
@@ -442,7 +453,7 @@
      :global-skills-dirs  — seq of global skill directories
      :project-skills-dirs — seq of project skill directories
      :extra-paths         — seq of additional file/directory paths
-     :disabled            — if true, only load extra-paths (--no-skills)
+     :disabled            — if true, only load extra-paths
      :config              — validation config overrides"
   ([] (discover-skills {}))
   ([opts]
@@ -477,18 +488,15 @@
                            (:skills result)))
                  {}
                  source-results)
-         winners (->> candidates-by-name
-                      vals
-                      (map winning-candidate)
+         resolved (->> candidates-by-name
+                       vals
+                       (map resolve-name-candidates))
+         winners (->> resolved
+                      (map :winner)
                       skill-registry/all-skills)
-         collisions (->> candidates-by-name
-                         vals
-                         (mapcat (fn [candidates]
-                                   (let [winner (winning-candidate candidates)]
-                                     (for [candidate candidates
-                                           :when (not= (canonical-file-path (:file-path candidate))
-                                                       (canonical-file-path (:file-path winner)))]
-                                       (collision-diagnostic winner candidate)))))
+         collisions (->> resolved
+                         (mapcat (fn [{:keys [winner shadowed]}]
+                                   (map #(collision-diagnostic winner %) shadowed)))
                          vec)]
      {:skills winners
       :diagnostics (into diagnostics collisions)})))
