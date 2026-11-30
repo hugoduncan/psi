@@ -130,7 +130,7 @@
 
 ## Docs review follow-ups
 
-- [ ] `doc/configuration.md` "## Where skills are discovered" documents
+- [x] `doc/configuration.md` "## Where skills are discovered" documents
       `--skill <path>` (table row, precedence line, "only `--skill` paths
       remain") and `--no-skills` as CLI flags, but no such flags are parsed
       (`bases/main/src/psi/main.clj` has no skill args; `app-runtime`

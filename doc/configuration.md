@@ -443,17 +443,20 @@ Malformed project config files emit warnings and are ignored best-effort:
 
 ## Where skills are discovered
 
-Psi loads skills from four source classes. On a name collision the higher
+Psi loads skills from three source classes. On a name collision the higher
 class wins:
 
-`--skill <path>` > project > user (global) > built-in
+project > user (global) > built-in
 
-| Class     | Location (in order)                             |
-|-----------|-------------------------------------------------|
-| `--skill` | each `--skill <path>` given on the command line |
-| project   | `.psi/skills/`, `.agents/skills/`               |
-| user      | `~/.psi/agent/skills/`, `~/.agents/skills/`     |
-| built-in  | `~/.psi/agent/built-in-skills`                  |
+| Class    | Location (in order)                         |
+|----------|---------------------------------------------|
+| project  | `.psi/skills/`, `.agents/skills/`           |
+| user     | `~/.psi/agent/skills/`, `~/.agents/skills/` |
+| built-in | `~/.psi/agent/built-in-skills`              |
+
+There is no CLI flag for adding skill paths; the `psi.prompt-assets.skills`
+library API additionally accepts `:extra-paths` (highest precedence) and
+`:disabled` (skip directory and built-in discovery) options.
 
 Within a class, the earlier directory wins (`.psi` before `.agents`); a
 collision diagnostic names both files. `npx skills add` installs into
@@ -463,8 +466,7 @@ example a symlink from `.agents/skills/x` to `.psi/skills/x`), the skill is
 loaded once and no collision is reported. Missing directories are ignored.
 
 Each skills directory loads `SKILL.md` files from subdirectories and also any
-root-level `*.md` file as a skill. `--no-skills` disables all of these
-directories (and built-ins); only `--skill` paths remain.
+root-level `*.md` file as a skill.
 
 ---
 
