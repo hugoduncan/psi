@@ -10,3 +10,4 @@
   - Existing collision filter in `discover-skills` compares raw `:file-path` to the winner's; implementing decision 4 means comparing `canonical-file-path` (private fn in `skills.clj`) instead, for all candidates of a name; winner selection is unchanged and the winner keeps its raw `:file-path`.
   - Spec/code drift (global-vs-project first-wins, `SkillNameCollision` no same-file exemption, `source` enum) was declared pre-existing and left alone; only spec edit is `List<String>` config types. No `SCOPE_QUESTION:` items were present.
   - Docs target is `doc/configuration.md` (new `##` section); `doc/cli.md` has no `--skill`/`--no-skills` text today.
+- architectural review (second pass): no architectural review feedback
