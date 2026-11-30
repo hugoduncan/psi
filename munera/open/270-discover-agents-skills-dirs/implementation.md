@@ -11,3 +11,4 @@
   - Spec/code drift (global-vs-project first-wins, `SkillNameCollision` no same-file exemption, `source` enum) was declared pre-existing and left alone; only spec edit is `List<String>` config types. No `SCOPE_QUESTION:` items were present.
   - Docs target is `doc/configuration.md` (new `##` section); `doc/cli.md` has no `--skill`/`--no-skills` text today.
 - architectural review (second pass): no architectural review feedback
+- ambiguity review (second pass): no ambiguity review feedback
