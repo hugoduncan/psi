@@ -34,3 +34,4 @@
 - addressed 1 review step (docs table rows + separator)
 - implementation review (second pass): no new feedback
 - test review: no new feedback
+- test review (test-shaper): added 3 steps (symlink-winner/three-candidate coverage, symlink-safe cleanup, disabled/missing assertions)

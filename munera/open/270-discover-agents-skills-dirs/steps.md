@@ -81,3 +81,25 @@
       `--skill <path>` and built-in rows (built-in location:
       `~/.psi/agent/built-in-skills`), and add a `---` separator before
       `## Precedence summary` to match the file's section convention.
+
+## Test review follow-ups
+
+- [ ] `skills_discovery_test.clj` `symlinked-duplicate-dedupe-test`: add
+      cases for decision 4 paths not yet covered — (a) the *winner* is the
+      symlink (`.psi`-flavour dir holds the symlink, `.agents`-flavour holds
+      the real file) and `:file-path` stays the winner's raw symlink path,
+      not the target; (b) three same-name candidates (winner, symlink to
+      winner, distinct file) yield exactly one collision naming the distinct
+      file's path only.
+- [ ] `cleanup-dir!` (used by `with-dirs*`) recurses via `.isDirectory` /
+      `.listFiles`, which follow symlinks; symlink tests only pass safely
+      because the real dir happens to be cleaned first. Make cleanup
+      symlink-safe (`Files/isSymbolicLink` → delete link without recursing)
+      so cleanup order cannot delete outside the temp tree.
+- [ ] `agents-skills-dirs-discovery-test` "disabled … missing dirs are
+      silent": the `:disabled` assertion is vacuous without a positive
+      control (assert the same dirs load skills when not disabled, or
+      assert `:extra-paths`-only result), and the missing-dir assertion
+      filters diagnostics on a `"/missing/"` substring; assert no
+      `:user`/`:project`-dir diagnostics more directly (e.g. empty
+      diagnostics for the missing dirs alone with built-in root isolated).
