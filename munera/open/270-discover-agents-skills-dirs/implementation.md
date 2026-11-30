@@ -1,3 +1,8 @@
 - architectural review added 1 new design step (skills.clj ns docstring coherence)
 - ambiguity review added 3 new design steps (decision 4 reach, doc target file, spec/code path equivalence)
 - inconsistency review added 3 new design steps (spec precedence/first-wins vs acceptance 3, spec collision rule vs decision 4, decision 1 'only' wording)
+- design-steps guidance (review of 2026-11-30):
+  - Resolve design-steps by editing design.md in place; keep the frozen scope boundary untouched. Spec/code drift items may be resolved by declaring it pre-existing and out of this task rather than widening scope — the choice is for the design author, state it explicitly.
+  - Relevant files: `components/prompt-assets/src/psi/prompt_assets/skills.clj` (`default-config` ~L48; `discover-skills` ~L429; collision filter compares raw `:file-path`, sort key tie-breaks on `canonical-file-path`; ns docstring ~L12-16 lists sources); `spec/skills.allium` (`config` L44-49, `SkillsDiscoveredForContext` OrderedUnion global→project first-wins, `SkillNameCollision` ~L158; spec `source` enum `user|project|package|settings|cli` already differs from code `:built-in/:path`); `extensions/context-manager/src/extensions/context_manager.clj` L113 (prompt line); `doc/` has no skills-discovery doc today (candidates: `doc/configuration.md`, `doc/cli.md` for `--skill`/`--no-skills`).
+  - `load-skills-from-dir` also loads root-level `*.md` files as skills (include-root-files? true), so `.agents/skills/*.md` would load too; decision 5 "unchanged" implies this — mention in docs.
+  - Tests: `components/prompt-assets/test/psi/prompt_assets/skills_discovery_test.clj`; run via `bb clojure:test:unit` (Scry-backed; accepts focus args).
