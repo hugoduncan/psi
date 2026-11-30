@@ -20,3 +20,7 @@
   - `doc/configuration.md` has no skills section (nearest `## Precedence summary` ~L444 is settings, not skills); add new section rather than extend.
 - ambiguity review (third pass): no ambiguity review feedback
 - inconsistency review (third pass): no inconsistency review feedback
+- 2026-11-30 third review pass (no new design-steps; handoff for implementation):
+  - `discover-skills` reads dirs from `(:global-skills-dirs opts)`/`(:project-skills-dirs opts)` or `default-config` directly — `:config` overrides are merged into `config` but do NOT affect dirs. Tests must pass dirs via top-level opts; the acceptance-6 test reads `default-config` itself.
+  - `:disabled` also skips built-in discovery (not only user/project); only `:extra-paths` remain. Acceptance 5 should assert on `:user`/`:project` sources specifically.
+  - Test runner: design acceptance 7 names `bb clojure:test:unit`, steps use `bb test --focus psi.prompt-assets.skills-discovery-test`; both valid, either is fine.
