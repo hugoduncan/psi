@@ -18,3 +18,4 @@
   - Keep when implementing: winner selection untouched; dedupe only compares against the winner; collision diagnostics still name winner and shadowed raw `:file-path`s.
   - `spec/skills.allium` `config` (L44-49) already has the `.agents` entries as `Set<String>`; only the type changes to `List<String>`.
   - `doc/configuration.md` has no skills section (nearest `## Precedence summary` ~L444 is settings, not skills); add new section rather than extend.
+- ambiguity review (third pass): no ambiguity review feedback
