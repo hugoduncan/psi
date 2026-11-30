@@ -127,3 +127,14 @@
       (acceptance 5 disabled, design decision 6 missing-dir silence) in one
       `testing` block with opaque bindings `p2`/`g2`; split into two
       blocks (single concern) so a failure names the violated contract.
+
+## Docs review follow-ups
+
+- [ ] `doc/configuration.md` "## Where skills are discovered" documents
+      `--skill <path>` (table row, precedence line, "only `--skill` paths
+      remain") and `--no-skills` as CLI flags, but no such flags are parsed
+      (`bases/main/src/psi/main.clj` has no skill args; `app-runtime`
+      calls `(skills/discover-skills)` with no opts, so `:extra-paths` /
+      `:disabled` are library options only). Remove or reword to match
+      runtime reality, and keep the "four source classes" wording
+      consistent with what remains.
