@@ -110,7 +110,8 @@
    "uniqueness (one strong candidate > many plausible).\n"
    "5. Normalize to canonical project terms: task → munera/open/NNN-slug/ or "
    "munera/closed/NNN-slug/; workflow → .psi/workflows/<id>.edn or registered "
-   "id; skill → .psi/skills/<name>/SKILL.md; extension → extension "
+   "id; skill → .psi/skills/<name>/SKILL.md or "
+   ".agents/skills/<name>/SKILL.md; extension → extension "
    "manifest/path/id; docs → README.md or doc/...; etc.\n\n"
    "Never guess. Only emit confident, evidence-backed mappings; drop "
    "ambiguous or unevidenced references entirely."))

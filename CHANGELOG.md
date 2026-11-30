@@ -7,6 +7,7 @@ Version scheme: `MAJOR.MINOR.PATCH` where PATCH = `git rev-list HEAD --count` at
 ## [Unreleased]
 
 ### Added
+- Skills are now also discovered from `.agents/skills/` (project) and `~/.agents/skills/` (global), the locations used by `npx skills add`. `.psi` directories take precedence over `.agents` directories within each class, and a symlinked duplicate of the same skill file is loaded once without a collision warning (see `doc/configuration.md`).
 - Added GPT-6.2 Astra (`gpt-6.2-astra`) and Sol (`gpt-6.2-sol`) as selectable built-in OpenAI models, with native structured output, API-key Chat Completions and OAuth/Codex routing. API input limits are inherited on Codex but unverified there; displayed costs remain flat API estimates, not tier-aware or OAuth billing (see `doc/configuration.md`).
 - Added Claude Sonnet 5.5 (`claude-sonnet-5-5`) as a selectable built-in Anthropic model: adaptive-thinking, image + text input, 1M-token context, native JSON-Schema structured output, and mid-conversation system-message support. Select with `/model anthropic claude-sonnet-5-5`.
 - Added Claude Opus 5.5 (`claude-opus-5-5`) as a selectable built-in Anthropic model: adaptive-thinking, image + text input, native JSON-Schema structured output, and mid-conversation system-message support. Select with `/model anthropic claude-opus-5-5`.

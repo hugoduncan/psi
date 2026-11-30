@@ -1,0 +1,49 @@
+- architectural review added 1 new design step (skills.clj ns docstring coherence)
+- ambiguity review added 3 new design steps (decision 4 reach, doc target file, spec/code path equivalence)
+- inconsistency review added 3 new design steps (spec precedence/first-wins vs acceptance 3, spec collision rule vs decision 4, decision 1 'only' wording)
+- design-steps guidance (review of 2026-11-30):
+  - Resolve design-steps by editing design.md in place; keep the frozen scope boundary untouched. Spec/code drift items may be resolved by declaring it pre-existing and out of this task rather than widening scope — the choice is for the design author, state it explicitly.
+  - Relevant files: `components/prompt-assets/src/psi/prompt_assets/skills.clj` (`default-config` ~L48; `discover-skills` ~L429; collision filter compares raw `:file-path`, sort key tie-breaks on `canonical-file-path`; ns docstring ~L12-16 lists sources); `spec/skills.allium` (`config` L44-49, `SkillsDiscoveredForContext` OrderedUnion global→project first-wins, `SkillNameCollision` ~L158; spec `source` enum `user|project|package|settings|cli` already differs from code `:built-in/:path`); `extensions/context-manager/src/extensions/context_manager.clj` L113 (prompt line); `doc/` has no skills-discovery doc today (candidates: `doc/configuration.md`, `doc/cli.md` for `--skill`/`--no-skills`).
+  - `load-skills-from-dir` also loads root-level `*.md` files as skills (include-root-files? true), so `.agents/skills/*.md` would load too; decision 5 "unchanged" implies this — mention in docs.
+  - Tests: `components/prompt-assets/test/psi/prompt_assets/skills_discovery_test.clj`; run via `bb clojure:test:unit` (Scry-backed; accepts focus args).
+- 2026-11-30 design-steps resolved in design.md:
+  - Existing collision filter in `discover-skills` compares raw `:file-path` to the winner's; implementing decision 4 means comparing `canonical-file-path` (private fn in `skills.clj`) instead, for all candidates of a name; winner selection is unchanged and the winner keeps its raw `:file-path`.
+  - Spec/code drift (global-vs-project first-wins, `SkillNameCollision` no same-file exemption, `source` enum) was declared pre-existing and left alone; only spec edit is `List<String>` config types. No `SCOPE_QUESTION:` items were present.
+  - Docs target is `doc/configuration.md` (new `##` section); `doc/cli.md` has no `--skill`/`--no-skills` text today.
+- architectural review (second pass): no architectural review feedback
+- ambiguity review (second pass): no ambiguity review feedback
+- inconsistency review (second pass): no inconsistency review feedback
+- 2026-11-30 review-pass handoff (no open design-steps remain; all checked):
+  - Design claims verified against code/spec: `default-config` (skills.clj ~L48), `candidate-sort-key`/`winning-candidate` (~L388-398), collision filter in `discover-skills` (~L478, `(not= (:file-path candidate) (:file-path winner))` — the line decision 4 changes to canonical paths), `load-skills-from-dir` (~L198; missing dir → `{:skills [] :diagnostics []}`; `.isDirectory` follows symlinked skill dirs).
+  - Keep when implementing: winner selection untouched; dedupe only compares against the winner; collision diagnostics still name winner and shadowed raw `:file-path`s.
+  - `spec/skills.allium` `config` (L44-49) already has the `.agents` entries as `Set<String>`; only the type changes to `List<String>`.
+  - `doc/configuration.md` has no skills section (nearest `## Precedence summary` ~L444 is settings, not skills); add new section rather than extend.
+- ambiguity review (third pass): no ambiguity review feedback
+- inconsistency review (third pass): no inconsistency review feedback
+- 2026-11-30 third review pass (no new design-steps; handoff for implementation):
+  - `discover-skills` reads dirs from `(:global-skills-dirs opts)`/`(:project-skills-dirs opts)` or `default-config` directly — `:config` overrides are merged into `config` but do NOT affect dirs. Tests must pass dirs via top-level opts; the acceptance-6 test reads `default-config` itself.
+  - `:disabled` also skips built-in discovery (not only user/project); only `:extra-paths` remain. Acceptance 5 should assert on `:user`/`:project` sources specifically.
+  - Test runner: design acceptance 7 names `bb clojure:test:unit`, steps use `bb test --focus psi.prompt-assets.skills-discovery-test`; both valid, either is fine.
+- 2026-11-30 implementation pass (all slices):
+  - `default-config` now lists `.psi` then `.agents` dirs; spec config types are `List<String>` with `[...]` literals.
+  - Collision filter compares `canonical-file-path`; same-file candidates (symlinks) silently dropped, winner keeps raw `:file-path`. Docstring of `discover-skills` notes this.
+  - New tests: `agents-skills-dirs-discovery-test`, `symlinked-duplicate-dedupe-test` (temp dirs passed via top-level opts).
+  - Docs: `doc/configuration.md` "## Where skills are discovered" (before Precedence summary); CHANGELOG Added; context-manager prompt names `.agents/skills`.
+  - Verified: focused tests 80 assertions pass; clj-kondo clean.
+- implementation review: added 1 step (docs completeness)
+- addressed 1 review step (docs table rows + separator)
+- implementation review (second pass): no new feedback
+- test review: no new feedback
+- test review (test-shaper): added 3 steps (symlink-winner/three-candidate coverage, symlink-safe cleanup, disabled/missing assertions)
+- addressed 3 test review steps (symlink-winner/three-candidate tests, symlink-safe cleanup, non-vacuous disabled/missing assertions); 90 assertions pass
+- test review (test-shaper, second pass): added 1 step (decision 4 untested for :path source)
+- addressed 1 test review step (:path-winner symlink dedupe test); 94 assertions pass
+- test review (test-shaper, third pass): added 2 steps (built-in isolation in new tests, split disabled/missing block)
+- addressed 2 test review steps (isolated-opts helper w/ temp built-in cache dir via with-dirs*; split disabled/missing blocks); 94 assertions pass
+- test review (test-shaper, fourth pass): no new feedback
+- docs review: added 1 step (documented --skill/--no-skills flags don't exist in CLI)
+- addressed 1 docs review step (removed nonexistent --skill/--no-skills CLI flag docs; reworded to three runtime classes + library options)
+- docs review (second pass): no new feedback
+- code review (code-shaper): added 2 steps (stale --skill/--no-skills docstrings, single-pass winner/canonical-path derivation)
+- addressed 2 code review steps (docstrings reworded; single-pass winner/shadowed via resolve-name-candidates); 94 assertions pass
+- code review (code-shaper, second pass): no new feedback
