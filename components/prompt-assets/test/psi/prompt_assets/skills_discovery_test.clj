@@ -452,4 +452,22 @@
           (is (= "real" (:description (by-name skills "t"))))
           (is (= 1 (count cs)))
           (is (= (str p1 "/t/SKILL.md") (get-in (first cs) [:winner :path])))
-          (is (= (str p3 "/t/SKILL.md") (get-in (first cs) [:shadowed :path]))))))))
+          (is (= (str p3 "/t/SKILL.md") (get-in (first cs) [:shadowed :path])))))))
+
+  (testing ":path (extra-paths) winner with symlinked project/user candidates: dropped silently"
+    (with-dirs* 3
+      (fn [e p g]
+        (write-skill! e "ep" (skill-md "ep" "extra"))
+        (symlink! (io/file p "ep") (io/file e "ep"))
+        (symlink! (io/file g "ep") (io/file e "ep"))
+        (let [{:keys [skills diagnostics]}
+              (skills/discover-skills
+               {:global-skills-dirs  [(str g)]
+                :project-skills-dirs [(str p)]
+                :extra-paths         [(str e)]
+                :config {:built-in-resource-root "psi/test-built-in-skills"}})
+              s (by-name skills "ep")]
+          (is (= 1 (count (filter #(= "ep" (:name %)) skills))))
+          (is (= :path (:source s)))
+          (is (= (str e "/ep/SKILL.md") (:file-path s)))
+          (is (empty? (collisions-for diagnostics "ep"))))))))
