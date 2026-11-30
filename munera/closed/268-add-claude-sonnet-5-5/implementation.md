@@ -141,3 +141,18 @@
 
 - No new actionable issues; no steps added.
   - Checked, not filed: native JSON-Schema support lives in a key set (`models.clj` `anthropic-json-schema-native-model-keys`) separate from the catalog entry, so each new model needs two edits. Moving it into a catalog attribute would be a cross-catalog refactor, outside this task's single intent.
+
+## Live generation proof (2026-11-23)
+
+Discharges the close-blocker. The slice 5 checklist items were ticked earlier without a recorded result; the proof was run and recorded here.
+
+- Surface: console session, piped stdin, `clojure -M:run` from the worktree root, OAuth credential (token valid). `/model` and `/thinking` went through the user command path. The gitignored `.psi/project.local.edn` was backed up and restored byte-identical (`cmp`).
+- Input: `/effort`, `/model anthropic claude-sonnet-5-5`, `/thinking high`, prompt, `/thinking off`, prompt, `/quit`.
+- Confirmation lines, in order: `Current effort override: none`; `✓ Model set to anthropic claude-sonnet-5-5`; `✓ Thinking level set to high`; `✓ Thinking level set to off`; `ψ: Goodbye.`.
+- Turn 1 (`/thinking high`): `ψ: The sea breathes in slow, silver tides, endlessly folding light into waves.`
+- Turn 2 (`/thinking off`): `ψ: The moon drifts silently overhead, pulling the tides and washing the night in pale light.`
+- No `[Error: …]`, `[Provider error: …]` or `ψ: (no response)` line in either segment. Distinct prompts were used so a silent failure could not reprint the previous reply.
+
+## Closure (2026-11-23)
+
+Closed as completed at the user's request. All checklist items and reviews are complete. `:xhigh` rejection, `between_tools`, the `:sonnet-5` pricing discrepancy and preserved thinking remain out of scope as recorded in design.md.
