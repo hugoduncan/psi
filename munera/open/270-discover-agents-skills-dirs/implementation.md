@@ -32,3 +32,4 @@
   - Verified: focused tests 80 assertions pass; clj-kondo clean.
 - implementation review: added 1 step (docs completeness)
 - addressed 1 review step (docs table rows + separator)
+- implementation review (second pass): no new feedback
