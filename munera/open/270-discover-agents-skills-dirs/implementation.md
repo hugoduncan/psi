@@ -13,3 +13,8 @@
 - architectural review (second pass): no architectural review feedback
 - ambiguity review (second pass): no ambiguity review feedback
 - inconsistency review (second pass): no inconsistency review feedback
+- 2026-11-30 review-pass handoff (no open design-steps remain; all checked):
+  - Design claims verified against code/spec: `default-config` (skills.clj ~L48), `candidate-sort-key`/`winning-candidate` (~L388-398), collision filter in `discover-skills` (~L478, `(not= (:file-path candidate) (:file-path winner))` — the line decision 4 changes to canonical paths), `load-skills-from-dir` (~L198; missing dir → `{:skills [] :diagnostics []}`; `.isDirectory` follows symlinked skill dirs).
+  - Keep when implementing: winner selection untouched; dedupe only compares against the winner; collision diagnostics still name winner and shadowed raw `:file-path`s.
+  - `spec/skills.allium` `config` (L44-49) already has the `.agents` entries as `Set<String>`; only the type changes to `List<String>`.
+  - `doc/configuration.md` has no skills section (nearest `## Precedence summary` ~L444 is settings, not skills); add new section rather than extend.
