@@ -27,9 +27,11 @@
     (spit (io/file skill-dir "SKILL.md") content)))
 
 (defn- cleanup-dir!
-  "Recursively delete directory and all contents."
+  "Recursively delete directory and all contents. Symlinks are deleted
+   without being followed, so cleanup never escapes the temp tree."
   [dir]
-  (when (.isDirectory dir)
+  (when (and (.isDirectory dir)
+             (not (java.nio.file.Files/isSymbolicLink (.toPath dir))))
     (doseq [f (.listFiles dir)]
       (cleanup-dir! f)))
   (.delete dir))
@@ -367,19 +369,22 @@
       (fn [p2 g2]
         (write-skill! p2 "a" (skill-md "a" "A"))
         (write-skill! g2 "b" (skill-md "b" "B"))
-        (let [{:keys [skills]}
-              (skills/discover-skills
-               {:global-skills-dirs  [(str g2)]
-                :project-skills-dirs [(str p2)]
-                :disabled true})]
-          (is (empty? (filter #(#{:user :project} (:source %)) skills))))
-        (let [{:keys [diagnostics]}
+        (let [opts {:global-skills-dirs  [(str g2)]
+                    :project-skills-dirs [(str p2)]
+                    :config {:built-in-resource-root "psi/test-built-in-skills"}}
+              enabled  (skills/discover-skills opts)
+              disabled (skills/discover-skills (assoc opts :disabled true))]
+          ;; positive control: same dirs load when not disabled
+          (is (= :project (:source (by-name (:skills enabled) "a"))))
+          (is (= :user (:source (by-name (:skills enabled) "b"))))
+          (is (empty? (filter #(#{:user :project} (:source %)) (:skills disabled)))))
+        (let [{:keys [skills diagnostics]}
               (skills/discover-skills
                {:global-skills-dirs  [(str g2 "/missing/.agents/skills")]
                 :project-skills-dirs [(str p2 "/missing/.agents/skills")]
                 :config {:built-in-resource-root "psi/test-built-in-skills"}})]
-          (is (empty? (filter #(some-> (:path %) (str/includes? "/missing/"))
-                              diagnostics)))))))
+          (is (empty? (filter #(#{:user :project} (:source %)) skills)))
+          (is (empty? diagnostics))))))
 
   (testing "default-config dirs match spec lists in order"
     (let [home (System/getProperty "user.home")]
@@ -418,4 +423,33 @@
                {:global-skills-dirs  [(str g1)]
                 :project-skills-dirs [(str p1)]})]
           (is (= :project (:source (by-name skills "x"))))
-          (is (empty? (collisions-for diagnostics "x"))))))))
+          (is (empty? (collisions-for diagnostics "x")))))))
+
+  (testing "winner is the symlink: file-path stays the raw symlink path"
+    (with-dirs* 2
+      (fn [p1 p2]
+        (write-skill! p2 "w" (skill-md "w" "W"))
+        (symlink! (io/file p1 "w") (io/file p2 "w"))
+        (let [{:keys [skills diagnostics]}
+              (skills/discover-skills
+               {:global-skills-dirs  []
+                :project-skills-dirs [(str p1) (str p2)]})]
+          (is (= 1 (count (filter #(= "w" (:name %)) skills))))
+          (is (= (str p1 "/w/SKILL.md") (:file-path (by-name skills "w"))))
+          (is (empty? (collisions-for diagnostics "w")))))))
+
+  (testing "winner + symlink to winner + distinct file: one collision naming the distinct file"
+    (with-dirs* 3
+      (fn [p1 p2 p3]
+        (write-skill! p1 "t" (skill-md "t" "real"))
+        (symlink! (io/file p2 "t") (io/file p1 "t"))
+        (write-skill! p3 "t" (skill-md "t" "other"))
+        (let [{:keys [skills diagnostics]}
+              (skills/discover-skills
+               {:global-skills-dirs  []
+                :project-skills-dirs [(str p1) (str p2) (str p3)]})
+              cs (collisions-for diagnostics "t")]
+          (is (= "real" (:description (by-name skills "t"))))
+          (is (= 1 (count cs)))
+          (is (= (str p1 "/t/SKILL.md") (get-in (first cs) [:winner :path])))
+          (is (= (str p3 "/t/SKILL.md") (get-in (first cs) [:shadowed :path]))))))))
