@@ -12,3 +12,4 @@
   - Docs target is `doc/configuration.md` (new `##` section); `doc/cli.md` has no `--skill`/`--no-skills` text today.
 - architectural review (second pass): no architectural review feedback
 - ambiguity review (second pass): no ambiguity review feedback
+- inconsistency review (second pass): no inconsistency review feedback
